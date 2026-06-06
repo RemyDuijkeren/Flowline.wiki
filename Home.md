@@ -24,4 +24,5 @@ a full Git-based ALM workflow, and modern PAC auth.
 - [[Command-Reference]] — all commands and flags
 - [[Plugin-Registration]] — `[Step]`, `[Filter]`, `[CustomApi]` attribute reference
 - [[Migration-from-spkl]] — move an existing spkl project to Flowline
+- [[Migration-from-Daxif]] — move an existing Daxif project to Flowline
 - [[Known-Limitations]] — what's not yet supported
