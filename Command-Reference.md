@@ -43,8 +43,8 @@ flowline push
 |---|---|
 | `[solution]` | Solution to push (optional in project mode) |
 | `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `plugins`, or `assemblyonly`. Can be specified multiple times. |
-| `-pf`, `--pluginFile <path>` | Prebuilt plugin assembly (`.dll`) — for standalone use |
-| `-wr`, `--webresources <path>` | Web resource folder — for standalone use |
+| `-p`, `--pluginFile <path>` | Prebuilt plugin assembly (`.dll`) — for standalone use |
+| `-w`, `--webresources <path>` | Web resource folder — for standalone use |
 | `--dev <url>` | Dev environment URL |
 | `--no-delete` | Push without deleting Dataverse assets missing from source |
 | `--dry-run` | Preview changes without touching Dataverse |
@@ -132,7 +132,7 @@ flowline provision test --prod https://contoso.crm4.dynamics.com
 
 | Argument / Option | Description |
 |---|---|
-| `[role]` | Target role: `dev` or `test` (default: `dev`) |
+| `[role]` | Target role: `dev`, `test`, or `uat` (default: `dev`) |
 | `--prod <url>` | Production environment URL to copy from |
 | `--copy <type>` | Copy type: `minimal` (no data) or `full` (with data) |
 | `--suffix <text>` | Target URL suffix (default: role name) |
