@@ -5,9 +5,13 @@
 Install PAC CLI and Git:
 
 ```bash
-winget install Microsoft.PowerAppsCLI
+dotnet tool install --global Microsoft.PowerApps.CLI.Tool
 winget install Git.Git
 ```
+
+On Windows, winget is an alternative for PAC CLI: `winget install Microsoft.PowerAppsCLI`
+
+> If .NET 10 is installed, Flowline invokes PAC via dnx — no separate PAC CLI install needed.
 
 ## Install Flowline
 
