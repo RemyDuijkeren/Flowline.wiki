@@ -170,6 +170,11 @@ public/images/logo.png  →  dist/images/logo.png
 public/help.html        →  dist/help.html
 ```
 
+**No bundler? No problem.** If you prefer plain JavaScript the old-fashioned way — no modules, no
+build step — just put your `.js` files in `public/` and ignore `src/` entirely. They are copied
+to `dist/` as-is and deployed by `flowline push`. No Rollup, no TypeScript, no `npm run build:js`
+involved.
+
 ---
 
 ## TypeScript and linting
