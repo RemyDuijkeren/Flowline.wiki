@@ -17,6 +17,8 @@ Run `flowline push` and Flowline inspects your compiled assembly, then creates o
 
 Flowline registers **exactly one** plugin step per `IPlugin` class. The _message, stage, and processing mode_ come from the **class name**; the _table and options_ come from **attributes**.
 
+Any class that implements `IPlugin` — directly or through a base class — is eligible. Using your own `PluginBase : IPlugin` works fine; Flowline walks the full inheritance chain.
+
 ### The pipeline
 
 | Stage keyword | When it runs | In transaction? | Use for |

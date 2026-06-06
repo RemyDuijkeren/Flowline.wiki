@@ -41,8 +41,9 @@ early-bound type generation — as a conventional CLI tool with no F# knowledge 
 ## Step 1 — Replace plugin registration
 
 This is the most significant migration task. Daxif requires plugins to inherit from its `Plugin` base
-class and declare steps in the constructor via a fluent API. Flowline uses attributes on any `IPlugin` —
-no base class required.
+class and declare steps in the constructor via a fluent API. Flowline uses attributes and detects any
+class that implements `IPlugin` — directly or through a base class — anywhere in its inheritance chain.
+Your own `PluginBase : IPlugin` works fine; Flowline will pick it up.
 
 ### From fluent registration to attributes
 
@@ -61,7 +62,7 @@ public class MyAccountPlugin : Plugin
     private void Execute(LocalPluginContext ctx) { ... }
 }
 
-// Flowline — attributes on IPlugin, no base class
+// Flowline — attributes on any class that implements IPlugin (directly or via a base class)
 [Step("account")]
 [Filter("address1_city", "address1_country")]
 [PreImage("address1_country")]
