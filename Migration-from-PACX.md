@@ -1,0 +1,235 @@
+# Migration from PACX (Greg.Xrm.Command)
+
+[PACX](https://github.com/neronotte/Greg.Xrm.Command) is a broad Dataverse CLI — think XrmToolBox
+for the terminal. It covers component-level management (tables, columns, views, relationships,
+workflows, ribbons) well beyond what Flowline does.
+
+This guide covers only the commands where the two tools **overlap**: plugin push, web resource push,
+auth, and project setup. PACX commands with no Flowline equivalent (table management, views,
+relationships, data export, etc.) are out of scope — continue using PACX for those.
+
+---
+
+## What maps to what
+
+| PACX command | Flowline equivalent |
+|---|---|
+| `pacx auth create` / `pacx auth select` | `pac auth create` / `pac auth select` |
+| `pacx plugin push --path MyPlugin.dll` | `flowline push --scope plugins` |
+| `pacx plugin step register ...` (per step, manual) | Automatic from `[Step]` attributes |
+| `pacx plugin step enable` / `disable` | No equivalent |
+| `pacx webresources push` | `flowline push --scope webresources` |
+| `pacx webresources push --no-action` | `flowline push --dry-run` |
+| `pacx webresources init` | `flowline clone` / `flowline init` |
+| `pacx publish all` | Built into `flowline push` |
+| `pacx project init` (`.pacxproj`) | `.flowline` config file |
+
+---
+
+## Step 1 — Switch to PAC CLI auth
+
+PACX manages its own auth profiles with AES-256 encrypted connection strings. Flowline delegates
+entirely to PAC CLI — no credentials in its own config files.
+
+```bash
+# PACX — opens browser, stores encrypted connection string
+pacx auth create --name prod --url https://contoso.crm4.dynamics.com
+pacx auth select --index 1
+
+# Flowline — same browser OAuth, handled by PAC CLI
+pac auth create --environment https://contoso.crm4.dynamics.com
+```
+
+If you already use PAC CLI for `pac solution import` or other operations, you likely have an auth
+profile set up. Run `flowline status` to confirm Flowline can reach the environment.
+
+For CI/CD, both tools support service principals:
+
+```bash
+# PACX (ClientSecret in connection string)
+pacx auth create --name ci --url "AuthType=ClientSecret;Url=...;ClientId=...;ClientSecret=..."
+
+# Flowline — via PAC CLI
+pac auth create --kind ServicePrincipal --applicationId $CLIENT_ID --clientSecret $CLIENT_SECRET --tenant $TENANT_ID
+```
+
+---
+
+## Step 2 — Replace plugin push
+
+### Assembly push
+
+```bash
+# PACX — push DLL, then register each step manually
+pacx plugin push --path ./bin/Release/MyPlugins.dll --solution MySolution
+pacx plugin step register --class "MyPlugin.AccountPreUpdatePlugin" --message Update --table account --stage PreOperation --filteringAttributes "name,creditlimit"
+pacx plugin step register --class "MyPlugin.AccountPostCreatePlugin" --message Create --table account --stage PostOperation
+
+# Flowline — push DLL and auto-register all steps from attributes
+flowline push --scope plugins
+```
+
+### The key difference: automatic vs manual step registration
+
+PACX pushes the assembly and plugin types, but requires a separate `plugin step register` call for
+every step. Flowline reads `[Step]`, `[Filter]`, `[PreImage]`, and `[PostImage]` attributes from
+the compiled assembly and registers everything in one pass.
+
+Add `Flowline.Attributes` to your Plugins project:
+
+```xml
+<PackageReference Include="Flowline.Attributes" Version="1.0.0" PrivateAssets="all" />
+```
+
+Then decorate your plugin classes:
+
+```csharp
+// Before: no attributes, steps registered manually via pacx plugin step register
+
+// After: Flowline reads these and registers in Dataverse automatically
+[Step("account")]
+[Filter("name", "creditlimit")]
+[PreImage("name", "creditlimit")]
+public class AccountPreUpdatePlugin : IPlugin
+{
+    public void Execute(IServiceProvider sp) { ... }
+}
+```
+
+The class name encodes stage and message — `AccountPreUpdatePlugin` maps to
+PreOperation + Update on account. See [[Plugin-Registration]] for the full naming reference and all
+supported attributes including `[CustomApi]`, `[Input]`, and `[Output]`.
+
+### Standalone push (without a Flowline project)
+
+If you are not ready to adopt the full Flowline project structure, `flowline push` works standalone —
+no `.flowline` config required:
+
+```bash
+flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --dev https://contoso-dev.crm4.dynamics.com
+```
+
+This is equivalent to `pacx plugin push` with the addition of automatic step registration.
+
+### NuGet plugin packages (`.nupkg`)
+
+PACX supports deploying plugins as NuGet packages via the `pluginpackage` Dataverse entity — the
+modern mechanism for managed solution distribution and AppSource. Flowline only supports raw DLL
+deployment (`pluginassembly`).
+
+**If your plugins target managed solutions or AppSource:** continue using PACX for the push step;
+use Flowline for web resources and the deploy pipeline separately.
+
+**If your plugins target unmanaged internal solutions:** raw DLL is sufficient and Flowline covers
+the full workflow.
+
+---
+
+## Step 3 — Replace web resource push
+
+```bash
+# PACX
+pacx webresources push --solution MySolution
+
+# Flowline
+flowline push --scope webresources
+```
+
+Both tools use content-based change detection and targeted publish of only changed resources.
+
+### Key differences
+
+| | PACX | Flowline |
+|---|---|---|
+| Orphan cleanup | Additive only — files removed locally stay in Dataverse | Deletes orphans by default; `--no-delete` to suppress |
+| Dry-run | `--no-action` | `--dry-run` |
+| Single-file push | `--path scripts/myfile.js` | No equivalent — full `dist/` folder only |
+| External references | `.wr.pacx` file with `ExternalReferences` | No equivalent |
+| Folder scaffolding | `pacx webresources init` | `flowline clone` / `flowline init` |
+
+### Folder convention
+
+PACX expects a `{publisherprefix}_/` folder at the root of your web resource project. Flowline
+syncs `WebResources/dist/` and prefixes the Dataverse name with `{prefix}_{solutionname}/`:
+
+```
+PACX:     new_/scripts/utils.js      →  new_/scripts/utils.js  (in Dataverse)
+Flowline: WebResources/dist/scripts/utils.js  →  new_mysolution/scripts/utils.js
+```
+
+If your existing Dataverse web resources use the `{prefix}_/...` naming (with a trailing slash
+after the prefix, no solution name), and Flowline would generate `{prefix}_{solution}/...`, treat
+this as a rename. Use `--dry-run` first to preview what Flowline will create vs what already exists.
+
+### External references (`.wr.pacx`)
+
+PACX's `.wr.pacx` file lets a web resource project declare dependencies on files outside its own
+folder — shared libraries used across multiple solutions. Flowline has no equivalent; each Flowline
+`WebResources/dist/` folder is self-contained.
+
+**Workaround:** copy shared files into each solution's `dist/` folder as part of your build step
+(Rollup, Vite, or esbuild can bundle them), or use a symlink to a shared source location.
+
+---
+
+## Step 4 — Replace project setup
+
+PACX uses `.pacxproj` to store per-project auth profile and default solution:
+
+```json
+{
+  "Version": "1.0",
+  "AuthProfileName": "prod",
+  "SolutionName": "MyCustomSolution"
+}
+```
+
+Flowline uses `.flowline` to store environment URLs and solution config. Initialize it with:
+
+```bash
+# Existing solution
+flowline clone MySolution --prod https://contoso.crm4.dynamics.com --dev https://contoso-dev.crm4.dynamics.com
+
+# New solution
+flowline init MySolution --prod https://contoso.crm4.dynamics.com
+```
+
+This creates `.flowline`, the solution folder structure, a `Plugins` project, and a `WebResources`
+project in one step.
+
+---
+
+## Step 5 — Publishing
+
+PACX has an explicit `pacx publish all` command. In Flowline, publish is built into `push`:
+
+```bash
+# PACX — push, then publish separately
+pacx webresources push --no-publish
+pacx publish all
+
+# Flowline — publish included by default
+flowline push
+
+# Skip publish if needed
+flowline push --scope webresources  # (no --no-publish flag; publish always runs in push)
+```
+
+---
+
+## What PACX does that Flowline doesn't
+
+These commands have no Flowline equivalent — keep using PACX for them:
+
+| PACX command | What it does |
+|---|---|
+| `pacx plugin step enable` / `disable` | Toggle a step on/off without unregistering |
+| `pacx webresources applyIcons` | Auto-assign SVG icons to custom tables |
+| `pacx workflow activate` / `deactivate` | Enable/disable Power Automate flows |
+| `pacx table`, `pacx column`, `pacx rel` | Schema management |
+| `pacx view`, `pacx forms` | UI component management |
+| `pacx solution component` | Solution component management |
+| `pacx script` | Generate PowerShell metadata scripts |
+
+PACX and Flowline complement each other well — PACX for interactive component management,
+Flowline for the push inner loop and deploy pipeline.

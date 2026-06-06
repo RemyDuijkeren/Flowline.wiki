@@ -6,4 +6,5 @@
 - [[Plugin-Registration]]
 - [[Migration-from-spkl]]
 - [[Migration-from-Daxif]]
+- [[Migration-from-PACX]]
 - [[Known-Limitations]]
