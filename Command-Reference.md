@@ -1,0 +1,174 @@
+# Command Reference
+
+## Global flags
+
+Available on every command:
+
+| Flag | Description |
+|---|---|
+| `-v`, `--verbose` | Show detailed command output |
+| `-f`, `--force` | Skip confirmation prompts |
+| `--no-cache` | Refresh validation checks instead of using the local cache |
+
+---
+
+## clone
+
+Bootstraps an existing Dataverse solution into a new Git repo. Creates `.flowline`, unpacks the solution XML into `src/`, and scaffolds the `Plugins` and `WebResources` projects.
+
+```bash
+flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
+```
+
+| Argument / Option | Description |
+|---|---|
+| `<solution>` | Solution to clone |
+| `--prod <url>` | Production environment URL |
+| `--uat <url>` | UAT environment URL |
+| `--test <url>` | Test environment URL |
+| `--dev <url>` | Development environment URL |
+| `--managed` | Include managed artifacts |
+
+---
+
+## push
+
+Builds the solution and syncs plugin assemblies and web resources to DEV. Files under `WebResources/dist/` are synced.
+
+```bash
+flowline push
+```
+
+| Argument / Option | Description |
+|---|---|
+| `[solution]` | Solution to push (optional in project mode) |
+| `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `plugins`, or `assemblyonly`. Can be specified multiple times. |
+| `-pf`, `--pluginFile <path>` | Prebuilt plugin assembly (`.dll`) — for standalone use |
+| `-wr`, `--webresources <path>` | Web resource folder — for standalone use |
+| `--dev <url>` | Dev environment URL |
+| `--no-delete` | Push without deleting Dataverse assets missing from source |
+| `--dry-run` | Preview changes without touching Dataverse |
+
+Use `--scope assemblyonly` to update only the assembly bytes without touching step or Custom API registrations — useful in hot iteration loops when registrations haven't changed:
+
+```bash
+flowline push --scope assemblyonly
+```
+
+### Standalone push
+
+`push` works outside a Flowline project — no `.flowline`, Git repo, or project structure required:
+
+```bash
+flowline push ContosoSales --pluginFile ./bin/Release/MyPlugins.dll --dev https://contoso-dev.crm4.dynamics.com
+flowline push ContosoSales --webresources ./dist --dev https://contoso-dev.crm4.dynamics.com
+flowline push ContosoSales --pluginFile ./bin/Release/MyPlugins.dll --webresources ./dist --dev https://contoso-dev.crm4.dynamics.com
+```
+
+Standalone rules:
+- `--pluginFile` must point to an already-built assembly.
+- `--webresources` points at the folder whose files should be synced.
+- If `.flowline` exists in the current folder, standalone mode stops — project mode and standalone mode cannot be mixed.
+- The target solution must be unmanaged.
+
+---
+
+## sync
+
+Pulls the current solution state from DEV and unpacks it into the repo. Run this after making changes in the maker portal to capture them in source control.
+
+```bash
+flowline sync
+```
+
+| Argument / Option | Description |
+|---|---|
+| `[solution]` | Solution to sync (optional in project mode) |
+| `--dev <url>` | Development environment URL |
+| `--managed` | Include managed artifacts |
+| `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` (default: `patch`) |
+
+---
+
+## deploy
+
+Packs the solution from the repo and imports it into the target environment.
+
+```bash
+flowline deploy test
+flowline deploy prod
+flowline deploy https://contoso-uat.crm4.dynamics.com
+```
+
+| Argument / Option | Description |
+|---|---|
+| `<target>` | Target environment: `prod`, `uat`, `test`, or a URL |
+| `--solution <name>` | Solution to deploy |
+| `--managed` | Deploy the managed package |
+
+Flowline blocks if there are local uncommitted changes, and prompts confirmation before deploying to Production.
+
+---
+
+## provision
+
+Provisions a DEV or TEST environment by copying from production. Use once when setting up a new environment.
+
+```bash
+flowline provision dev --prod https://contoso.crm4.dynamics.com
+flowline provision test --prod https://contoso.crm4.dynamics.com
+```
+
+| Argument / Option | Description |
+|---|---|
+| `[role]` | Target role: `dev` or `test` (default: `dev`) |
+| `--prod <url>` | Production environment URL to copy from |
+| `--copy <type>` | Copy type: `minimal` (no data) or `full` (with data) |
+| `--suffix <text>` | Target URL suffix (default: role name) |
+| `--allow-overwrite` | Overwrite an existing target environment |
+
+---
+
+## generate
+
+Generates early-bound C# entity types via `pac modelbuilder build` with opinionated defaults. Output lands in `Plugins/Models/` — no separate assembly, no ILMerge. Running `generate` again fully replaces the folder.
+
+```bash
+# First run — namespace derived from Plugins.csproj, saved to .flowline
+flowline generate
+
+# Subsequent runs pick up namespace and extra tables from .flowline
+flowline generate
+
+# Override namespace
+flowline generate --namespace Contoso.Plugins.Models
+
+# Include extra tables not in the solution
+flowline generate --extra-tables account,contact
+```
+
+| Argument / Option | Description |
+|---|---|
+| `[solution]` | Solution to generate types for (optional in project mode) |
+| `--namespace <ns>` | Model namespace — saved to `.flowline` for future runs |
+| `--extra-tables <tables>` | Comma-separated extra tables to include |
+| `--dev <url>` | Dev environment URL |
+| `-o`, `--output <path>` | Output folder (required outside a Flowline project) |
+
+### Standalone generate
+
+Use outside a Flowline project by supplying `-o`, `--dev`, and the solution name:
+
+```bash
+flowline generate ContosoSales --dev https://contoso.crm4.dynamics.com --namespace Contoso.Plugins.Models -o ./src/Models
+```
+
+---
+
+## status
+
+Shows environment info, Flowline version, .NET SDK, PAC CLI, and Git versions, plus authentication status.
+
+```bash
+flowline status
+```

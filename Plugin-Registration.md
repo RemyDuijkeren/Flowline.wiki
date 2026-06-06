@@ -1,0 +1,304 @@
+# Plugin Registration
+
+Flowline uses source-only NuGet package `Flowline.Attributes` to register Dataverse plugin steps and Custom APIs.
+Add it to your Plugins project:
+
+```xml
+<PackageReference Include="Flowline.Attributes" Version="1.0.0" PrivateAssets="all" />
+```
+
+`PrivateAssets="all"` keeps this as a development-time dependency. The attributes compile directly into your assembly — no extra DLL is shipped.
+
+Run `flowline push` and Flowline inspects your compiled assembly, then creates or updates all registrations in Dataverse — no Plugin Registration Tool needed.
+
+---
+
+## Plugin steps
+
+Flowline registers **exactly one** plugin step per `IPlugin` class. The _message, stage, and processing mode_ come from the **class name**; the _table and options_ come from **attributes**.
+
+### The pipeline
+
+| Stage keyword | When it runs | In transaction? | Use for |
+|---|---|---|---|
+| `Validation` | Before the transaction opens | No | Throwing to reject the operation cleanly |
+| `Pre` | Before the record is saved | Yes | Enriching or correcting incoming data |
+| `Post` (sync) | After the record is saved | Yes | Follow-up writes that must be atomic |
+| `Post` + `Async` | After the transaction closes | No | Notifications, external API calls, long-running work |
+
+### Class naming
+
+```
+{DescriptiveName}{Stage keyword}{Message}[Async][Plugin]
+```
+
+| Class name | Message | Stage | Mode |
+|---|---|---|---|
+| `AccountPostCreatePlugin` | Create | PostOperation | Synchronous |
+| `InvoicePreUpdatePlugin` | Update | PreOperation | Synchronous |
+| `ContactValidationDeletePlugin` | Delete | PreValidation | Synchronous |
+| `OrderPostUpdateAsyncPlugin` | Update | PostOperation | Asynchronous |
+
+Classes without `[Step]` are skipped. Classes with `[Step]` must follow the naming convention — Flowline fails fast when it cannot parse the stage and message.
+
+**Brownfield class names.** If you can't rename an existing class, use `[Handles]` — see [below](#handles--brownfield-escape-hatch).
+
+---
+
+### `[Step]` — required
+
+Specifies the table logical name. Without it, Flowline ignores the class.
+
+```csharp
+[Step("account")]
+public class AccountPostCreatePlugin : IPlugin { ... }
+```
+
+The logical name is lowercase, found in the maker portal under **Table → Properties → Name**.
+
+**Registering on all tables:** omit the argument to fire on every table (Flowline warns). Pass `"none"` to suppress the warning:
+
+```csharp
+[Step("none")]
+public class GlobalPreCreatePlugin : IPlugin { ... }
+```
+
+Optional named properties:
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `Order` | `int` | `1` | Execution order when multiple steps fire on the same event. Lower runs first. |
+| `RunAs` | `string?` | `null` | GUID of the `systemuser` to impersonate. `null` runs as the calling user. |
+| `Config` | `string?` | `null` | Passed to the plugin constructor as `unsecureConfig`. |
+| `DeleteJobOnSuccess` | `bool` | `true` | Delete the `AsyncOperation` job record on success. Async steps only. |
+| `SecondaryTable` | `string?` | `null` | Secondary table for Associate / Disassociate steps. |
+
+> **Do not store secrets in `Config`.** The value is visible in source control and the solution XML.
+
+---
+
+### `[Filter]` — optional, strongly recommended on Update steps
+
+Limits the step to fire only when at least one of the listed columns is included in the operation. Without `[Filter]`, an Update step fires on **every** update to the table. Flowline warns if you omit it on an Update step.
+
+```csharp
+[Step("account")]
+[Filter("name", "creditlimit")]
+public class AccountPreUpdatePlugin : IPlugin { ... }
+```
+
+Use `nameof` with early-bound classes for compile-time safety:
+
+```csharp
+[Filter(nameof(Account.name), nameof(Account.creditlimit))]
+```
+
+> `[Filter]` only applies to Update steps. Using it on any other message is an error.
+
+---
+
+### `[PreImage]` and `[PostImage]` — optional
+
+Register snapshots of the record before and after the operation.
+
+**Availability by message and stage:**
+
+| | PreImage | PostImage |
+|---|---|---|
+| Create | Not available | PostOperation only |
+| Update | Any stage | PostOperation only |
+| Delete | Any stage | Not available |
+
+Violations are errors — Flowline throws during `flowline push`.
+
+Specify only the columns your plugin needs. Omitting columns fetches all of them, which negatively impacts performance.
+
+```csharp
+[Step("account")]
+[Filter("name", "creditlimit")]
+[PreImage("name", "creditlimit")]
+[PostImage("name", "creditlimit")]
+public class AccountPostUpdatePlugin : IPlugin
+{
+    public void Execute(IServiceProvider sp)
+    {
+        var ctx       = (IPluginExecutionContext)sp.GetService(typeof(IPluginExecutionContext));
+        var preImage  = ctx.PreEntityImages["preimage"];
+        var postImage = ctx.PostEntityImages["postimage"];
+    }
+}
+```
+
+Default aliases are `"preimage"` and `"postimage"`. Override `Alias` when migrating from a step with a different alias:
+
+```csharp
+[PreImage(Alias = "legacy_pre")]
+```
+
+---
+
+### `[Handles]` — brownfield escape hatch
+
+When a class name doesn't follow the naming convention, use `[Handles]` to declare message and stage explicitly:
+
+```csharp
+[Step("account")]
+[Handles(Message.Update, Stage.PreOperation)]
+public class AccountPlugin : IPlugin { ... }
+
+// Async
+[Step("account")]
+[Handles(Message.Create, Stage.PostOperationAsync)]
+public class AccountPlugin : IPlugin { ... }
+
+// Custom API message
+[Step("account")]
+[Handles("mynamespace_MyAction", Stage.PostOperation)]
+public class AccountPlugin : IPlugin { ... }
+```
+
+`[Handles]` requires `[Step]` to be present.
+
+---
+
+### Associate / Disassociate
+
+Use `SecondaryTable` on `[Step]` to scope the step to a specific secondary table:
+
+```csharp
+// Fires when a contact is associated with any record type
+[Step("contact", SecondaryTable = "none")]
+public class ContactPreAssociatePlugin : IPlugin { ... }
+
+// Fires only when a contact is associated with an account
+[Step("contact", SecondaryTable = "account")]
+public class ContactAccountPreAssociatePlugin : IPlugin { ... }
+```
+
+Omitting `SecondaryTable` on an Associate or Disassociate step produces a warning.
+
+---
+
+### Lifecycle
+
+On every `flowline push`:
+
+- **Plugin types** — created for every public `IPlugin` or `CodeActivity` class; deleted when the class is removed.
+- **Steps** — created or updated for every class with `[Step]`; deleted when `[Step]` is removed or the class is deleted.
+
+Steps created by Flowline are stamped with `[flowline]` in their description, visible in Plugin Registration Tool.
+
+Use `--no-delete` to suppress all deletions for a run. Use `--dry-run` to preview changes without applying them.
+
+---
+
+## Custom APIs
+
+A Custom API is a custom endpoint invoked explicitly by name — from Power Automate, a canvas app, a web resource, or another plugin. Unlike a plugin step, it does not fire automatically on record changes.
+
+Add `[CustomApi]` to an `IPlugin` class to register it as a Custom API.
+
+### Class naming
+
+Flowline strips the `Api`, `CustomApi`, or `Plugin` suffix and prefixes the result with the solution's publisher prefix:
+
+| Class name | Unique name |
+|---|---|
+| `GetAccountRiskApi` | `cr123_GetAccountRisk` |
+| `SendNotificationCustomApi` | `cr123_SendNotification` |
+| `ApproveOrderPlugin` | `cr123_ApproveOrder` |
+
+### `[CustomApi]` — required
+
+Without arguments, registers a **global API** — not tied to any table:
+
+```csharp
+[CustomApi]
+public class SendNotificationApi : IPlugin { ... }
+```
+
+Pass a table logical name for **entity binding**:
+
+```csharp
+[CustomApi("salesorder")]
+public class ApproveOrderApi : IPlugin
+{
+    public void Execute(IServiceProvider sp)
+    {
+        var ctx     = (IPluginExecutionContext)sp.GetService(typeof(IPluginExecutionContext));
+        var orderId = ((EntityReference)ctx.InputParameters["Target"]).Id;
+    }
+}
+```
+
+Optional named properties:
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `IsFunction` | `bool` | `false` | `true` = Function (HTTP GET). `false` = Action (HTTP POST). |
+| `IsPrivate` | `bool` | `false` | Hides the API from the OData catalog. |
+| `AllowedStepType` | `AllowedStepType` | `None` | Whether third parties can register plugin steps on this API. |
+| `DisplayName` | `string?` | class name split | Shown in solution explorer. |
+| `Description` | `string?` | `null` | Shown in solution explorer. |
+| `ExecutePrivilege` | `string?` | `null` | Privilege required to call this API. |
+
+### `[Input]` and `[Output]`
+
+Declare parameters on the class:
+
+```csharp
+[CustomApi]
+[Input("accountId",      FieldType.EntityReference, Table = "account")]
+[Input("includeHistory", FieldType.Boolean, IsOptional = true)]
+[Output("riskScore",     FieldType.Integer)]
+[Output("riskLabel",     FieldType.String)]
+public class GetAccountRiskApi : IPlugin
+{
+    public void Execute(IServiceProvider sp)
+    {
+        var ctx = (IPluginExecutionContext)sp.GetService(typeof(IPluginExecutionContext));
+
+        var accountId   = (EntityReference)ctx.InputParameters["accountId"];
+        var withHistory = ctx.InputParameters.Contains("includeHistory")
+                          && (bool)ctx.InputParameters["includeHistory"];
+
+        ctx.OutputParameters["riskScore"] = ComputeScore(accountId, withHistory);
+        ctx.OutputParameters["riskLabel"] = "High";
+    }
+}
+```
+
+Always check `Contains` before reading an optional input.
+
+### Supported field types
+
+| C# type in `Execute` | `FieldType` |
+|---|---|
+| `bool` | `Boolean` |
+| `DateTime` | `DateTime` |
+| `decimal` | `Decimal` |
+| `Entity` | `Entity` |
+| `EntityCollection` | `EntityCollection` |
+| `EntityReference` | `EntityReference` |
+| `float` / `double` | `Float` |
+| `int` | `Integer` |
+| `Money` | `Money` |
+| `OptionSetValue` | `Picklist` |
+| `string` | `String` |
+| `string[]` | `StringArray` |
+| `Guid` | `Guid` |
+
+---
+
+## One assembly for everything
+
+Flowline supports `IPlugin` classes, `CodeActivity` workflow activities, and `[CustomApi]` classes all in the same assembly. One `Plugins` project, one `Plugins.dll`, one `flowline push`.
+
+Other tools run a separate sync pass per type — each pass deletes registrations it doesn't recognise, causing the passes to destroy each other's work. Flowline reads all types in a single pass and registers everything together.
+
+This also means:
+- No separate early-bound types project — generated classes live directly in `Plugins/`.
+- No ILMerge — external references are resolved normally by the build.
+- Fewer projects, less cognitive overhead, simpler pipeline.
+
+Microsoft's best practices [recommend consolidating plug-ins and custom workflow activities into a single assembly](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/best-practices/business-logic/optimize-assembly-development#consolidate-plug-ins-or-custom-workflow-activities-into-a-single-assembly).
