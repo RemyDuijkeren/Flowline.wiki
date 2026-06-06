@@ -31,6 +31,21 @@ Flowline takes what worked in each tool — Daxif's sync philosophy, spkl's attr
 registration, PAC CLI's auth model — combines them in C# so anyone can contribute, and adds the
 pieces that were always missing: a coherent Git-based workflow from dev to prod in one tool.
 
+### Why the name
+
+In industry, a *pipeline* is rigid infrastructure: fixed diameter, fixed route, fixed rules. Microsoft's
+[Dataverse Pipelines](https://learn.microsoft.com/en-us/power-platform/alm/pipelines) follow the same
+pattern — structured, opinionated, and built around managed solutions. That rigidity is useful when you
+need it, but it excludes teams that work differently.
+
+A *flowline* is what engineers reach for when a pipeline doesn't fit. In oil and gas, flowlines are the
+flexible, small-bore connections used at the wellhead or at the end of a pipeline — where the terrain
+is uneven, the setup is temporary, or the fixed route simply isn't there yet. They carry the same thing
+as a pipeline, just on your terms.
+
+Flowline CLI works the same way. Managed or unmanaged, strict ALM or fast inner loop, greenfield project
+or existing legacy repo — it adapts to how you work, not the other way around.
+
 ## What sets Flowline apart
 
 - **Scaffolded WebResources project.** `clone` creates a web resources project with Rollup + TypeScript already set up — `dist/` is automatically wired to `push`. Swap in any bundler you prefer.
