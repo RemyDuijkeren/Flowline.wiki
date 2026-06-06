@@ -262,6 +262,8 @@ old and new records coexist to avoid Flowline deleting the old ones prematurely.
 
 > **Tip:** Use `--dry-run` throughout the transition to verify what Flowline plans to do before it touches Dataverse.
 
+See [[WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
+
 ---
 
 ## Step 3 — Replace early-bound type generation

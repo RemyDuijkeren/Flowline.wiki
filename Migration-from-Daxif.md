@@ -190,6 +190,8 @@ to confirm the names match before going live.
 > Flowline generates `dg_mysolution/...`, treat this as a rename — see the web resource renaming guidance
 > in [[Migration-from-spkl#renaming-existing-dataverse-records]].
 
+See [[WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
+
 ---
 
 ## Step 3 — Replace early-bound type generation

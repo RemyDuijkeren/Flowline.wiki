@@ -194,6 +194,8 @@ export default {
 
 One authoritative source file, each solution's `dist/` gets its copy at build time. No Flowline config needed.
 
+See [[WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
+
 ---
 
 ## Step 4 — Replace project setup

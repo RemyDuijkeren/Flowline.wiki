@@ -27,7 +27,7 @@ flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
 | `--uat <url>` | UAT environment URL |
 | `--test <url>` | Test environment URL |
 | `--dev <url>` | Development environment URL |
-| `--managed` | Include managed artifacts |
+| `--managed` | Also clone the managed solution (saved to `.flowline`) |
 
 ---
 
@@ -85,8 +85,15 @@ flowline sync
 |---|---|
 | `[solution]` | Solution to sync (optional in project mode) |
 | `--dev <url>` | Development environment URL |
-| `--managed` | Include managed artifacts |
+| `--managed` | Export and unpack the managed solution in addition to unmanaged |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` (default: `patch`) |
+
+By default, Flowline syncs only the **unmanaged** solution — the right choice for the DEV inner loop.
+Pass `--managed` once to also export the managed package; the flag is saved to `.flowline` so all
+subsequent syncs include it automatically.
+
+> You need `--managed` if you intend to deploy to other environments (test, UAT, prod) as a managed
+> solution. Managed deployment prevents customizers in target environments from making unsupported changes.
 
 ---
 
@@ -104,7 +111,11 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 |---|---|
 | `<target>` | Target environment: `prod`, `uat`, `test`, or a URL |
 | `--solution <name>` | Solution to deploy |
-| `--managed` | Deploy the managed package |
+| `--managed` | Deploy the managed package instead of unmanaged |
+
+By default, `deploy` imports the **unmanaged** solution. Pass `--managed` to deploy the managed
+package — required when the target environment should not allow direct customization. Once set in
+`.flowline` via `flowline sync --managed`, `deploy` picks it up automatically.
 
 Flowline blocks if there are local uncommitted changes, and prompts confirmation before deploying to Production.
 
