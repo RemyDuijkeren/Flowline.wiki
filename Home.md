@@ -23,6 +23,7 @@ a full Git-based ALM workflow, and modern PAC auth.
 - [[Getting-Started]] — install, auth, project workflow, structure
 - [[Command-Reference]] — all commands and flags
 - [[Plugin-Registration]] — `[Step]`, `[Filter]`, `[CustomApi]` attribute reference
+- [[WebResources-Project]] — TypeScript setup, Rollup build pipeline, deploying to Dataverse
 - [[Migration-from-spkl]] — move an existing spkl project to Flowline
 - [[Migration-from-Daxif]] — move an existing Daxif project to Flowline
 - [[Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
