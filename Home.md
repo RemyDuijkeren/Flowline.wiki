@@ -5,6 +5,32 @@ Flowline is the opinionated successor to [spkl](https://github.com/scottdurow/Sp
 attribute-driven plugin registration that now supports Custom APIs, web resource push without `spkl.json`,
 a full Git-based ALM workflow, and modern PAC auth.
 
+## Why Flowline exists
+
+The Dataverse tooling landscape has always been fragmented. [Daxif](https://github.com/delegateas/Daxif)
+got the philosophy right — push makes Dataverse match source, no orphans, generated C# types — but it
+is written in F#. That made community contributions nearly impossible; all maintenance had to go through
+the Delegate A/S team, which slowed down over time. Missing features (plugins and workflows in one
+assembly, NuGet packages) stayed missing.
+
+[spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl) was the C# alternative most teams reached
+for, but it requires a `spkl.json` file that duplicates information already in the project, and it has
+not been meaningfully maintained since 2021.
+
+[PAC CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction) arrived and
+filled the auth and solution import gap, but none of the push tools integrated with it cleanly.
+[PACX](https://github.com/neronotte/Greg.Xrm.Command) does, but its focus is scripting and broad
+component management — not the tight push inner loop of daily plugin and web resource development.
+
+There is also a persistent false assumption in the community: that working with unmanaged solutions
+means no source control. It does not. You can track unmanaged solutions in Git, run a proper ALM
+pipeline, and still choose unmanaged in production. Flowline makes that workflow first-class — and
+supports managed deployment too when you need it.
+
+Flowline takes what worked in each tool — Daxif's sync philosophy, spkl's attribute-driven plugin
+registration, PAC CLI's auth model — combines them in C# so anyone can contribute, and adds the
+pieces that were always missing: a coherent Git-based workflow from dev to prod in one tool.
+
 ## What sets Flowline apart
 
 - **Scaffolded WebResources project.** `clone` creates a web resources project with Rollup + TypeScript already set up — `dist/` is automatically wired to `push`. Swap in any bundler you prefer.
