@@ -1,8 +1,8 @@
 # WebResources Project
 
 `flowline clone` and `flowline init` scaffold a `WebResources/` project alongside your `Plugins/`
-project. It contains the TypeScript source, a Rollup build pipeline, and the `dist/` folder that
-`flowline push` deploys to Dataverse.
+project. It contains the JavaScript or TypeScript source, a Rollup build pipeline, and the `dist/`
+folder that `flowline push` deploys to Dataverse.
 
 ---
 
@@ -38,11 +38,10 @@ Node.js must be installed. Restore packages once after cloning:
 npm install
 ```
 
-To update packages later:
+To update packages to their latest versions:
 
 ```bash
-npx npm-check-updates          # show outdated
-npx npm-check-updates -u && npm install  # update and install
+npm update
 ```
 
 ---
@@ -67,25 +66,85 @@ dotnet build
 
 ---
 
-## Writing TypeScript
+## Writing scripts
+
+You can write scripts in **TypeScript** or plain **JavaScript** — whichever you prefer. The scaffold
+uses TypeScript by default, but Rollup handles `.js` files identically. Mix and match freely.
+
+### ES modules
+
+Write each script as an [ES module](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules).
+ES modules are the modern JavaScript way to split code across files: you `export` what should be
+accessible from outside, and `import` what you need from other files. Functions without `export` are
+private to that file.
+
+For Dataverse, any function you want to register as an event handler (like `onLoad`, `onSave`,
+`onChange`) must be exported:
+
+```typescript
+// src/account.ts
+import { hide } from './modules/common'
+
+export function onLoad(executionContext: Xrm.Events.EventContext): void {
+    const formContext = executionContext.getFormContext();
+    hide('fax', formContext);
+}
+
+// not exported — only used internally
+function formatName(name: string): string {
+    return name.trim();
+}
+```
+
+The same in plain JavaScript:
+
+```javascript
+// src/account.js
+import { hide } from './modules/common.js'
+
+export function onLoad(executionContext) {
+    const formContext = executionContext.getFormContext();
+    hide('fax', formContext);
+}
+```
+
+Register `Account.onLoad` as the event handler in the Dataverse form editor.
 
 ### Entry points
 
 Every `.ts` or `.js` file directly in `src/` is treated as an entry point — Rollup compiles it to
-a separate `.js` IIFE in `dist/`. Name files after the table and purpose:
+a separate `.js` file in `dist/`. Name files after the table and purpose:
 
 ```
-src/account.ts          →  dist/account.js   (IIFE name: Account)
-src/account-ribbon.ts   →  dist/account-ribbon.js  (IIFE name: AccountRibbon)
-src/contact.ts          →  dist/contact.js   (IIFE name: Contact)
+src/account.ts          →  dist/account.js
+src/account-ribbon.ts   →  dist/account-ribbon.js
+src/contact.ts          →  dist/contact.js
 ```
 
 Files in `src/modules/` are shared code — they are imported by entry points but not compiled as
 standalone bundles.
 
-### IIFE naming
+### Shared code
 
-Rollup converts each filename to PascalCase as the global IIFE name:
+Put utilities in `src/modules/`. They are plain ES modules — import and export normally:
+
+```typescript
+// src/modules/common.ts
+export function hide(field: string, formContext: Xrm.FormContext): void {
+    formContext.getControl(field)?.setVisible(false);
+}
+```
+
+### IIFE output and Dataverse event handlers
+
+Dataverse web resources run in the browser as plain `<script>` tags — they do not support ES modules
+natively. Rollup solves this by bundling your ES module source into an
+[IIFE](https://developer.mozilla.org/en-US/docs/Glossary/IIFE) (Immediately Invoked Function
+Expression): a self-contained bundle that exposes your exported functions as a global variable,
+without polluting the rest of the page. If you want to understand IIFEs more deeply, [this article
+by Chandra Gundamaraju](https://medium.com/@vvkchandra/essential-javascript-mastering-immediately-invoked-function-expressions-67791338ddc6) is a good starting point.
+
+Rollup derives the global variable name from the filename, converted to PascalCase:
 
 | File | Global name | Dataverse event handler |
 |---|---|---|
@@ -97,31 +156,6 @@ To add a namespace prefix (`MyCompany.Account.onLoad`), set `namespacePrefix` in
 
 ```js
 const namespacePrefix = 'MyCompany.'; // don't forget the trailing dot
-```
-
-### Example entry point
-
-```typescript
-// src/account.ts
-import { hide } from './modules/common'
-
-export function onLoad(executionContext: Xrm.Events.EventContext): void {
-    const formContext = executionContext.getFormContext();
-    hide('fax', formContext);
-}
-```
-
-Register `Account.onLoad` as the event handler in the Dataverse form editor.
-
-### Shared code
-
-Put utilities in `src/modules/`. They are plain ES modules — import and export normally:
-
-```typescript
-// src/modules/common.ts
-export function hide(field: string, formContext: Xrm.FormContext): void {
-    formContext.getControl(field)?.setVisible(false);
-}
 ```
 
 ---
@@ -156,6 +190,9 @@ Key rules enforced:
 | `avoid-browser-specific-api` | error | Chrome/Edge-only APIs |
 | `avoid-modals` | warn | Deprecated `alert`/`confirm` dialogs |
 
+If you write plain JavaScript and don't want TypeScript, remove `@rollup/plugin-typescript` and
+`tsconfig.json` and update `rollup.config.mjs` to drop the TypeScript plugin.
+
 ---
 
 ## Deploying
@@ -175,3 +212,39 @@ flowline push
 ```
 
 See [[Command-Reference#push]] for all push options including `--dry-run` and `--no-delete`.
+
+---
+
+## Using a different build tool
+
+### Why the scaffold uses Rollup
+
+Rollup is a good fit for Dataverse web resources for a few specific reasons:
+
+- **Named IIFE output.** Rollup can bundle ES module source into an IIFE with a named global
+  (`Account`, `AccountRibbon`) derived from the filename. That is exactly what Dataverse expects —
+  a global variable with exported functions as properties. Most other bundlers target either
+  ES modules (not supported in Dataverse `<script>` tags) or anonymous bundles.
+- **Auto-discovers entry points.** `rollup.config.mjs` scans `src/` with `fs.readdirSync` — adding
+  a new `contact.ts` file is automatically picked up without touching config.
+- **TypeScript and ESLint at build time.** `@rollup/plugin-typescript` and `@rollup/plugin-eslint`
+  run the Power Apps lint rules as part of the bundle step, so violations surface during `dotnet build`.
+- **Minimal config.** For straightforward bundling with no dev server or HMR needed, Rollup stays
+  out of the way. Vite builds on Rollup but adds complexity (dev server, module graph) that serves
+  no purpose for Dataverse web resources.
+
+### Swapping the build tool
+
+You can replace Rollup with any tool — Vite, esbuild, Webpack, or plain `tsc`. The only contract
+is that `npm run build` populates `dist/` with the files to deploy. `WebResources.csproj` calls
+`npm run build`; it does not care what runs inside it.
+
+To switch:
+
+1. Replace `rollup.config.mjs` and update `devDependencies` in `package.json` with your preferred tool.
+2. Update the `build:js` script in `package.json` to call your tool instead of `rollup --config`.
+3. Ensure your tool outputs IIFE bundles to `dist/` with PascalCase global names, or adjust your
+   Dataverse event handler registrations to match whatever output format you choose.
+
+The `build:static` script (copies `public/` to `dist/`) is independent and can stay as-is or be
+folded into your build tool's config.
