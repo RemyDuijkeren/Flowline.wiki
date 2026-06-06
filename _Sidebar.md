@@ -8,4 +8,4 @@
 - [[Migration-from-spkl]]
 - [[Migration-from-Daxif]]
 - [[Migration-from-PACX]]
-- [[Known-Limitations]]
+- [[Planned-Features]]

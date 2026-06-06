@@ -27,4 +27,4 @@ a full Git-based ALM workflow, and modern PAC auth.
 - [[Migration-from-spkl]] — move an existing spkl project to Flowline
 - [[Migration-from-Daxif]] — move an existing Daxif project to Flowline
 - [[Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
-- [[Known-Limitations]] — what's not yet supported
+- [[Planned-Features]] — what's coming next
