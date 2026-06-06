@@ -1,5 +1,8 @@
 # Getting Started
 
+Flowline runs on Windows, Mac, and Linux. Mac and Linux support is expected to work but not yet
+officially tested — if you hit a platform-specific issue, please [open an issue](https://github.com/RemyDuijkeren/Flowline/issues).
+
 ## Prerequisites
 
 Install PAC CLI and Git:
