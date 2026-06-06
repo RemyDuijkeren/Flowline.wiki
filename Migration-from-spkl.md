@@ -404,11 +404,13 @@ The `.flowline` file holds environment URLs; plugin and web resource paths are d
 
 spkl's `instrument` command downloaded existing plugin step registrations from Dataverse and
 reverse-engineered them into `[CrmPluginRegistration]` attributes on your source files. Flowline
-has no equivalent command.
+has no equivalent for the plugin side — but `flowline clone` covers the web resource side:
+it downloads all web resources in the solution and places them in the `WebResources/` project
+automatically. Plugin attribute instrumentation is not yet supported.
 
-**Manual process for existing registrations:**
+**Manual process for existing plugin registrations:**
 
-1. Open Plugin Registration Tool and export or review the existing steps for your assembly.
+1. Open Plugin Registration Tool and review the existing steps for your assembly.
 2. For each registered step, add `[Step]`, `[Filter]`, `[PreImage]`, and `[PostImage]` attributes
    to the corresponding class using the mapping table above.
 3. Run `flowline push --dry-run` to verify Flowline's parsed registration matches what is in Dataverse
