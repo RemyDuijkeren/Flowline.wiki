@@ -168,13 +168,31 @@ Run `flowline push --dry-run` to confirm the names match before going live.
 
 ### External references (`.wr.pacx`)
 
-PACX's `.wr.pacx` file lets a project explicitly declare dependencies on files outside its own
-folder — useful when multiple solutions share a library that lives in a different project.
+PACX's `.wr.pacx` file solves two distinct problems:
 
-Flowline handles this automatically without any declaration. When a file in `dist/` resolves to a
-Dataverse unique name that already exists — because another solution pushed it — Flowline recognises
-it and adds it to the current solution's components rather than creating a duplicate. No config file,
-no `--reference` flag needed.
+1. **Dataverse side** — prevents creating duplicate web resource records when the same file is shared across multiple solutions.
+2. **Local side** — lets a solution project reference a file that lives in a different project folder without copying it.
+
+**Dataverse side: handled automatically.** When a file in `dist/` resolves to a Dataverse unique name that already exists — because another solution pushed it — Flowline recognises it and adds it to the current solution's components rather than creating a duplicate. No config file, no `--reference` flag needed.
+
+**Local side: build tool concern.** PACX's external reference keeps one copy of a shared file on disk and lets multiple solution projects point at it. In Flowline, `dist/` is a build output folder — your bundler populates it before `flowline push` runs. Use Rollup, Vite, or esbuild to copy or bundle the shared source into each solution's `dist/`:
+
+```js
+// rollup.config.js — copy shared utils into this solution's dist/
+import copy from 'rollup-plugin-copy';
+
+export default {
+  plugins: [
+    copy({
+      targets: [
+        { src: '../../shared/utils.js', dest: 'dist/new_/scripts' }
+      ]
+    })
+  ]
+};
+```
+
+One authoritative source file, each solution's `dist/` gets its copy at build time. No Flowline config needed.
 
 ---
 
@@ -202,24 +220,6 @@ flowline init MySolution --prod https://contoso.crm4.dynamics.com
 
 This creates `.flowline`, the solution folder structure, a `Plugins` project, and a `WebResources`
 project in one step.
-
----
-
-## Step 5 — Publishing
-
-PACX has an explicit `pacx publish all` command. In Flowline, publish is built into `push`:
-
-```bash
-# PACX — push, then publish separately
-pacx webresources push --no-publish
-pacx publish all
-
-# Flowline — publish included by default
-flowline push
-
-# Skip publish if needed
-flowline push --scope webresources  # (no --no-publish flag; publish always runs in push)
-```
 
 ---
 
