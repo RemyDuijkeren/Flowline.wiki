@@ -144,7 +144,7 @@ Both tools use content-based change detection and targeted publish of only chang
 | Orphan cleanup | Additive only — files removed locally stay in Dataverse | Deletes orphans by default; `--no-delete` to suppress |
 | Dry-run | `--no-action` | `--dry-run` |
 | Single-file push | `--path scripts/myfile.js` | No equivalent — full `dist/` folder only |
-| External references | `.wr.pacx` file with `ExternalReferences` | No equivalent |
+| External references | `.wr.pacx` file with `ExternalReferences` | Handled automatically — see below |
 | Folder scaffolding | `pacx webresources init` | `flowline clone` / `flowline init` |
 
 ### Folder convention
@@ -163,12 +163,13 @@ this as a rename. Use `--dry-run` first to preview what Flowline will create vs 
 
 ### External references (`.wr.pacx`)
 
-PACX's `.wr.pacx` file lets a web resource project declare dependencies on files outside its own
-folder — shared libraries used across multiple solutions. Flowline has no equivalent; each Flowline
-`WebResources/dist/` folder is self-contained.
+PACX's `.wr.pacx` file lets a project explicitly declare dependencies on files outside its own
+folder — useful when multiple solutions share a library that lives in a different project.
 
-**Workaround:** copy shared files into each solution's `dist/` folder as part of your build step
-(Rollup, Vite, or esbuild can bundle them), or use a symlink to a shared source location.
+Flowline handles this automatically without any declaration. When a file in `dist/` resolves to a
+Dataverse unique name that already exists — because another solution pushed it — Flowline recognises
+it and adds it to the current solution's components rather than creating a duplicate. No config file,
+no `--reference` flag needed.
 
 ---
 
