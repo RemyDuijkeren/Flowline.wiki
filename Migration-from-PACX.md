@@ -149,17 +149,22 @@ Both tools use content-based change detection and targeted publish of only chang
 
 ### Folder convention
 
-PACX expects a `{publisherprefix}_/` folder at the root of your web resource project. Flowline
-syncs `WebResources/dist/` and prefixes the Dataverse name with `{prefix}_{solutionname}/`:
+PACX expects a `{publisherprefix}_/` folder at the root of your web resource project and uses that
+path directly as the Dataverse unique name. Flowline syncs `WebResources/dist/` and by default
+prefixes the Dataverse name with `{prefix}_{solutionname}/`.
+
+However, if a file path inside `dist/` already starts with `{publisherprefix}_/`, Flowline skips
+the auto-prefix and uses the path as-is. This means PACX's naming is fully reproducible in Flowline:
 
 ```
-PACX:     new_/scripts/utils.js      →  new_/scripts/utils.js  (in Dataverse)
-Flowline: WebResources/dist/scripts/utils.js  →  new_mysolution/scripts/utils.js
+PACX:     new_/scripts/utils.js               →  new_/scripts/utils.js
+Flowline: WebResources/dist/new_/scripts/utils.js  →  new_/scripts/utils.js  (no auto-prefix)
+Flowline: WebResources/dist/scripts/utils.js       →  new_mysolution/scripts/utils.js  (auto-prefixed)
 ```
 
-If your existing Dataverse web resources use the `{prefix}_/...` naming (with a trailing slash
-after the prefix, no solution name), and Flowline would generate `{prefix}_{solution}/...`, treat
-this as a rename. Use `--dry-run` first to preview what Flowline will create vs what already exists.
+To keep existing Dataverse names unchanged during migration, mirror the PACX folder structure inside
+`dist/`: move files from `new_/scripts/utils.js` to `WebResources/dist/new_/scripts/utils.js`.
+Run `flowline push --dry-run` to confirm the names match before going live.
 
 ### External references (`.wr.pacx`)
 
