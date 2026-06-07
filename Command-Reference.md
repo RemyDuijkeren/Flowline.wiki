@@ -109,15 +109,26 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 
 | Argument / Option | Description |
 |---|---|
-| `<target>` | Target environment: `prod`, `uat`, `test`, or a URL |
+| `<target>` | Target environment: `prod`, `uat`, `test`, `dev`, or a URL |
 | `--solution <name>` | Solution to deploy |
 | `--managed` | Deploy the managed package instead of unmanaged |
+| `--skip-dtap-check` | Skip DTAP promotion checks (existence and version) |
 
 By default, `deploy` imports the **unmanaged** solution. Pass `--managed` to deploy the managed
 package — required when the target environment should not allow direct customization. Once set in
 `.flowline` via `flowline sync --managed`, `deploy` picks it up automatically.
 
 Flowline blocks if there are local uncommitted changes (exits `12`). If local changes haven't been synced to DEV, deploy exits `15` — run `sync` first or pass `--force` to skip the check.
+
+### DTAP gate
+
+When your `.flowline` config defines multiple environment URLs, `deploy` enforces promotion order before packing:
+
+- **Dev is blocked entirely.** Use `sync` to push changes to a development environment.
+- **Existence check.** The solution must already exist in the nearest configured predecessor (UAT before Prod, Test before UAT, Dev before Test). If it doesn't, deploy blocks.
+- **Version check.** The predecessor's installed version must be ≥ the local version. If it isn't, deploy blocks with both version numbers shown.
+
+Use `--skip-dtap-check` to bypass the existence and version checks (not the Dev block). A dim notice prints when the gate is skipped, identifying which predecessor was bypassed.
 
 ---
 
