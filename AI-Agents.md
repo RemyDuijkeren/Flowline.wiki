@@ -1,0 +1,98 @@
+# AI Agents
+
+Flowline is designed to be consumed by AI agents (Claude Code, GitHub Copilot Workspace, CI scripts) without requiring free-form output parsing. Two contracts make this work: structured exit codes and error messages that include corrective actions.
+
+## Exit codes
+
+Exit codes are a stable public API — they are stable across versions. Renumbering would be a breaking change and requires a release note.
+
+Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10–17 are Flowline-specific.
+
+| Code | Name | Meaning | Corrective action |
+|------|------|---------|-------------------|
+| 0 | Success | Command completed | — |
+| 1 | GeneralError | Unexpected/unhandled error | Check error output |
+| 3 | NotFound | Solution not in Dataverse or repo | Verify solution name matches `.flowline` |
+| 4 | NotAuthenticated | No PAC auth profile | Run: `pac auth create --environment <url>` |
+| 10 | ConnectionFailed | Dataverse environment unreachable | Check environment URL in `.flowline` |
+| 11 | ConfigInvalid | `.flowline` missing or malformed | Verify `.flowline` exists and is valid |
+| 12 | DirtyWorkingDirectory | Uncommitted git changes block the operation | `git commit` or `git stash` first |
+| 13 | BuildFailed | `dotnet build` or PAC pack failed | Fix errors in `Plugins/` and retry |
+| 14 | VersionConflict | Target environment has a newer solution version | Add `--force` to overwrite |
+| 15 | ValidationFailed | Drift detected, missing dependencies, or schema mismatch | Run `flowline sync` first; check error output |
+| 16 | Timeout | PAC CLI 60-minute limit exceeded | Retry; check environment health |
+| 17 | ForceRequired | Destructive operation requires explicit confirmation | Add `--force` flag |
+| 130 | Cancelled | Ctrl+C / SIGINT | — |
+
+Codes 2 and 5 are intentionally unused.
+
+## Error messages
+
+Every error message states what happened and what to do next. For the four most actionable codes, the corrective command is included verbatim in the message — agents can extract the fix directly without consulting a lookup table:
+
+| Code | Message includes |
+|------|-----------------|
+| 4 (NotAuthenticated) | `run: pac auth create --environment <url>` |
+| 12 (DirtyWorkingDirectory) | `Commit or stash changes first` |
+| 14 (VersionConflict) | `Add --force to overwrite` |
+| 17 (ForceRequired) | `Use --force to proceed` |
+
+## Command selection
+
+Each command description follows the **what + when + what-changes-after** pattern:
+
+| Command | What it does | When to run | What changes after |
+|---------|-------------|-------------|-------------------|
+| `clone` | Initialize project from Dataverse | One-time setup per solution | Folder structure, unpacked XML, Plugins and WebResources projects, `AGENTS.md` |
+| `push` | Register plugins and web resources to DEV | After plugin or web resource changes | DEV reflects current source; no pack/import involved |
+| `sync` | Export from DEV, bump version, unpack to XML | After testing changes in DEV | `Package/src/` updated; build version bumped |
+| `deploy` | Pack and import into target environment | After `sync` + commit | Target environment updated with current solution version |
+| `provision` | Create environment by copying from PROD | One-time setup for new environments | Environment URL saved to `.flowline` |
+| `status` | Show environment, auth, and git state | Before running commands; when troubleshooting | Read-only — nothing changes |
+| `generate` | Generate early-bound C# types from solution | After adding or modifying entities or custom APIs | `Plugins/Models/` overwritten with generated `.cs` files |
+
+## Daily dev loop
+
+```bash
+dotnet build                       # build plugin assembly
+flowline push                      # register DLL + web resources in DEV
+flowline push --dry-run            # preview changes before touching Dataverse
+# make changes in the maker portal if needed
+flowline sync                      # pull solution state from DEV, unpack to repo
+git add . && git commit -m "..."   # commit the unpacked XML diff
+flowline deploy test               # promote to TEST
+flowline deploy prod --force       # promote to PROD
+```
+
+## Rules
+
+- **Use Flowline, not `pac solution` directly.** Flowline wraps PAC commands with correct sequencing, version bumping, and cleanup.
+- **`sync` requires a clean working directory.** Exits `12` if there are uncommitted changes in `Package/src/`. Commit or stash first.
+- **`deploy` packs from source, not from a previous export.** If local changes exist that haven't been synced to DEV, deploy would overwrite them. Flowline detects this drift and exits `15`. Run `sync` first.
+- **`--force` is required for destructive operations in non-interactive mode.** Without it, Flowline exits `17` rather than asking for confirmation — safe for scripted use.
+- **`status` is always safe to run.** Read-only; use it to verify connectivity and auth before running other commands.
+
+## Project structure
+
+```
+.flowline                              ← environment URLs + solution config
+solutions/<SolutionName>/
+  Package/<SolutionName>.cdsproj       ← solution metadata
+  Package/src/                         ← unpacked solution XML (git-diffable)
+  Plugins/Plugins.csproj               ← plugin source, decorated with [Step] attributes
+  WebResources/dist/                   ← web resource files synced to Dataverse by push
+AGENTS.md                              ← scaffolded by flowline clone (this file)
+```
+
+## AGENTS.md scaffolding
+
+`flowline clone` writes an `AGENTS.md` file at the repo root with the solution name substituted throughout. It includes:
+
+- The daily dev loop for this specific solution
+- Project structure with actual paths
+- Exit code reference table
+- Rules for this project
+
+If `AGENTS.md` already exists, Flowline skips the write and logs an info message — it will not overwrite a customized file.
+
+Claude Code and GitHub Copilot load `AGENTS.md` automatically on project open. Keep it accurate as the project evolves.

@@ -69,6 +69,7 @@ or existing legacy repo — it adapts to how you work, not the other way around.
 - [[Command-Reference]] — all commands and flags
 - [[Plugin-Registration]] — `[Step]`, `[Filter]`, `[CustomApi]` attribute reference
 - [[WebResources-Project]] — TypeScript setup, Rollup build pipeline, deploying to Dataverse
+- [[AI-Agents]] — exit codes, error messages, command selection guide, and daily dev loop for agents
 - [[Migration-from-spkl]] — move an existing spkl project to Flowline
 - [[Migration-from-Daxif]] — move an existing Daxif project to Flowline
 - [[Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)

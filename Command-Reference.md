@@ -117,7 +117,7 @@ By default, `deploy` imports the **unmanaged** solution. Pass `--managed` to dep
 package — required when the target environment should not allow direct customization. Once set in
 `.flowline` via `flowline sync --managed`, `deploy` picks it up automatically.
 
-Flowline blocks if there are local uncommitted changes, and prompts confirmation before deploying to Production.
+Flowline blocks if there are local uncommitted changes (exits `12`). If local changes haven't been synced to DEV, deploy exits `15` — run `sync` first or pass `--force` to skip the check.
 
 ---
 
