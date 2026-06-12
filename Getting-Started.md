@@ -56,7 +56,7 @@ flowline deploy prod
 
 `clone` creates the full project structure, unpacks the solution XML per component, and scaffolds the `Plugins` and `WebResources` projects.
 
-## Greenfield workflow
+## Greenfield workflow (not yet supported)
 
 Use this when starting a new solution from scratch.
 
