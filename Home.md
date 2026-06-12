@@ -5,48 +5,6 @@ Flowline is the opinionated successor to [spkl](https://github.com/scottdurow/Sp
 attribute-driven plugin registration that now supports Custom APIs, web resource push without `spkl.json`,
 a full Git-based ALM workflow, and modern PAC auth.
 
-## Why Flowline exists
-
-Each existing tool covers part of the Dataverse ALM workflow — none covers the specific inner loop
-Flowline targets.
-
-[Daxif](https://github.com/delegateas/Daxif) introduced a sync philosophy that works well for me: push makes Dataverse match source, no orphans, liked the generated C# types. But it is written in F#, which made it difficult to use and made community contributions nearly impossible; all maintenance had to go through the Delegate A/S team, which slowed down over time.
-
-[spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl) is a solid C# alternative that many
-teams reach for, but didn't fit my flow. It requires a `spkl.json` file that duplicates information already in the
-project and didn't cleanup orphans by default. The biggest problem is that it has not been meaningfully maintained since 2021.
-
-[PAC CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction) filled the
-auth and solution import gap, but the focus is on admin.
-
-[PACX](https://github.com/neronotte/Greg.Xrm.Command) tries to fill the missing gaps of PAC, but its focus is on scripting and broad
-component management — not the tight push inner loop of daily plugin and web resource development that I prefer.
-
-The Dataverse community will tell you unmanaged in production is amateurism. Flowline exists partly
-to disagree — loudly. The problem was never the package type; it was the tooling that made a
-professional workflow feel impossible without going managed. Git-tracked solutions, proper ALM,
-clean diffs, removing orphans, full auditability — all unmanaged, nothing to apologize for. (Managed deployment is supported too, if you want to go to the dark side.)
-
-Flowline takes what worked in each tool — Daxif's sync philosophy, spkl's attribute-driven plugin
-registration, PAC CLI's auth model — combines them in C# so anyone can contribute, and adds the
-pieces that were missing for this specific workflow: a coherent Git-based push loop from dev to
-prod in one tool, managed or unmanaged.
-
-### Why the name
-
-In industry, a *pipeline* is rigid infrastructure: fixed diameter, fixed route, fixed rules. Microsoft's
-[Dataverse Pipelines](https://learn.microsoft.com/en-us/power-platform/alm/pipelines) follow the same
-pattern — structured, opinionated, and built around managed solutions. That rigidity is useful when you
-need it, but it excludes teams that work differently.
-
-A *flowline* is what engineers reach for when a pipeline doesn't fit. In oil and gas, flowlines are the
-flexible, small-bore connections used at the wellhead or at the end of a pipeline — where the terrain
-is uneven, the setup is temporary, or the fixed route simply isn't there yet. They carry the same thing
-as a pipeline, just on your terms.
-
-Flowline CLI works the same way. Managed or unmanaged, strict ALM or fast inner loop, greenfield project
-or existing legacy repo — it adapts to how you work, not the other way around.
-
 ## What sets Flowline apart
 
 - **Scaffolded WebResources project.** `clone` creates a web resources project with Rollup + TypeScript already set up — `dist/` is automatically wired to `push`. Swap in any bundler you prefer.
@@ -71,3 +29,62 @@ or existing legacy repo — it adapts to how you work, not the other way around.
 - [[Migration-from-Daxif]] — move an existing Daxif project to Flowline
 - [[Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
 - [[Planned-Features]] — what's coming next
+
+## Design
+
+PAC CLI is Microsoft's official Power Platform CLI — the authoritative tool for auth, solution
+import/export, environment management, and component operations. Flowline treats it as a first-class
+dependency and uses it wherever it already does the job.
+
+**Where PAC CLI overlaps, Flowline wraps — it does not re-implement.** The goal is a better
+developer experience on top of PAC, not a parallel implementation that diverges from the Microsoft
+toolchain. When PAC CLI improves, Flowline benefits automatically.
+
+Where PAC CLI has no answer — attribute-driven plugin registration, Git-based push loop, sync
+summaries, WebResources scaffolding — Flowline fills the gap with its own implementation.
+
+> PAC CLI gives you the primitives. Flowline gives you the workflow.
+
+## Why Flowline exists
+
+Flowline started from a practical problem: Daxif handled the dev loop, NUKE Build handled the build
+and deploy pipeline — but both were aging and effectively unmaintained. When PAC CLI appeared as
+Microsoft's own Power Platform CLI, the goal became clear: one tool that covers both dev and build
+flow the way `dotnet` CLI does for .NET, built on top of PAC CLI rather than around it.
+
+[Daxif](https://github.com/delegateas/Daxif) introduced a sync philosophy that works well for me: push makes Dataverse match source, no orphans, liked the generated C# types. But it is written in F#, which made it difficult to use and made community contributions nearly impossible; all maintenance had to go through the Delegate A/S team, which slowed down over time.
+
+[spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl) is a solid C# alternative that many
+teams reach for, but didn't fit my flow. It requires a `spkl.json` file that duplicates information already in the
+project and didn't cleanup orphans by default. The biggest problem is that it has not been meaningfully maintained since 2021.
+
+[PAC CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction) filled the
+auth and solution import gap, but the focus is on admin.
+
+[PACX](https://github.com/neronotte/Greg.Xrm.Command) tries to fill the missing gaps of PAC, but its focus is on scripting and broad
+component management — not the tight push inner loop of daily plugin and web resource development that I prefer.
+
+Flowline takes what worked in each tool — Daxif's sync philosophy, spkl's attribute-driven plugin
+registration, PAC CLI's auth model — combines them in C# so anyone can contribute, and adds the
+pieces that were missing for this specific workflow: a coherent Git-based push loop from dev to
+prod in one tool, managed or unmanaged.
+
+The Dataverse community will tell you unmanaged in production is amateurism. Flowline exists partly
+to disagree — loudly. The problem was never the package type; it was the tooling that made a
+professional workflow feel impossible without going managed. Git-tracked solutions, proper ALM,
+clean diffs, removing orphans, full auditability — all unmanaged, nothing to apologize for. (Managed deployment is supported too, if you want to go to the dark side.)
+
+## Why the name
+
+In industry, a *pipeline* is rigid infrastructure: fixed diameter, fixed route, fixed rules. Microsoft's
+[Dataverse Pipelines](https://learn.microsoft.com/en-us/power-platform/alm/pipelines) follow the same
+pattern — structured, opinionated, and built around managed solutions. That rigidity is useful when you
+need it, but it excludes teams that work differently.
+
+A *flowline* is what engineers reach for when a pipeline doesn't fit. In oil and gas, flowlines are the
+flexible, small-bore connections used at the wellhead or at the end of a pipeline — where the terrain
+is uneven, the setup is temporary, or the fixed route simply isn't there yet. They carry the same thing
+as a pipeline, just on your terms.
+
+Flowline CLI works the same way. Managed or unmanaged, strict ALM or fast inner loop, greenfield project
+or existing legacy repo — it adapts to how you work, not the other way around.
