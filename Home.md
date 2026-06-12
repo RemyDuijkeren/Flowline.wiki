@@ -13,7 +13,7 @@ Flowline targets.
 [Daxif](https://github.com/delegateas/Daxif) introduced a sync philosophy that works well for me: push makes Dataverse match source, no orphans, liked the generated C# types. But it is written in F#, which made it difficult to use and made community contributions nearly impossible; all maintenance had to go through the Delegate A/S team, which slowed down over time.
 
 [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl) is a solid C# alternative that many
-teams reach for, but didn't fit my preference. It requires a `spkl.json` file that duplicates information already in the
+teams reach for, but didn't fit my flow. It requires a `spkl.json` file that duplicates information already in the
 project and didn't cleanup orphans by default. The biggest problem is that it has not been meaningfully maintained since 2021.
 
 [PAC CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction) filled the
