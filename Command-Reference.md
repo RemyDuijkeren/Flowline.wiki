@@ -113,6 +113,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | `--solution <name>` | Solution to deploy |
 | `--managed` | Deploy the managed package instead of unmanaged |
 | `--skip-dtap-check` | Skip DTAP promotion checks (existence and version) |
+| `--no-delete` | Report orphan components without deleting them |
 
 By default, `deploy` imports the **unmanaged** solution. Pass `--managed` to deploy the managed
 package — required when the target environment should not allow direct customization. Once set in
@@ -129,6 +130,21 @@ When your `.flowline` config defines multiple environment URLs, `deploy` enforce
 - **Version check.** The predecessor's installed version must be ≥ the local version. If it isn't, deploy blocks with both version numbers shown.
 
 Use `--skip-dtap-check` to bypass the existence and version checks (not the Dev block). A dim notice prints when the gate is skipped, identifying which predecessor was bypassed.
+
+### Orphan cleanup
+
+Unmanaged solution imports are additive — Dataverse never removes deleted components. `deploy` automatically cleans up orphans before and after each import.
+
+**Pre-import:** Before packing, Flowline queries `solutioncomponent` on the target, diffs against the local `Solution.xml` `<RootComponents>`, and removes anything that no longer belongs:
+
+- **AUTO components** (plugin assemblies, types, steps, step images, custom APIs, web resources, workflows) are either deleted (if solo) or removed from the solution (if shared with another solution).
+- **MANUAL components** (tables, columns, forms, views, roles, etc.) are listed in the report but never touched — remove them via the maker portal.
+
+Deletion order: step images → steps → types → assemblies → custom APIs → web resources → workflows (deactivated first).
+
+**Post-import:** Components blocked by dependencies during pre-import are retried after the import completes. Post-import failures are non-blocking — they appear as warnings and do not affect the deploy result.
+
+**`--no-delete`:** Prints the orphan report without executing any deletions or removes. The summary line reads *"N would be deleted, N would be removed from solution, N manual. (--no-delete active)"*.
 
 ---
 

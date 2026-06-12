@@ -5,14 +5,11 @@ officially tested — if you hit a platform-specific issue, please [open an issu
 
 ## Prerequisites
 
-Install PAC CLI and Git:
+- [.NET SDK](https://dot.net) 8 or later
+- [Git](https://git-scm.com)
+- PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool`
 
-```bash
-dotnet tool install --global Microsoft.PowerApps.CLI.Tool
-winget install Git.Git
-```
-
-On Windows, winget is an alternative for PAC CLI: `winget install Microsoft.PowerAppsCLI`
+On Windows, winget is also available for PAC CLI: `winget install Microsoft.PowerAppsCLI`
 
 > If .NET 10 is installed, Flowline invokes PAC via dnx — no separate PAC CLI install needed.
 

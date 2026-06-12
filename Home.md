@@ -10,20 +10,17 @@ a full Git-based ALM workflow, and modern PAC auth.
 Each existing tool covers part of the Dataverse ALM workflow — none covers the specific inner loop
 Flowline targets.
 
-[Daxif](https://github.com/delegateas/Daxif) introduced a sync philosophy that works well for some
-teams: push makes Dataverse match source, no orphans, generated C# types. But it is written in F#,
-which made community contributions nearly impossible; all maintenance had to go through the Delegate
-A/S team, which slowed down over time. Missing features (plugins and workflows in one assembly,
-NuGet packages) stayed missing.
+[Daxif](https://github.com/delegateas/Daxif) introduced a sync philosophy that works well for me: push makes Dataverse match source, no orphans, liked the generated C# types. But it is written in F#, which made it difficult to use and made community contributions nearly impossible; all maintenance had to go through the Delegate A/S team, which slowed down over time.
 
 [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl) is a solid C# alternative that many
-teams reach for, but it requires a `spkl.json` file that duplicates information already in the
-project, and it has not been meaningfully maintained since 2021.
+teams reach for, but didn't fit my preference. It requires a `spkl.json` file that duplicates information already in the
+project and didn't cleanup orphans by default. The biggest problem is that it has not been meaningfully maintained since 2021.
 
 [PAC CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction) filled the
-auth and solution import gap, but none of the push tools aligned with it cleanly.
-[PACX](https://github.com/neronotte/Greg.Xrm.Command) does, but its focus is scripting and broad
-component management — not the tight push inner loop of daily plugin and web resource development.
+auth and solution import gap, but the focus is on admin.
+
+[PACX](https://github.com/neronotte/Greg.Xrm.Command) tries to fill the missing gaps of PAC, but its focus is on scripting and broad
+component management — not the tight push inner loop of daily plugin and web resource development that I prefer.
 
 The Dataverse community will tell you unmanaged in production is amateurism. Flowline exists partly
 to disagree — loudly. The problem was never the package type; it was the tooling that made a
