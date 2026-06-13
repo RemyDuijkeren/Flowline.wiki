@@ -27,7 +27,7 @@ Authenticate PAC CLI against your Dataverse environment before using Flowline:
 pac auth create --environment https://your-org.crm4.dynamics.com
 ```
 
-Flowline reuses the PAC CLI token cache — no separate auth step needed.
+Flowline reuses the PAC CLI token cache — no separate auth step needed. See [[Authentication]] for multi-environment setup and CI/CD service principal auth.
 
 ---
 
@@ -106,16 +106,3 @@ Use `provision` once when setting up a new environment from PROD:
 flowline provision dev --prod https://contoso.crm4.dynamics.com
 flowline provision test --prod https://contoso.crm4.dynamics.com
 ```
-
----
-
-## CI/CD pipelines
-
-Authenticate with a service principal in CI:
-
-```yaml
-- run: pac auth create --kind ServicePrincipal --applicationId $CLIENT_ID --clientSecret $CLIENT_SECRET --tenant $TENANT_ID
-- run: flowline deploy prod
-```
-
-No passwords or tokens stored in scripts — PAC CLI handles the credential cache.

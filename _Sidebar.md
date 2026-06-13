@@ -2,6 +2,7 @@
 
 - [[Home]]
 - [[Getting-Started]]
+- [[Authentication]]
 - [[Command-Reference]]
 - [[Plugin-Registration]]
 - [[WebResources-Project]]
