@@ -165,6 +165,53 @@ const namespacePrefix = 'MyCompany.'; // don't forget the trailing dot
 
 ---
 
+## Dependency annotations
+
+When a script depends on another web resource — for example, a shared utility, a library from
+another solution, or an entry point that loads after a dependency — declare it at the top of the file:
+
+```javascript
+// flowline:depends av_ext/shared-library.js
+
+export function onLoad(executionContext) { ... }
+```
+
+`flowline push` reads these annotations and registers the dependency in Dataverse so the platform
+loads resources in the correct order. During `flowline deploy`, any resource listed in a
+`// flowline:depends` annotation is protected from orphan cleanup — it will not be deleted even if
+it is absent from your local solution.
+
+### Syntax
+
+- Place annotations at the top of the file, before any code.
+- One logical name per line: `// flowline:depends <webresource-logical-name>`.
+- The logical name includes path separators: `av_ext/lib.js`, `av_ext/strings.1033.resx`.
+- Multiple annotations per file are allowed; duplicates across files are deduplicated automatically.
+
+### RESX localization files
+
+RESX files in your project that share a base name with a script are automatically registered as
+dependencies of that script — no annotation required:
+
+| Local file | Auto-matched to |
+|---|---|
+| `dist/av/AccountForm.1033.resx` | `dist/av/AccountForm.js` |
+| `dist/av/AccountForm.1041.resx` | `dist/av/AccountForm.js` |
+
+This covers the common pattern where a form script uses localized strings — Dataverse must load
+the RESX before the script runs. Auto-detection works on exact base-name matches regardless of
+folder depth:
+
+- **One match found** — RESX registered as a dependency automatically.
+- **No match** — Flowline warns and skips. Use an explicit `// flowline:depends` annotation instead.
+- **Multiple matches** — Flowline warns and skips. Use an explicit annotation to name the target.
+
+If you reference a bare RESX name without an LCID suffix (e.g., `// flowline:depends av_ext/strings.resx`),
+Flowline expands it to all matching `*.1033.resx`, `*.1041.resx`, etc. variants present in the
+combined local and Dataverse resource set.
+
+---
+
 ## Static files
 
 Place images, HTML, and other static assets in `public/`. They are copied to `dist/` unchanged on
