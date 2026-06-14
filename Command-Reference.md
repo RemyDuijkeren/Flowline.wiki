@@ -47,7 +47,12 @@ flowline push
 | `-w`, `--webresources <path>` | Web resource folder — for standalone use |
 | `--dev <url>` | Dev environment URL |
 | `--no-delete` | Push without deleting Dataverse assets missing from source |
+| `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts |
 | `--dry-run` | Preview changes without touching Dataverse |
+
+**`--no-build`:** Skips the build step and pushes the artifacts already on disk — handy when you just built and tested the projects. It is strict and **Release-only**: it reads the same Release output a normal push produces (`Plugins/bin/Release/.../Plugins.dll`, `WebResources/dist/`). If those artifacts are missing, push fails with a clear message instead of pushing stale or partial output — build Release first, or drop `--no-build`. Honors `--scope`, so `--scope plugins --no-build` skips only the plugins build. In standalone mode (`--pluginFile`/`--webresources`) it has no effect, since those already skip the build.
+
+> Push refuses to run when `WebResources/dist/` is missing or empty — with or without `--no-build` — because an empty folder would delete every web resource in the solution.
 
 Use `--scope assemblyonly` to update only the assembly bytes without touching step or Custom API registrations — useful in hot iteration loops when registrations haven't changed:
 

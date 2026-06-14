@@ -52,8 +52,8 @@ npm update
 npm run build
 ```
 
-Or via .NET — the `WebResources.csproj` wires Rollup into MSBuild with incremental build stamps, so
-`dotnet build` triggers `npm run build` automatically and skips it when inputs haven't changed:
+Or via .NET — the `WebResources.csproj` wires Rollup into MSBuild, so `dotnet build` triggers
+`npm run build` automatically. Rollup decides what to rebuild:
 
 ```bash
 dotnet build
@@ -63,6 +63,11 @@ dotnet build
 
 1. **`build:static`** — copies `public/` to `dist/` unchanged (images, HTML)
 2. **`build:js`** — runs Rollup, compiles every `.ts`/`.js` in `src/` to an IIFE in `dist/`
+
+`flowline push` builds the project, then syncs `dist/` to Dataverse. If you already built and
+tested, `flowline push --no-build` skips the build and pushes the existing `dist/`. Either way, push
+refuses to run when `dist/` is missing or empty — an empty folder would delete every web resource in
+the solution.
 
 ---
 
