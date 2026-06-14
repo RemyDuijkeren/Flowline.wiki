@@ -8,6 +8,7 @@ a full Git-based ALM workflow, and modern PAC auth.
 ## What sets Flowline apart
 
 - **Scaffolded WebResources project.** `clone` creates a web resources project with Rollup + TypeScript already set up — `dist/` is automatically wired to `push`. Swap in any bundler you prefer.
+- **Automatic web resource dependency registration.** `push` links RESX files to their parent JS by base-name and registers JS-to-JS dependencies from `// flowline:depends` annotations — no manual setup in the Maker Portal. Annotation-referenced external resources are exempt from orphan cleanup during `deploy`.
 - **Fast push for code assets.** `push` syncs plugin assemblies and web resources directly to DEV without a full solution import. Use from a Flowline project, or point at a standalone plugin file and web resource folder.
 - **Keeps Dataverse in sync with source.** Plugin steps, images, and web resources missing from source are deleted on push — no manual cleanup. Use `--no-delete` to skip.
 - **Dry-run everything.** `--dry-run` previews every change before it touches Dataverse.
