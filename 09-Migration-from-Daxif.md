@@ -92,7 +92,7 @@ public class AccountPostUpdateAsyncPlugin : IPlugin
 
 ### Class naming
 
-Stage and message come from the class name. See [[03-Plugin-Registration]] for the full naming reference.
+Stage and message come from the class name. See [[04-Plugin-Registration]] for the full naming reference.
 
 | Daxif stage + message | Flowline class name |
 |---|---|
@@ -133,7 +133,7 @@ public class GetAccountRiskApi : IPlugin
 }
 ```
 
-See [[03-Plugin-Registration#custom-apis]] for the full attribute reference.
+See [[04-Plugin-Registration#custom-apis]] for the full attribute reference.
 
 ### Install Flowline.Attributes
 
@@ -188,9 +188,9 @@ to confirm the names match before going live.
 > **Note on case:** Daxif preserves the exact folder name as the unique name prefix. Flowline lowercases
 > the solution name. If your existing Dataverse records use mixed case (e.g. `dg_MySolution/...`) and
 > Flowline generates `dg_mysolution/...`, treat this as a rename — see the web resource renaming guidance
-> in [[06-Migration-from-spkl#renaming-existing-dataverse-records]].
+> in [[08-Migration-from-spkl#renaming-existing-dataverse-records]].
 
-See [[04-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
+See [[06-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
 
 ---
 

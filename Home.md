@@ -21,15 +21,16 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 ## Pages
 
 - [[01-Getting-Started]] — install, auth, project workflow, structure
-- [[02-Command-Reference]] — all commands and flags
-- [[03-Plugin-Registration]] — `[Step]`, `[Filter]`, `[CustomApi]` attribute reference
-- [[04-WebResources-Project]] — TypeScript setup, Rollup build pipeline, deploying to Dataverse
-- [[05-AI-Agents]] — exit codes, error messages, command selection guide, and daily dev loop for agents
-- [[11-Generate]] — generate early-bound C# types from your solution's entities and Custom APIs
-- [[06-Migration-from-spkl]] — move an existing spkl project to Flowline
-- [[07-Migration-from-Daxif]] — move an existing Daxif project to Flowline
-- [[08-Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
-- [[09-Planned-Features]] — what's coming next
+- [[02-Authentication]] — PAC auth, multi-environment setup, CI/CD service principal auth
+- [[03-Command-Reference]] — all commands and flags
+- [[04-Plugin-Registration]] — `[Step]`, `[Filter]`, `[CustomApi]` attribute reference
+- [[05-Generate]] — generate early-bound C# types from your solution's entities and Custom APIs
+- [[06-WebResources-Project]] — TypeScript setup, Rollup build pipeline, deploying to Dataverse
+- [[07-AI-Agents]] — exit codes, error messages, command selection guide, and daily dev loop for agents
+- [[08-Migration-from-spkl]] — move an existing spkl project to Flowline
+- [[09-Migration-from-Daxif]] — move an existing Daxif project to Flowline
+- [[10-Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
+- [[11-Planned-Features]] — what's coming next
 
 ## Design
 
