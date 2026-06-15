@@ -82,6 +82,8 @@ Standalone rules:
 
 Pulls the current solution state from DEV and unpacks it into the repo. Run this after making changes in the maker portal to capture them in source control.
 
+Full guide: [[07-Sync]]
+
 ```bash
 flowline sync
 ```
@@ -105,6 +107,8 @@ subsequent syncs include it automatically.
 ## deploy
 
 Packs the solution from the repo and imports it into the target environment.
+
+Full guide: [[08-Deploy]]
 
 ```bash
 flowline deploy test
