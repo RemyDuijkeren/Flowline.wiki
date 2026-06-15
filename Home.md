@@ -26,11 +26,13 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - [[04-Plugin-Registration]] — `[Step]`, `[Filter]`, `[CustomApi]` attribute reference
 - [[05-Generate-Early-Bound-Types]] — generate early-bound C# types from your solution's entities and Custom APIs
 - [[06-WebResources-Project]] — TypeScript setup, Rollup build pipeline, deploying to Dataverse
-- [[07-AI-Agents]] — exit codes, error messages, command selection guide, and daily dev loop for agents
-- [[08-Migration-from-spkl]] — move an existing spkl project to Flowline
-- [[09-Migration-from-Daxif]] — move an existing Daxif project to Flowline
-- [[10-Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
-- [[11-Planned-Features]] — what's coming next
+- [[07-Sync]] — pull Dataverse changes back to source control after Maker Portal edits
+- [[08-Deploy]] — pack and promote solutions through test, UAT, and production
+- [[09-AI-Agents]] — exit codes, error messages, command selection guide, and daily dev loop for agents
+- [[10-Migration-from-spkl]] — move an existing spkl project to Flowline
+- [[11-Migration-from-Daxif]] — move an existing Daxif project to Flowline
+- [[12-Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
+- [[13-Planned-Features]] — what's coming next
 
 ## Design
 

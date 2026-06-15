@@ -1,0 +1,78 @@
+# Sync
+
+`flowline sync` exports the current solution state from DEV and unpacks it into the repo. Run it
+after making changes in the Maker Portal, XrmToolBox, or any other tool that modifies Dataverse
+directly — to capture those changes in source control.
+
+## When to run
+
+- After modifying entities, forms, views, or business rules in the Maker Portal
+- After importing a managed layer that changes your solution
+- Before committing — to make sure source control reflects what's actually in Dataverse
+
+> Plugins and web resources are **source-driven**: they flow from code into Dataverse via `push`,
+> not the other way around. `sync` captures solution metadata (entities, forms, views, relationships,
+> roles, workflows) — not plugin registrations or web resource content.
+
+## Usage
+
+```bash
+flowline sync                  # sync all solutions in the project
+flowline sync ContosoSales     # sync a specific solution
+```
+
+After sync completes, Flowline prints a human-readable summary of what changed — entities and
+components added, modified, or removed — so you can review the diff before committing.
+
+Then commit the result:
+
+```bash
+git diff                       # review what changed
+git add solutions/
+git commit -m "sync: add account validation form"
+```
+
+## Managed solutions
+
+By default, Flowline syncs only the **unmanaged** solution — right for the DEV inner loop. If you
+plan to deploy to other environments as a managed package, pass `--managed` once:
+
+```bash
+flowline sync --managed
+```
+
+The flag is saved to `.flowline` — all subsequent syncs include the managed export automatically.
+
+> You need `--managed` if you intend to deploy to test, UAT, or prod as a managed solution.
+> Managed deployment prevents customizers in target environments from making unsupported changes.
+
+## Version bumping
+
+Increment the solution version as part of sync with `--bump`:
+
+```bash
+flowline sync --bump patch     # 1.0.0 → 1.0.1 (default)
+flowline sync --bump minor     # 1.0.0 → 1.1.0
+flowline sync --bump major     # 1.0.0 → 2.0.0
+```
+
+## Options
+
+| Option | Description |
+|---|---|
+| `[solution]` | Solution to sync (optional when only one solution is configured) |
+| `--dev <url>` | Development environment URL |
+| `--managed` | Export and unpack the managed solution in addition to unmanaged |
+| `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` |
+
+## Daily dev loop
+
+```
+flowline push      # push code changes to DEV
+# ... make changes in Maker Portal ...
+flowline sync      # pull Dataverse changes back to source
+git commit -m "feat: add validation"
+flowline deploy test
+```
+
+See [[03-Command-Reference#sync]] for the full option reference.
