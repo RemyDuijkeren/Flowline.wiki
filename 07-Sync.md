@@ -7,18 +7,13 @@ directly — to capture those changes in source control.
 ## When to run
 
 - After modifying entities, forms, views, or business rules in the Maker Portal
-- After importing a managed layer that changes your solution
 - Before committing — to make sure source control reflects what's actually in Dataverse
-
-> Plugins and web resources are **source-driven**: they flow from code into Dataverse via `push`,
-> not the other way around. `sync` captures solution metadata (entities, forms, views, relationships,
-> roles, workflows) — not plugin registrations or web resource content.
 
 ## Usage
 
 ```bash
-flowline sync                  # sync all solutions in the project
-flowline sync ContosoSales     # sync a specific solution
+flowline sync                  # sync the solution configured in .flowline
+flowline sync ContosoSales     # specify which solution when multiple are configured
 ```
 
 After sync completes, Flowline prints a human-readable summary of what changed — entities and
@@ -29,8 +24,6 @@ components added, modified, or removed — so you can review the diff before com
 Then commit the result:
 
 ```bash
-git diff                       # review what changed
-git add solutions/
 git commit -m "sync: add account validation form"
 ```
 
@@ -63,7 +56,7 @@ flowline sync --bump major     # 1.0.0 → 2.0.0
 | Option | Description |
 |---|---|
 | `[solution]` | Solution to sync (optional when only one solution is configured) |
-| `--dev <url>` | Development environment URL |
+| `--dev <url>` | Development environment URL — only needed on first run; saved to `.flowline` automatically |
 | `--managed` | Export and unpack the managed solution in addition to unmanaged |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` |
 
