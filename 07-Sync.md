@@ -24,6 +24,8 @@ flowline sync ContosoSales     # sync a specific solution
 After sync completes, Flowline prints a human-readable summary of what changed — entities and
 components added, modified, or removed — so you can review the diff before committing.
 
+![Sync summary output](images/sync-summary.png)
+
 Then commit the result:
 
 ```bash
