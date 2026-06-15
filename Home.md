@@ -24,7 +24,7 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - [[02-Authentication]] — PAC auth, multi-environment setup, CI/CD service principal auth
 - [[03-Command-Reference]] — all commands and flags
 - [[04-Plugin-Registration]] — `[Step]`, `[Filter]`, `[CustomApi]` attribute reference
-- [[05-Generate]] — generate early-bound C# types from your solution's entities and Custom APIs
+- [[05-Generate-Early-Bound-Types]] — generate early-bound C# types from your solution's entities and Custom APIs
 - [[06-WebResources-Project]] — TypeScript setup, Rollup build pipeline, deploying to Dataverse
 - [[07-AI-Agents]] — exit codes, error messages, command selection guide, and daily dev loop for agents
 - [[08-Migration-from-spkl]] — move an existing spkl project to Flowline

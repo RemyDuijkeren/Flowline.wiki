@@ -176,6 +176,8 @@ flowline provision test --prod https://contoso.crm4.dynamics.com
 
 Generates early-bound C# entity types via `pac modelbuilder build` with opinionated defaults. Output lands in `Plugins/Models/` — no separate assembly, no ILMerge. Running `generate` again fully replaces the folder.
 
+Full guide: [[05-Generate-Early-Bound-Types]]
+
 ```bash
 # First run — namespace derived from Plugins.csproj, saved to .flowline
 flowline generate
