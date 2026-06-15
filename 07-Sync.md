@@ -9,6 +9,9 @@ directly — to capture those changes in source control.
 - After modifying entities, forms, views, or business rules in the Maker Portal
 - Before committing — to make sure source control reflects what's actually in Dataverse
 
+> Plugins and web resources are **source-driven**: they flow from code into Dataverse via `push`,                                                                                           
+> All the other stuff is **environment-driven**: `sync` captures solution metadata (entities, forms, views, relationships, roles, workflows, etc.) and flows it back into source control. This is a key part of the inner dev loop when working with Dataverse.
+
 ## Usage
 
 ```bash
@@ -57,7 +60,7 @@ flowline sync --bump major     # 1.0.0 → 2.0.0
 |---|---|
 | `[solution]` | Solution to sync (optional when only one solution is configured) |
 | `--dev <url>` | Development environment URL — only needed on first run; saved to `.flowline` automatically |
-| `--managed` | Export and unpack the managed solution in addition to unmanaged |
+| `--managed` | Export and unpack the managed solution in addition to unmanaged — only needed on first run; saved to `.flowline` automatically |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` |
 
 ## Daily dev loop
