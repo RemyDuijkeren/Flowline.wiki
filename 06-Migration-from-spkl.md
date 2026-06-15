@@ -176,7 +176,7 @@ public class MyCustomApiPlugin : IPlugin { ... }
 public class MyCustomApiPlugin : IPlugin { ... }
 ```
 
-See [[Plugin-Registration#custom-apis]] for full `[CustomApi]`, `[Input]`, and `[Output]` reference.
+See [[03-Plugin-Registration#custom-apis]] for full `[CustomApi]`, `[Input]`, and `[Output]` reference.
 
 ### Full attribute mapping reference
 
@@ -262,7 +262,7 @@ old and new records coexist to avoid Flowline deleting the old ones prematurely.
 
 > **Tip:** Use `--dry-run` throughout the transition to verify what Flowline plans to do before it touches Dataverse.
 
-See [[WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
+See [[04-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
 
 ---
 
@@ -440,7 +440,7 @@ If your spkl project deploys multiple assemblies (plugins in one DLL, workflow a
 consolidate them into a single `Plugins` project. Flowline reads all `IPlugin`, `CodeActivity`, and
 `[CustomApi]` types from one assembly in a single pass — no split project needed.
 
-See [[Plugin-Registration#one-assembly-for-everything]] for the rationale.
+See [[03-Plugin-Registration#one-assembly-for-everything]] for the rationale.
 
 ### Profiles
 

@@ -268,7 +268,7 @@ dotnet build
 flowline push
 ```
 
-See [[Command-Reference#push]] for all push options including `--dry-run` and `--no-delete`.
+See [[02-Command-Reference#push]] for all push options including `--dry-run` and `--no-delete`.
 
 ---
 
