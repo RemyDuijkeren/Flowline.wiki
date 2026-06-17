@@ -20,9 +20,15 @@ flowline sync ContosoSales     # specify which solution when multiple are config
 ```
 
 After sync completes, Flowline prints a human-readable summary of what changed — entities and
-components added, modified, or removed — so you can review the diff before committing.
+components added, modified, or removed, including attribute-level detail for entities, column
+changes in views, and option changes in option sets — so you can review the diff before committing.
 
 ![Sync summary output](images/sync-summary.png)
+
+A full `CHANGES.md` is also written to `solutions/<SolutionName>/CHANGES.md` on every successful
+sync. It contains the complete sub-item detail (all attributes, view columns, options) regardless
+of the terminal threshold, and can be committed alongside the sync checkpoint or used as the basis
+for a PR description.
 
 Then commit the result:
 
