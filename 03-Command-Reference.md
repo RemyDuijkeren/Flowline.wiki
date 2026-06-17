@@ -97,7 +97,7 @@ flowline sync
 
 By default, Flowline syncs only the **unmanaged** solution — the right choice for the DEV inner loop.
 Pass `--managed` once to also export the managed package; the flag is saved to `.flowline` so all
-subsequent syncs include it automatically.
+subsequent syncs include it automatically. Pass `--managed false` to revert.
 
 > You need `--managed` if you intend to deploy to other environments (test, UAT, prod) as a managed
 > solution. Managed deployment prevents customizers in target environments from making unsupported changes.
@@ -126,7 +126,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 
 By default, `deploy` imports the **unmanaged** solution. Pass `--managed` to deploy the managed
 package — required when the target environment should not allow direct customization. Once set in
-`.flowline` via `flowline sync --managed`, `deploy` picks it up automatically.
+`.flowline` via `flowline sync --managed`, `deploy` picks it up automatically. Pass `--managed false` to revert.
 
 Flowline blocks if there are local uncommitted changes (exits `12`). If local changes haven't been synced to DEV, deploy exits `15` — run `sync` first or pass `--force` to skip the check.
 
@@ -203,6 +203,7 @@ flowline generate --extra-tables account,contact
 | `--extra-tables <tables>` | Comma-separated extra tables to include |
 | `--dev <url>` | Dev environment URL |
 | `-o`, `--output <path>` | Output folder (required outside a Flowline project) |
+| `--generator {pac\|xrmcontext}` | Generator to use — `pac` (default) uses `pac modelbuilder build`; `xrmcontext` uses [XrmContext](https://github.com/delegateas/XrmContext) (Windows only). Saved to `.flowline`. |
 
 ### Standalone generate
 

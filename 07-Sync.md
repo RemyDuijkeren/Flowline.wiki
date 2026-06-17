@@ -45,7 +45,7 @@ plan to deploy to other environments as a managed package, pass `--managed` once
 flowline sync --managed
 ```
 
-The flag is saved to `.flowline` — all subsequent syncs include the managed export automatically.
+The flag is saved to `.flowline` — all subsequent syncs include the managed export automatically. To revert, pass `--managed false`.
 
 > You need `--managed` if you intend to deploy to test, UAT, or prod as a managed solution.
 > Managed deployment prevents customizers in target environments from making unsupported changes.
@@ -66,7 +66,7 @@ flowline sync --bump major     # 1.0.0 → 2.0.0
 |---|---|
 | `[solution]` | Solution to sync (optional when only one solution is configured) |
 | `--dev <url>` | Development environment URL — only needed on first run; saved to `.flowline` automatically |
-| `--managed` | Export and unpack the managed solution in addition to unmanaged — only needed on first run; saved to `.flowline` automatically |
+| `--managed` | Export and unpack the managed solution in addition to unmanaged — only needed on first run; saved to `.flowline` automatically. Pass `--managed false` to revert. |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` |
 
 ## Daily dev loop

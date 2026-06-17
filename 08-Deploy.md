@@ -34,7 +34,7 @@ flowline deploy prod --managed
 ```
 
 Once `--managed` is saved to `.flowline` via `flowline sync --managed`, `deploy` picks it up
-automatically — no flag needed on subsequent runs.
+automatically — no flag needed on subsequent runs. To revert, pass `--managed false`.
 
 > **Managed** deployment prevents customizers in the target environment from making unsupported
 > changes directly. Use it for UAT and production environments where you want strict control.
