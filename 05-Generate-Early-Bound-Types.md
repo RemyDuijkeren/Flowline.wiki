@@ -74,6 +74,29 @@ flowline generate ContosoSales --dev https://contoso.crm4.dynamics.com -o ./Mode
 The namespace defaults to `ContosoSales.Models`. Use `--namespace` to override.
 Settings are not saved in standalone mode.
 
+## Generators
+
+Flowline supports multiple generators via `--generator`. The value is saved to `.flowline`.
+
+| Flag | Backing tool | Output style | Platform |
+|---|---|---|---|
+| `pac` _(default)_ | `pac modelbuilder build` | Microsoft-style (lowercase filenames, `OptionSetValue`) | Cross-platform |
+| `xrmcontext` | [XrmContext v4](https://www.nuget.org/packages/XrmContext) dotnet tool | Modern C# — typed enums, `ServiceContext`, PascalCase | Cross-platform |
+| `xrmcontext3` | Delegate.XrmContext v3 F# exe | Same quality as `xrmcontext` but Windows-only | Windows only |
+
+```bash
+flowline generate --generator xrmcontext
+```
+
+**`xrmcontext` auth**: uses `DefaultAzureCredential`. Service principal PAC profiles work automatically — Flowline injects the credentials as environment variables. Personal account PAC profiles fall through to Azure CLI or interactive browser; run `az login` if the tool cannot authenticate.
+
+> **Install `xrmcontext` before first use:**
+> ```bash
+> dotnet tool install -g XrmContext
+> ```
+
+**`xrmcontext3` auth**: uses the same username/client-id auth as before (see `--xrm-client-id`, `--username`, `--password`). Windows only. No new investment — use `xrmcontext` for new projects.
+
 ## Further reading
 
 - [pac modelbuilder reference](https://learn.microsoft.com/power-platform/developer/cli/reference/modelbuilder) — full parameter list

@@ -203,7 +203,7 @@ flowline generate --extra-tables account,contact
 | `--extra-tables <tables>` | Comma-separated extra tables to include |
 | `--dev <url>` | Dev environment URL |
 | `-o`, `--output <path>` | Output folder (required outside a Flowline project) |
-| `--generator {pac\|xrmcontext}` | Generator to use — `pac` (default) uses `pac modelbuilder build`; `xrmcontext` uses [XrmContext](https://github.com/delegateas/XrmContext) (Windows only). Saved to `.flowline`. |
+| `--generator {pac\|xrmcontext3\|xrmcontext}` | Generator to use — `pac` (default) uses `pac modelbuilder build`; `xrmcontext3` uses [Delegate.XrmContext](https://github.com/delegateas/XrmContext) v3 F# exe (Windows only, bridge); `xrmcontext` uses [XrmContext](https://www.nuget.org/packages/XrmContext) v4 dotnet tool (cross-platform). Saved to `.flowline`. |
 
 ### Standalone generate
 
