@@ -13,6 +13,7 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - **Automatic web resource dependency registration.** `push` links RESX files to their parent JS by base-name and registers JS-to-JS dependencies from `// flowline:depends` annotations — no manual setup in the Maker Portal. Annotation-referenced external resources are exempt from orphan cleanup during `deploy`.
 - **Keeps Dataverse in sync with source.** Plugin steps, images, and web resources missing from source are deleted on push — no manual cleanup. Use `--no-delete` to skip.
 - **Dry-run everything.** `--dry-run` previews every change before it touches Dataverse.
+- **AI-native schema context.** After every `sync`, Flowline writes `DATAVERSE_CONTEXT.md` — a curated snapshot of entities, attributes, option sets, forms, views, workflows, and plugin steps. Claude Code, Copilot, and Codex load it automatically via `AGENTS.md`. AI agents get accurate field names and schema without live Dataverse queries or manual copy-paste.
 - **Human-readable sync summary.** After `sync`, Flowline translates the git diff into a developer-friendly summary — entities and components added, changed, or removed. 
 - **One-command environment provisioning.** `provision` copies PROD to a fresh DEV or TEST environment — no manual admin center clicks.
 - **Progressive adoption.** `push` and `generate` work standalone — no `.flowline` config required. Start with `flowline push` on an existing project; adopt the full workflow when ready.
