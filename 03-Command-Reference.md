@@ -14,7 +14,7 @@ Available on every command:
 
 ## clone
 
-Bootstraps an existing Dataverse solution into a new Git repo. Creates `.flowline`, unpacks the solution XML into `src/`, and scaffolds the `Plugins` and `WebResources` projects.
+Bootstraps an existing Dataverse solution into a new Git repo. Creates `.flowline`, unpacks the solution XML into `src/`, scaffolds the `Plugins` and `WebResources` projects, writes `AGENTS.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
 
 ```bash
 flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com

@@ -54,7 +54,7 @@ flowline deploy test
 flowline deploy prod
 ```
 
-`clone` creates the full project structure, unpacks the solution XML per component, and scaffolds the `Plugins` and `WebResources` projects.
+`clone` creates the full project structure, unpacks the solution XML per component, scaffolds the `Plugins` and `WebResources` projects, writes `AGENTS.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
 
 ## Greenfield workflow (not yet supported)
 
@@ -82,6 +82,7 @@ flowline sync
 .flowline                                 # environment URLs and solution config
 └── solutions/
     └── ContosoSales/
+        ├── DATAVERSE_CONTEXT.md          # schema snapshot for AI agents (auto-generated)
         ├── ContosoSales.sln
         ├── Package/                      # PAC-managed — do not edit manually
         │   ├── Package.cdsproj

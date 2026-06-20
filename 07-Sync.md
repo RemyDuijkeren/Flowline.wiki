@@ -32,6 +32,8 @@ sync. It contains the complete sub-item detail (all attributes, view columns, op
 of the terminal threshold, and can be committed alongside the sync checkpoint or used as the basis
 for a PR description.
 
+`DATAVERSE_CONTEXT.md` is also regenerated on every successful sync — see [[09-AI-Agents#dataverse-schema-context]] for what it contains and how AI agents consume it.
+
 Then commit the result:
 
 ```bash

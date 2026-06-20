@@ -43,9 +43,9 @@ Each command description follows the **what + when + what-changes-after** patter
 
 | Command | What it does | When to run | What changes after |
 |---------|-------------|-------------|-------------------|
-| `clone` | Initialize project from Dataverse | One-time setup per solution | Folder structure, unpacked XML, Plugins and WebResources projects, `AGENTS.md` |
+| `clone` | Initialize project from Dataverse | One-time setup per solution | Folder structure, unpacked XML, Plugins and WebResources projects, `AGENTS.md`, `DATAVERSE_CONTEXT.md` |
 | `push` | Register plugins and web resources to DEV | After plugin or web resource changes | DEV reflects current source; no pack/import involved |
-| `sync` | Export from DEV, bump version, unpack to XML | After testing changes in DEV | `Package/src/` updated; build version bumped |
+| `sync` | Export from DEV, bump version, unpack to XML | After testing changes in DEV | `Package/src/` updated; build version bumped; `DATAVERSE_CONTEXT.md` regenerated |
 | `deploy` | Pack and import into target environment | After `sync` + commit | Target environment updated with current solution version |
 | `provision` | Create environment by copying from PROD | One-time setup for new environments | Environment URL saved to `.flowline` |
 | `status` | Show environment, auth, and git state | Before running commands; when troubleshooting | Read-only — nothing changes |
@@ -77,6 +77,7 @@ flowline deploy prod --force       # promote to PROD
 ```
 .flowline                              ← environment URLs + solution config
 solutions/<SolutionName>/
+  DATAVERSE_CONTEXT.md                 ← schema snapshot for AI agents (auto-generated)
   Package/<SolutionName>.cdsproj       ← solution metadata
   Package/src/                         ← unpacked solution XML (git-diffable)
   Plugins/Plugins.csproj               ← plugin source, decorated with [Step] attributes
@@ -96,3 +97,40 @@ AGENTS.md                              ← scaffolded by flowline clone (this fi
 If `AGENTS.md` already exists, Flowline skips the write and logs an info message — it will not overwrite a customized file.
 
 Claude Code and GitHub Copilot load `AGENTS.md` automatically on project open. Keep it accurate as the project evolves.
+
+## Dataverse schema context
+
+After every successful `flowline clone` or `flowline sync`, Flowline writes `solutions/<SolutionName>/DATAVERSE_CONTEXT.md` — a curated markdown snapshot of the solution schema optimised for AI token efficiency.
+
+### What it contains
+
+| Section | Content |
+|---------|---------|
+| Solution | Display name, unique name, version, publisher prefix |
+| Entities | Logical name, display name, EntitySetName, ownership type |
+| Attributes | Logical name, type, required level, description, custom flag |
+| Option sets | Inline value → label mapping for picklist and boolean fields |
+| Forms | Condensed tab → section → field list (hidden controls excluded) |
+| Views | Column list and filter summary (no verbatim FetchXML) |
+| Workflows | Display name, activation state, trigger entity |
+| Plugin steps | Message, entity, stage (pre/post-operation), mode (sync/async), class name |
+| Connection references | Display name, connector ID |
+
+Sections with no content are omitted. No GUIDs appear in the output.
+
+### AGENTS.md integration
+
+`flowline clone` seeds `AGENTS.md` with a "Dataverse schema context" section at the end:
+
+```markdown
+## Dataverse schema context
+- [ContosoSales](solutions/ContosoSales/DATAVERSE_CONTEXT.md)
+
+@solutions/ContosoSales/DATAVERSE_CONTEXT.md
+```
+
+The `@` import causes Claude Code, Codex, and GitHub Copilot to load the schema automatically on every request.
+
+After every `flowline sync`, Flowline checks `AGENTS.md` and appends the import and link if missing (self-healing). Multi-solution repos accumulate one entry per solution — existing entries are never duplicated.
+
+If `AGENTS.md` does not exist when `sync` runs, Flowline emits a warning and skips the mutation. Run `flowline clone` to scaffold it.
