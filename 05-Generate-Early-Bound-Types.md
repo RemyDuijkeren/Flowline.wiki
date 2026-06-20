@@ -1,4 +1,4 @@
-# Generate
+# Generate Early Bound types
 
 `flowline generate` produces early-bound C# types for your solution's entities, option sets, and
 Custom APIs — and puts them in `Plugins/Models/` ready to use in your plugin code.
@@ -10,7 +10,7 @@ discovery so you don't have to maintain a manual filter list.
 
 - After `clone`, to get types before writing any plugin code
 - When entities or Custom APIs change in Dataverse and you want updated classes
-- On a new dev machine after cloning the repo — `Plugins/Models/` is not committed to source control
+- On a new dev machine after cloning the repo
 
 ## Usage
 
@@ -25,10 +25,11 @@ Output lands in `solutions/ContosoSales/Plugins/Models/`:
 
 ```text
 Models/
-├── Entities/          # one .cs file per entity (account.cs, contact.cs, …)
-├── Messages/          # one .cs file per Custom API
-├── OptionSets/        # option set enumerations
-└── DataContext.cs     # OrganizationServiceContext for LINQ queries
+├── Entities/              # one .cs file per entity (account.cs, contact.cs, …)
+├── Messages/              # one .cs file per Custom API
+├── OptionSets/            # option set enumerations
+└── EntityOptionSetEnum.cs # OptionSet helper
+└── XrmContext.cs          # OrganizationServiceContext for LINQ queries
 ```
 
 Flowline queries Dataverse to discover which entities and Custom APIs belong to your solution,
@@ -88,14 +89,31 @@ Flowline supports multiple generators via `--generator`. The value is saved to `
 flowline generate --generator xrmcontext
 ```
 
-**`xrmcontext` auth**: uses `DefaultAzureCredential`. Service principal PAC profiles work automatically — Flowline injects the credentials as environment variables. Personal account PAC profiles fall through to Azure CLI or interactive browser; run `az login` if the tool cannot authenticate.
+**`xrmcontext` auth**: Flowline picks up your PAC profile automatically. Personal account profiles
+open a browser once — the token is cached for subsequent runs. Service principal profiles require
+the client secret separately via `--client-secret` or the `AZURE_CLIENT_SECRET` env var; Flowline
+injects the credentials into XrmContext as environment variables.
+
+```bash
+flowline generate --generator xrmcontext --client-secret <your-secret>
+```
 
 > **Install `xrmcontext` before first use:**
 > ```bash
 > dotnet tool install -g XrmContext
 > ```
 
-**`xrmcontext3` auth**: uses the same username/client-id auth as before (see `--xrm-client-id`, `--username`, `--password`). Windows only. No new investment — use `xrmcontext` for new projects.
+**`xrmcontext3` auth**: same PAC profile behaviour as `xrmcontext` — browser for personal
+accounts, `--client-secret` for service principals. Windows only. No new investment — use
+`xrmcontext` for new projects.
+
+Use `--client-id` to override the application ID from the PAC profile when needed:
+
+```bash
+flowline generate --generator xrmcontext --client-id <app-id> --client-secret <secret>
+```
+
+→ Full auth details and CI/CD setup: [[02-Authentication]]
 
 ## Further reading
 
