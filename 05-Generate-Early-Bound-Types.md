@@ -108,7 +108,7 @@ injects the credentials into XrmContext as environment variables.
 flowline generate --generator xrmcontext --client-secret <your-secret>
 ```
 
-> **Install `xrmcontext` before first use:**
+> **Install `xrmcontext` before first use (not needed if you have .NET SDK v10+):**
 > ```bash
 > dotnet tool install -g XrmContext
 > ```
