@@ -4,6 +4,8 @@
 after making changes in the Maker Portal, XrmToolBox, or any other tool that modifies Dataverse
 directly — to capture those changes in source control.
 
+▶ [See it in action](https://www.youtube.com/watch?v=V-Ww40GMTaE&list=PLZ2rdF_tUsmjxfMInd1qVWrBjngeitQFv)
+
 ## When to run
 
 - After modifying entities, forms, views, or business rules in the Maker Portal
