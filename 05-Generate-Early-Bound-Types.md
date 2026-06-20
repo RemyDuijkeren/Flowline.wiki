@@ -39,6 +39,16 @@ your solution contains is generated — no noise from unrelated tables.
 > **Note:** `Models/` is overwritten on each run. If you have uncommitted changes there, Flowline
 > warns before proceeding. Commit or discard them first.
 
+### Separate models project
+
+Keeping models in the plugin project is the simplest setup and what Flowline defaults to.
+If you prefer a dedicated models project (common in larger solutions), pass `--output` once —
+it is saved to `.flowline` and used automatically on every subsequent run:
+
+```bash
+flowline generate --output ../ContosoSales.Models/Models
+```
+
 ## Namespace
 
 On the first run, Flowline derives the namespace from your `.csproj` assembly name and saves it
