@@ -1,7 +1,8 @@
-**Flowline** is a Dataverse ALM CLI — structured workflow, Git-tracked solutions,
-and a fast push to DEV without the enterprise overhead.
+**Flowline** is a Dataverse ALM CLI — a professional Git-based workflow for plugin developers and solution architects, without the overhead of Power Platform Pipelines or managed solutions.
 
-Attribute-driven plugin registration that covers Custom APIs, a full Git-based ALM loop from dev to prod, and automatic web resource dependency registration — in one tool. Where PAC CLI already handles it, Flowline wraps — it doesn't re-implement. Unlike Power Platform Pipelines, Flowline requires neither Managed Environments nor managed solutions.
+PAC CLI gives you the primitives. Flowline gives you the workflow: `clone → push → sync → deploy`, from the inner dev loop to production, in one tool.
+
+Where PAC CLI already handles it, Flowline wraps — it doesn't re-implement. Where PAC has no answer, Flowline fills the gap.
 
 Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowline is its actively maintained successor (last meaningful commit 2021).
 
@@ -28,10 +29,11 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - [[07-Sync]] — pull Dataverse changes back to source control after Maker Portal edits
 - [[08-Deploy]] — pack and promote solutions through test, UAT, and production
 - [[09-AI-Agents]] — exit codes, error messages, command selection guide, and daily dev loop for agents
-- [[10-Migration-from-spkl]] — move an existing spkl project to Flowline
-- [[11-Migration-from-Daxif]] — move an existing Daxif project to Flowline
-- [[12-Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
-- [[13-Planned-Features]] — what's coming next
+- [[10-Philosophy]] — core values and design convictions behind every Flowline decision
+- [[11-Migration-from-spkl]] — move an existing spkl project to Flowline
+- [[12-Migration-from-Daxif]] — move an existing Daxif project to Flowline
+- [[13-Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
+- [[14-Planned-Features]] — what's coming next
 
 ## Design
 
@@ -48,14 +50,24 @@ summaries, WebResources scaffolding — Flowline fills the gap with its own impl
 
 > PAC CLI gives you the primitives. Flowline gives you the workflow.
 
+A few convictions that shape every design decision:
+
+- **Code flows up, configuration flows down — DEV is the verification gate.** Code assets are source-driven: `push` deploys them to DEV, orphans deleted. Dataverse configuration is environment-driven: `sync` snapshots DEV into source control. `deploy` promotes the verified DEV state — what was tested — not current local source. Git is the audit trail of verified states, not the authoring surface for Dataverse configuration.
+- **Convention over configuration.** Plugin steps inferred from class names. Dependencies inferred from base-name and in-source annotations. No config files duplicating what the code already says.
+- **Safety before action, confidence before commitment.** Every destructive operation has `--dry-run`. Every guard has an explicit escape hatch. Protect by default, trust explicitly.
+- **Unmanaged is a legitimate professional choice.** Orphan cleanup, Git-tracked solutions, and DTAP gates close the gaps that made managed solutions look necessary. The package type was never the problem — the tooling was.
+- **AI-native, not AI-bolted-on.** Structured exit codes, verbatim corrective actions, always-current `DATAVERSE_CONTEXT.md`, self-healing `AGENTS.md` — one coherent system, not a collection of AI features.
+
+Full reasoning and evidence: [[10-Philosophy]]
+
 ## Why Flowline exists
 
 Flowline started from a practical problem: Daxif handled the dev loop, NUKE Build handled the build
-and deploy pipeline — but both were aging and effectively unmaintained. When PAC CLI appeared as
-Microsoft's own Power Platform CLI, the goal became clear: one tool that covers both dev and build
-flow the way `dotnet` CLI does for .NET, built on top of PAC CLI rather than around it.
+and deploy pipeline — but both were aging and getting less maintained.
 
-[Daxif](https://github.com/delegateas/Daxif) introduced a sync philosophy that works well for me: push makes Dataverse match source, no orphans, liked the generated C# types. But it is written in F#, which made it difficult to use and made community contributions nearly impossible; all maintenance had to go through the Delegate A/S team, which slowed down over time.
+When PAC CLI appeared as Microsoft's official Power Platform CLI, the smart move was obvious: lean into it. Auth, solution import/export, and environment management were now owned by an official Microsoft tool — delegate that, don't re-implement it. Build only what PAC couldn't: the tight developer workflow from inner dev loop to production.
+
+[Daxif](https://github.com/delegateas/Daxif) introduced a sync philosophy that works well for me: push makes Dataverse match source, no orphans, liked the generated C# types. The team at [Delegate A/S](https://github.com/delegateas) deserves real credit, love their tools. But it is written in F#, which made it difficult to use and made community contributions nearly impossible; all maintenance had to go through the Delegate A/S team, which slowed down over time.
 
 [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl) is a solid C# alternative that many
 teams reach for, but didn't fit my flow. It requires a `spkl.json` file that duplicates information already in the
