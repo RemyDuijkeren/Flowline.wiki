@@ -108,10 +108,12 @@ injects the credentials into XrmContext as environment variables.
 flowline generate --generator xrmcontext --client-secret <your-secret>
 ```
 
-> **Install `xrmcontext` before first use (not needed if you have .NET SDK v10+):**
+> **Install `xrmcontext` before first use:**
 > ```bash
 > dotnet tool install -g XrmContext
 > ```
+
+If .NET 10 is installed, Flowline uses dnx — no separate XrmContext install needed.
 
 **`xrmcontext3` auth**: same PAC profile behaviour as `xrmcontext` — browser for personal
 accounts, `--client-secret` for service principals. Windows only. No new investment — use
