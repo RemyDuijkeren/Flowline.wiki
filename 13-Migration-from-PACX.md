@@ -26,6 +26,38 @@ relationships, data export, etc.) are out of scope — continue using PACX for t
 
 ---
 
+## Two-phase migration strategy
+
+Running everything in one pass is possible, but splitting the migration into two phases reduces risk — only one thing changes at a time, so problems are easier to diagnose.
+
+**Phase 1 — Standalone** (no project restructuring required)
+
+Replace PACX for plugin registration, web resource sync, and type generation using Flowline's standalone mode. No `.flowline` config, no folder restructuring — Flowline reads your existing build output directly. Run these from a folder that does **not** contain a `.flowline` file.
+
+```bash
+# Plugins only
+flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --dev https://your-org.crm4.dynamics.com
+
+# Web resources only
+flowline push MySolution --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+
+# Both at once
+flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+
+# Type generation
+flowline generate MySolution --namespace MyNamespace --output ./Models --dev https://your-org.crm4.dynamics.com
+```
+
+Always verify with `--dry-run` first to confirm Flowline's plan matches what PACX was registering. Once phase 1 is stable, PACX is no longer needed for day-to-day plugin and web resource pushes (continue using PACX for table management and other non-overlapping operations).
+
+**Phase 2 — Project structure** (when you're ready)
+
+Run `flowline init` to create the `.flowline` config and adopt the Flowline folder convention (`solutions/<SolutionName>/Plugins/`, `solutions/<SolutionName>/WebResources/`). From this point, `flowline push` reads from the project rather than requiring explicit flags.
+
+The steps below cover Phase 2 in detail. See also [Standalone push (without a Flowline project)](#standalone-push-without-a-flowline-project) in Step 2 if you want to stay in standalone mode longer.
+
+---
+
 ## Step 1 — Switch to PAC CLI auth
 
 PACX manages its own auth profiles with AES-256 encrypted connection strings. Flowline delegates

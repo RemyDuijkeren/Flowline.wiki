@@ -39,6 +39,38 @@ attributes — both packages can coexist during migration.
 
 ---
 
+## Two-phase migration strategy
+
+Running everything in one pass is possible, but splitting the migration into two phases reduces risk — only one thing changes at a time, so problems are easier to diagnose.
+
+**Phase 1 — Standalone** (no project restructuring required)
+
+Replace spkl for plugin registration, web resource sync, and type generation using Flowline's standalone mode. No `.flowline` config, no folder restructuring — Flowline reads your existing build output directly. Run these from a folder that does **not** contain a `.flowline` file.
+
+```bash
+# Plugins only
+flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --dev https://your-org.crm4.dynamics.com
+
+# Web resources only
+flowline push MySolution --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+
+# Both at once
+flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+
+# Type generation
+flowline generate MySolution --namespace MyNamespace --output ./Models --dev https://your-org.crm4.dynamics.com
+```
+
+Always verify with `--dry-run` first to confirm Flowline's plan matches what spkl was registering. Once phase 1 is stable, spkl is no longer needed for day-to-day pushes.
+
+**Phase 2 — Project structure** (when you're ready)
+
+Run `flowline init` to create the `.flowline` config and adopt the Flowline folder convention (`solutions/<SolutionName>/Plugins/`, `solutions/<SolutionName>/WebResources/`). From this point, `flowline push` reads from the project rather than requiring explicit flags.
+
+The steps below cover Phase 2 in detail.
+
+---
+
 ## Step 1 — Replace plugin registration attributes
 
 This is the main migration task. Flowline splits the single `[CrmPluginRegistration]` constructor into
@@ -197,6 +229,43 @@ See [[04-Plugin-Registration#custom-apis]] for full `[CustomApi]`, `[Input]`, an
 | `DeleteAsyncOperation` | `[Step(..., DeleteJobOnSuccess = true)]` (default: true) |
 | `Description` | Not mapped — Flowline stamps `[flowline]` in description |
 | `Id` (step GUID) | Not needed — Flowline matches by generated step name |
+
+### One class, multiple step registrations
+
+spkl supports stacking multiple `[CrmPluginRegistration]` attributes on one class:
+
+```csharp
+// spkl — one class, two step registrations
+[CrmPluginRegistration("Create", "account", StageEnum.PostOperation, ExecutionModeEnum.Synchronous,
+    null, "Account Post Create", 1, IsolationModeEnum.Sandbox)]
+[CrmPluginRegistration("Update", "account", StageEnum.PostOperation, ExecutionModeEnum.Synchronous,
+    "name,creditlimit", "Account Post Update", 1, IsolationModeEnum.Sandbox)]
+public class AccountPlugin : IPlugin { ... }
+```
+
+Flowline's convention requires one class per step. During migration, stack `[Handles]` to register multiple steps without restructuring:
+
+```csharp
+// Flowline — temporary multi-step form using stacked [Handles]
+[Step("account")]
+[Filter("name", "creditlimit")]
+[Handles(Message.Create, Stage.PostOperation)]
+[Handles(Message.Update, Stage.PostOperation)]
+public class AccountPlugin : IPlugin { ... }
+```
+
+Flowline emits a warning (once per class) on every push nudging you to split into named subclasses. The long-term form:
+
+```csharp
+[Step("account")]
+public class AccountPostCreatePlugin : IPlugin { ... }
+
+[Step("account")]
+[Filter("name", "creditlimit")]
+public class AccountPostUpdatePlugin : IPlugin { ... }
+```
+
+**Splitting warning:** splitting the class renames the Dataverse steps. The next `flowline push` deletes the old steps and creates new ones. Plan the split for a maintenance window to avoid step downtime.
 
 ### Install Flowline.Attributes
 

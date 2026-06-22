@@ -161,6 +161,28 @@ public class AccountPlugin : IPlugin { ... }
 
 `[Handles]` requires `[Step]` to be present.
 
+#### Stacking `[Handles]` — migration from spkl / Daxif
+
+Stack multiple `[Handles]` attributes on one class to register multiple steps from a single class:
+
+```csharp
+[Step("account")]
+[Handles(Message.Create, Stage.PostOperation)]
+[Handles(Message.Update, Stage.PostOperation)]
+public class AccountPlugin : IPlugin { ... }
+```
+
+Each `[Handles]` produces one step. When two handles share the same message, all step names in the class include the stage suffix to stay distinct:
+
+- `MyNamespace.AccountPlugin: Update of account at PreOperation`
+- `MyNamespace.AccountPlugin: Update of account at PostOperation`
+
+`[Filter]`, `[PreImage]`, and `[PostImage]` are applied per-step based on message compatibility.
+
+Flowline emits a nudge warning once per class (on the first step): prefer splitting into named subclasses where each class covers one step.
+
+**Splitting warning:** splitting changes the Dataverse step names. The next push deletes the old steps and creates new ones. Plan the split for a maintenance window.
+
 ---
 
 ### Associate / Disassociate

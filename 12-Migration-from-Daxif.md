@@ -38,6 +38,38 @@ early-bound type generation — as a conventional CLI tool with no F# knowledge 
 
 ---
 
+## Two-phase migration strategy
+
+Running everything in one pass is possible, but splitting the migration into two phases reduces risk — only one thing changes at a time, so problems are easier to diagnose.
+
+**Phase 1 — Standalone** (no project restructuring required)
+
+Replace Daxif for plugin registration, web resource sync, and type generation using Flowline's standalone mode. No `.flowline` config, no folder restructuring — Flowline reads your existing build output directly. Run these from a folder that does **not** contain a `.flowline` file.
+
+```bash
+# Plugins only
+flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --dev https://your-org.crm4.dynamics.com
+
+# Web resources only
+flowline push MySolution --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+
+# Both at once
+flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+
+# Type generation
+flowline generate MySolution --namespace MyNamespace --output ./Models --dev https://your-org.crm4.dynamics.com
+```
+
+Always verify with `--dry-run` first to confirm Flowline's plan matches what Daxif was registering. Once phase 1 is stable, Daxif is no longer needed for day-to-day pushes.
+
+**Phase 2 — Project structure** (when you're ready)
+
+Run `flowline init` to create the `.flowline` config and adopt the Flowline folder convention (`solutions/<SolutionName>/Plugins/`, `solutions/<SolutionName>/WebResources/`). From this point, `flowline push` reads from the project rather than requiring explicit flags.
+
+The steps below cover Phase 2 in detail.
+
+---
+
 ## Step 1 — Replace plugin registration
 
 This is the most significant migration task. Daxif requires plugins to inherit from its `Plugin` base
@@ -108,6 +140,49 @@ Stage and message come from the class name. See [[04-Plugin-Registration]] for t
 [Handles(Message.Update, Stage.PreOperation)]
 public class AccountPlugin : IPlugin { ... }
 ```
+
+### One class, multiple step registrations
+
+Daxif's fluent API lets one constructor register multiple steps from one class:
+
+```csharp
+// Daxif — two registrations from one class
+public class AccountPlugin : Plugin
+{
+    public AccountPlugin()
+    {
+        RegisterPluginStep<Account>(EventOperation.Create, ExecutionStage.Post, Execute);
+        RegisterPluginStep<Account>(EventOperation.Update, ExecutionStage.Post, Execute)
+            .AddFilteredAttributes(x => x.Name, x => x.CreditLimit);
+    }
+
+    private void Execute(LocalPluginContext ctx) { ... }
+}
+```
+
+Flowline's convention requires one class per step. During migration, stack `[Handles]` to register multiple steps without restructuring:
+
+```csharp
+// Flowline — temporary multi-step form using stacked [Handles]
+[Step("account")]
+[Filter("name", "creditlimit")]
+[Handles(Message.Create, Stage.PostOperation)]
+[Handles(Message.Update, Stage.PostOperation)]
+public class AccountPlugin : IPlugin { ... }
+```
+
+Flowline emits a warning (once per class) on every push nudging you to split into named subclasses. The long-term form:
+
+```csharp
+[Step("account")]
+public class AccountPostCreatePlugin : IPlugin { ... }
+
+[Step("account")]
+[Filter("name", "creditlimit")]
+public class AccountPostUpdatePlugin : IPlugin { ... }
+```
+
+**Splitting warning:** splitting the class renames the Dataverse steps. The next `flowline push` deletes the old steps and creates new ones. Plan the split for a maintenance window to avoid step downtime.
 
 ### Custom APIs
 
