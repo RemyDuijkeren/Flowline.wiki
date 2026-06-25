@@ -56,9 +56,21 @@ flowline deploy prod
 
 `clone` creates the full project structure, unpacks the solution XML per component, scaffolds the `Plugins` and `WebResources` projects, writes `AGENTS.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
 
-## Greenfield workflow (not yet supported)
+## Greenfield workflow
 
-Use this when starting a new solution from scratch.
+Use this when starting a brand-new solution — no existing Dataverse solution yet.
+
+Flowline does not yet have a `flowline init` command ([planned](14-Planned-Features#flowline-init--create-publisher-and-solution-from-the-cli)). Until it does, create the publisher and solution manually in the maker portal first, then clone the empty solution.
+
+**Step 1 — Create a publisher**
+
+Go to [make.powerapps.com](https://make.powerapps.com) → your environment → **Solutions → Publishers → New publisher**. Set a display name, name, and prefix (e.g. `Contoso`, `contoso`, prefix `cs`). Skip if a publisher already exists.
+
+**Step 2 — Create an empty solution**
+
+**Solutions → New solution**. Set the display name, select your publisher, and save. Leave the solution empty — Flowline scaffolds the local project structure during `clone`.
+
+**Step 3 — Clone the empty solution and start building**
 
 ```bash
 # Create a Git repo
@@ -66,12 +78,14 @@ mkdir contoso-flowline
 cd contoso-flowline
 git init
 
-# Create publisher and solution in Dataverse, scaffold local structure
-flowline init ContosoSales --prod https://contoso.crm4.dynamics.com
+# Bootstrap — clone works even on an empty solution
+flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
 
-# Then follow the same daily loop as above
+# Add plugin classes, web resources, and maker portal components
+# then use the same daily loop
 flowline push
 flowline sync
+git commit -m "feat: initial solution"
 ```
 
 ---
