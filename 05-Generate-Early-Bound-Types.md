@@ -119,6 +119,12 @@ If .NET 10 is installed, Flowline uses dnx — no separate XrmContext install ne
 accounts, `--client-secret` for service principals. Windows only. No new investment — use
 `xrmcontext` for new projects.
 
+> **Required NuGet package:** Generated code references `System.ComponentModel.DataAnnotations`.
+> Add it to your plugin project or it won't compile:
+> ```bash
+> dotnet add solutions/<SolutionName>/Plugins/Plugins.csproj package System.ComponentModel.Annotations
+> ```
+
 Use `--client-id` to override the application ID from the PAC profile when needed:
 
 ```bash
