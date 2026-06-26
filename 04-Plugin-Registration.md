@@ -36,10 +36,10 @@ Any class that implements `IPlugin` — directly or through a base class — is 
 
 | Class name | Message | Stage | Mode |
 |---|---|---|---|
-| `AccountPostCreatePlugin` | Create | PostOperation | Synchronous |
-| `InvoicePreUpdatePlugin` | Update | PreOperation | Synchronous |
-| `ContactValidationDeletePlugin` | Delete | PreValidation | Synchronous |
-| `OrderPostUpdateAsyncPlugin` | Update | PostOperation | Asynchronous |
+| `SetNamePostCreatePlugin` | Create | PostOperation | Synchronous |
+| `RecalculateTotalsPreUpdatePlugin` | Update | PreOperation | Synchronous |
+| `EnforceRulesValidationDeletePlugin` | Delete | PreValidation | Synchronous |
+| `NotifyOnUpdateAsyncPlugin` | Update | PostOperation | Asynchronous |
 
 Classes without `[Step]` are skipped. Classes with `[Step]` must follow the naming convention — Flowline fails fast when it cannot parse the stage and message.
 
@@ -53,7 +53,7 @@ Specifies the table logical name. Without it, Flowline ignores the class.
 
 ```csharp
 [Step("account")]
-public class AccountPostCreatePlugin : IPlugin { ... }
+public class SetNamePostCreatePlugin : IPlugin { ... }
 ```
 
 The logical name is lowercase, found in the maker portal under **Table → Properties → Name**.
@@ -86,7 +86,7 @@ Limits the step to fire only when at least one of the listed columns is included
 ```csharp
 [Step("account")]
 [Filter("name", "creditlimit")]
-public class AccountPreUpdatePlugin : IPlugin { ... }
+public class RecalculateTotalsPreUpdatePlugin : IPlugin { ... }
 ```
 
 Use `nameof` with early-bound classes for compile-time safety:
@@ -120,7 +120,7 @@ Specify only the columns your plugin needs. Omitting columns fetches all of them
 [Filter("name", "creditlimit")]
 [PreImage("name", "creditlimit")]
 [PostImage("name", "creditlimit")]
-public class AccountPostUpdatePlugin : IPlugin
+public class RecalculateTotalsPostUpdatePlugin : IPlugin
 {
     public void Execute(IServiceProvider sp)
     {
