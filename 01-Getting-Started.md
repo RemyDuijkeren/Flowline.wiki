@@ -5,7 +5,7 @@ officially tested — if you hit a platform-specific issue, please [open an issu
 
 ## Prerequisites
 
-- [.NET SDK](https://dot.net) 8 or later
+- [.NET SDK](https://dot.net) 8 or later, 10 and up recommended
 - [Git](https://git-scm.com)
 - PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool`
 
