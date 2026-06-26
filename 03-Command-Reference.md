@@ -23,10 +23,10 @@ flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
 | Argument / Option | Description |
 |---|---|
 | `<solution>` | Solution to clone |
-| `--prod <url>` | Production environment URL |
-| `--uat <url>` | UAT environment URL |
-| `--test <url>` | Test environment URL |
-| `--dev <url>` | Development environment URL |
+| `--prod <url>` | Production environment URL — saved to `.flowline`. Required on first run; omit once set. |
+| `--uat <url>` | UAT environment URL — saved to `.flowline` when provided. Typically set via `flowline provision uat` instead. |
+| `--test <url>` | Test environment URL — saved to `.flowline` when provided. Typically set via `flowline provision test` instead. |
+| `--dev <url>` | Development environment URL — saved to `.flowline` when provided. Typically set via `flowline provision dev` instead. |
 | `--managed` | Also clone the managed solution (saved to `.flowline`) |
 
 ---
@@ -45,7 +45,7 @@ flowline push
 | `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `plugins`, or `assemblyonly`. Can be specified multiple times. |
 | `-p`, `--pluginFile <path>` | Prebuilt plugin assembly (`.dll`) — for standalone use |
 | `-w`, `--webresources <path>` | Web resource folder — for standalone use |
-| `--dev <url>` | Dev environment URL |
+| `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override or in standalone mode. |
 | `--no-delete` | Push without deleting Dataverse assets missing from source |
 | `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts |
 | `--dry-run` | Preview changes without touching Dataverse |
@@ -91,7 +91,7 @@ flowline sync
 | Argument / Option | Description |
 |---|---|
 | `[solution]` | Solution to sync (optional in project mode) |
-| `--dev <url>` | Development environment URL |
+| `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override. |
 | `--managed` | Export and unpack the managed solution in addition to unmanaged |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` (default: `patch`) |
 
@@ -169,7 +169,7 @@ flowline provision test --prod https://contoso.crm4.dynamics.com
 | Argument / Option | Description |
 |---|---|
 | `[role]` | Target role: `dev`, `test`, or `uat` (default: `dev`) |
-| `--prod <url>` | Production environment URL to copy from |
+| `--prod <url>` | Production environment URL to copy from — read from `.flowline`. Only needed to override. |
 | `--copy <type>` | Copy type: `minimal` (no data) or `full` (with data) |
 | `--suffix <text>` | Target URL suffix (default: role name) |
 | `--allow-overwrite` | Overwrite an existing target environment |
@@ -201,7 +201,7 @@ flowline generate --extra-tables account,contact
 | `[solution]` | Solution to generate types for (optional in project mode) |
 | `--namespace <ns>` | Model namespace — saved to `.flowline` for future runs |
 | `--extra-tables <tables>` | Comma-separated extra tables to include |
-| `--dev <url>` | Dev environment URL |
+| `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override or in standalone mode. |
 | `-o`, `--output <path>` | Output folder (required outside a Flowline project) |
 | `--generator {pac\|xrmcontext3\|xrmcontext}` | Generator to use — `pac` (default) uses `pac modelbuilder build`; `xrmcontext3` uses [Delegate.XrmContext](https://github.com/delegateas/XrmContext) v3 F# exe (Windows only, bridge); `xrmcontext` uses [XrmContext](https://www.nuget.org/packages/XrmContext) v4 dotnet tool (cross-platform). Saved to `.flowline`. |
 
