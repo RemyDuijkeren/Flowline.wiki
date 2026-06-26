@@ -28,7 +28,7 @@ Any class that implements `IPlugin` — directly or through a base class — is 
 | `Post` (sync) | After the record is saved | Yes | Follow-up writes that must be atomic |
 | `Post` + `Async` | After the transaction closes | No | Notifications, external API calls, long-running work |
 
-### Class naming
+### Class naming convention
 
 ```
 {DescriptiveName}{Stage keyword}{Message}[Async][Plugin]
@@ -41,11 +41,15 @@ Any class that implements `IPlugin` — directly or through a base class — is 
 | `OwnershipValidationDeletePlugin` | Delete | PreValidation | Synchronous |
 | `NotifyPostUpdateAsyncPlugin` | Update | PostOperation | Asynchronous |
 
-The `{DescriptiveName}` describes what the plugin does — not which table it operates on (the table is declared on `[Step]`).
+The `{DescriptiveName}` describes what the plugin does, it can have the table name but it doesn't need to. The table is declared on `[Step]`.
+
+For `{Stage keyword}` we use the shortened versions **Pre**, **Post** and **Validation** to match the Dataverse pipeline terminology (PreOperation, PostOperation, PreValidation) because it makes the class names more concise and readable, like `SetNamePostCreatePlugin`. To make it async you add the `Async` suffix, like the normal C# convention.
 
 For **validation steps**, the `Validation` stage keyword already carries the intent — use a noun-based description so the keyword does double duty as part of the name's meaning. `OwnershipValidationDeletePlugin` reads as "ownership validation on delete." Avoid verb-first names like `ValidateOwnership` here: `ValidateOwnershipValidationDeletePlugin` stutters.
 
-Classes without `[Step]` are skipped. Classes with `[Step]` must follow the naming convention — Flowline fails fast when it cannot parse the stage and message.
+The `{Message}` is the Dataverse message, like Create, Update, Delete, Associate, Disassociate, AddToQueue, etc. The message is case-sensitive and must match the Dataverse message exactly. See also [Available events](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/event-framework#available-events).
+
+Classes without `[Step]` are skipped for step registration. Classes with `[Step]` must follow the naming convention — Flowline fails fast when it cannot parse the stage and message or when invalid combinations are used.
 
 **Brownfield class names.** If you can't rename an existing class, use `[Handles]` — see [below](#handles--brownfield-escape-hatch).
 
