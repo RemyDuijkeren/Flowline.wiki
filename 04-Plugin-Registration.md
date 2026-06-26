@@ -38,8 +38,12 @@ Any class that implements `IPlugin` — directly or through a base class — is 
 |---|---|---|---|
 | `SetNamePostCreatePlugin` | Create | PostOperation | Synchronous |
 | `RecalculateTotalsPreUpdatePlugin` | Update | PreOperation | Synchronous |
-| `EnforceRulesValidationDeletePlugin` | Delete | PreValidation | Synchronous |
-| `NotifyOnUpdateAsyncPlugin` | Update | PostOperation | Asynchronous |
+| `OwnershipValidationDeletePlugin` | Delete | PreValidation | Synchronous |
+| `NotifyPostUpdateAsyncPlugin` | Update | PostOperation | Asynchronous |
+
+The `{DescriptiveName}` describes what the plugin does — not which table it operates on (the table is declared on `[Step]`).
+
+For **validation steps**, the `Validation` stage keyword already carries the intent — use a noun-based description so the keyword does double duty as part of the name's meaning. `OwnershipValidationDeletePlugin` reads as "ownership validation on delete." Avoid verb-first names like `ValidateOwnership` here: `ValidateOwnershipValidationDeletePlugin` stutters.
 
 Classes without `[Step]` are skipped. Classes with `[Step]` must follow the naming convention — Flowline fails fast when it cannot parse the stage and message.
 
