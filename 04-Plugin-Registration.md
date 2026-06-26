@@ -161,27 +161,41 @@ public class AccountPlugin : IPlugin { ... }
 
 `[Handles]` requires `[Step]` to be present.
 
-#### Stacking `[Handles]` — migration from spkl / Daxif
+#### Stacking `[Handles]` — last resort for brownfield migration
 
-Stack multiple `[Handles]` attributes on one class to register multiple steps from a single class:
+> [!CAUTION]
+> Stacking `[Handles]` goes against Flowline's intent. Flowline is designed around **one class = one step** — the class name carries the step's identity. Multi-step classes obscure that contract and make `push` output harder to read.
+>
+> **Hard limitation:** all stacked handles share the same `[Step]`, which sets the primary table. If any two steps fire on **different primary tables**, stacking cannot help — you need two separate classes regardless.
+
+Use only when migrating from a tool where one class handled multiple steps and splitting right now is not feasible. Split into named subclasses as soon as the migration window allows.
 
 ```csharp
+// Valid — both steps fire on the same table ("account")
 [Step("account")]
 [Handles(Message.Create, Stage.PostOperation)]
 [Handles(Message.Update, Stage.PostOperation)]
 public class AccountPlugin : IPlugin { ... }
+
+// Not possible via stacking — steps fire on different tables
+// These must be separate classes with separate [Step] attributes
+[Step("account")]
+[Handles(Message.Create, Stage.PostOperation)]
+[Step("contact")]                                 // ← compile error: duplicate attribute
+[Handles(Message.Update, Stage.PostOperation)]
+public class MultiTablePlugin : IPlugin { ... }
 ```
 
-Each `[Handles]` produces one step. When two handles share the same message, all step names in the class include the stage suffix to stay distinct:
+Each `[Handles]` produces one step. When two handles share the same message, all step names include the stage suffix to stay distinct:
 
 - `MyNamespace.AccountPlugin: Update of account at PreOperation`
 - `MyNamespace.AccountPlugin: Update of account at PostOperation`
 
 `[Filter]`, `[PreImage]`, and `[PostImage]` are applied per-step based on message compatibility.
 
-Flowline emits a nudge warning once per class (on the first step): prefer splitting into named subclasses where each class covers one step.
+Flowline emits a warning once per class (on the first step) to flag the multi-step pattern.
 
-**Splitting warning:** splitting changes the Dataverse step names. The next push deletes the old steps and creates new ones. Plan the split for a maintenance window.
+**Splitting changes step names.** The next push deletes the old steps and creates new ones — plan for a maintenance window.
 
 ---
 
