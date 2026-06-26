@@ -42,8 +42,7 @@ git commit -m "sync: add account validation form"
 
 ## Managed solutions
 
-By default, Flowline syncs only the **unmanaged** solution — right for the DEV inner loop. If you
-plan to deploy to other environments as a managed package, pass `--managed` once:
+By default, Flowline syncs only the **unmanaged** solution. If you plan to deploy to other environments as a managed package, pass `--managed` once:
 
 ```bash
 flowline sync --managed
@@ -51,8 +50,8 @@ flowline sync --managed
 
 The flag is saved to `.flowline` — all subsequent syncs include the managed export automatically. To revert, pass `--managed false`.
 
+> [!WARNING]
 > You need `--managed` if you intend to deploy to test, UAT, or prod as a managed solution.
-> Managed deployment prevents customizers in target environments from making unsupported changes.
 
 ## Version bumping
 
