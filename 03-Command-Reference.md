@@ -7,43 +7,8 @@ Available on every command:
 | Flag | Description |
 |---|---|
 | `-v`, `--verbose` | Show detailed command output |
-| `-f`, `--force` | Skip confirmation prompts and allow otherwise-blocked dangerous operations |
-| `--no-cache` | Re-run all validation checks instead of using cached results |
-
-### Validation cache
-
-Before every command, Flowline runs a set of pre-flight checks: tool version probes (dotnet, PAC CLI, git), git repo detection, environment info, and solution metadata. These checks call `pac admin list` and `pac solution list` under the hood — each takes several seconds. Flowline caches the results locally so subsequent commands start instantly.
-
-| Check | Cache TTL |
-|---|---|
-| Tool versions (dotnet, PAC CLI, git) | 7 days |
-| Git repo | 1 day |
-| Environment info | 12 hours |
-| Solution metadata (name, version, publisher) | 4 hours |
-
-Cache file: `%LOCALAPPDATA%\Flowline\validation-cache.json` (Windows) / `~/.cache/Flowline/validation-cache.json` (Linux/Mac).
-
-**Use `--no-cache` when** cached data is stale but the TTL hasn't expired yet — for example:
-- You just created a new solution in Dataverse and `flowline clone` can't find it yet
-- You switched PAC auth profiles or pointed PAC CLI at a different environment
-- A tool was upgraded and Flowline is still reporting the old version
-
-### `--force` details
-
-`--force` does two things simultaneously:
-
-**1. Auto-accepts confirmation prompts.** Some operations ask "are you sure?" in interactive mode. `--force` suppresses those — useful in CI where there is no terminal.
-
-**2. Unlocks operations that are blocked by default because they are destructive:**
-
-| Situation | Default behavior | With `--force` |
-|---|---|---|
-| `deploy` when local changes haven't been synced to Dataverse yet | Blocked (exit 15) — deploy would revert unseen changes | Proceeds |
-| `sync` when `Package/src/` has uncommitted changes | Blocked (exit 12) — sync would overwrite them | Proceeds |
-| Plugin assembly version downgrade | Blocked — Dataverse requires a delete+recreate for downgrades | Proceeds |
-
-> [!WARNING]
-> `--force` is intended for CI pipelines and emergency situations. In normal development, the blocks it bypasses exist to protect you from data loss. Never add `--force` just to make a command stop complaining — fix the root cause first.
+| `-f`, `--force` | Auto-accept confirmation prompts and unlock otherwise-blocked operations: skips the drift check on `deploy`, the dirty-source check on `sync`, and allows plugin assembly version downgrades. Use in CI or emergencies — the blocks exist to protect you in normal development. |
+| `--no-cache` | Re-run all pre-flight checks instead of using cached results. Flowline caches tool version probes, environment info, and solution metadata (TTLs: 7 days / 12 hours / 4 hours) so commands start instantly. Use this when the cache is stale but the TTL hasn't expired yet — e.g. you just created a new solution or switched PAC auth profiles. |
 
 ---
 
