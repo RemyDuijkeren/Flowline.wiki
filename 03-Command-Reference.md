@@ -95,12 +95,12 @@ flowline sync
 | `--managed` | Export and unpack the managed solution in addition to unmanaged |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` (default: `patch`) |
 
-By default, Flowline syncs only the **unmanaged** solution — the right choice for the DEV inner loop.
+By default, Flowline syncs only the **unmanaged** solution.
 Pass `--managed` once to also export the managed package; the flag is saved to `.flowline` so all
 subsequent syncs include it automatically. Pass `--managed false` to revert.
 
-> You need `--managed` if you intend to deploy to other environments (test, UAT, prod) as a managed
-> solution. Managed deployment prevents customizers in target environments from making unsupported changes.
+> [!WARNING]
+> You need `--managed` if you intend to deploy to other environments (test, UAT, prod) as a managed solution.
 
 ---
 
@@ -159,7 +159,7 @@ Deletion order: step images → steps → types → assemblies → custom APIs �
 
 ## provision
 
-Provisions a DEV or TEST environment by copying from production. Use once when setting up a new environment.
+Provisions a DEV or TEST environment by copying from production. Use once when setting up a new environment or refreshing an existing one.
 
 ```bash
 flowline provision dev --prod https://contoso.crm4.dynamics.com
@@ -221,4 +221,27 @@ Shows environment info, Flowline version, .NET SDK, PAC CLI, and Git versions, p
 
 ```bash
 flowline status
+```
+
+The output looks like this:
+```
+╭─╴╷  ╭─╮╷ ╷╷  ╷╭╮╷╭─╴
+├╴ │  │ ││╷││  ││╰┤├╴
+╵  ╰─╴╰─╯╰┴╯╰─╴╵╵ ╵╰─╴
+Flowline CLI v0.7.1.0 (NT 10.0.26200.0, CLR:10.0.9, 64-bit)
+.NET SDK version: 10.0.301
+Power Platform CLI version: 2.8.1+ga4eb71c (.NET 10.0.9)
+Git version: 2.54.0.windows.1
+
+Configuration
+  Production: https://contoso.crm4.dynamics.com/
+    ✓ remy@contoso.com
+    Cr07982  1.0.0.0
+  UAT: Not configured
+  Test: https://contoso-test.crm4.dynamics.com/
+    ✓ remy@contoso.com
+    Cr07982  1.1.03.0
+  Development: https://contoso-dev.crm4.dynamics.com/
+    ✓ remy@contoso.com
+    Cr07982  1.2.12.0
 ```
