@@ -7,7 +7,7 @@ Available on every command:
 | Flag | Description |
 |---|---|
 | `-v`, `--verbose` | Show detailed command output |
-| `-f`, `--force` | Auto-accept confirmation prompts and unlock otherwise-blocked operations: skips the drift check on `deploy`, the dirty-source check on `sync`, and allows plugin assembly version downgrades. Use in CI or emergencies — the blocks exist to protect you in normal development. |
+| `-f`, `--force` | Allow operations that are blocked by default because they risk unrecoverable data loss: skips the drift check on `deploy`, the dirty-source check on `sync`, and allows plugin assembly version downgrades. The blocks exist to protect you — only use `--force` when you know what you're losing. |
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Flowline caches tool version probes, environment info, and solution metadata (TTLs: 7 days / 12 hours / 4 hours) so commands start instantly. Use this when the cache is stale but the TTL hasn't expired yet — e.g. you just created a new solution or switched PAC auth profiles. |
 
 ---
