@@ -1,7 +1,17 @@
 # Command Reference
 
-> [!TIP]
-> Flowline commands work from any directory inside your project — no need to `cd` to the root. Flowline walks up from your current directory until it finds `.flowline` and uses that as the project root. If no `.flowline` is found, the command exits with a clear message pointing you to `flowline clone`.
+Run commands from any directory inside your project — Flowline walks up to find `.flowline`. Cancel anytime with **Ctrl+C** (graceful) or **Ctrl+Break** (immediate, Windows). If cancelled mid-run, re-running is safe.
+
+**Contents**
+
+- [Global flags](#global-flags)
+- [clone](#clone)
+- [push](#push)
+- [sync](#sync)
+- [deploy](#deploy)
+- [provision](#provision)
+- [generate](#generate)
+- [status](#status)
 
 ---
 
@@ -15,17 +25,6 @@ Available on every command:
 | `-v`, `--verbose` | Show detailed command output |
 | `-f`, `--force` | Allow operations that are blocked by default because they risk unrecoverable data loss: skips the drift check on `deploy`, the dirty-source check on `sync`, and allows plugin assembly version downgrades. The blocks exist to protect you — only use `--force` when you know what you're losing. |
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Flowline caches tool version probes, environment info, and solution metadata (TTLs: 7 days / 12 hours / 4 hours) so commands start instantly. Use this when the cache is stale but the TTL hasn't expired yet — e.g. you just created a new solution or switched PAC auth profiles. |
-
----
-
-## Cancellation
-
-Any command can be cancelled at any time with the standard console signals:
-
-- **Ctrl+C** — graceful cancel (SIGINT)
-- **Ctrl+Break** — immediate termination (SIGBREAK, Windows only)
-
-Flowline honours cancellation at every step — build, upload, deploy, sync. If a command is cancelled mid-run, Dataverse may be in a partial state. Re-running the command will pick up where it left off or overwrite the partial result safely.
 
 ---
 
