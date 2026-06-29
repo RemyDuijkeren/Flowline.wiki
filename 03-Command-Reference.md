@@ -1,5 +1,10 @@
 # Command Reference
 
+> [!TIP]
+> Flowline commands work from any directory inside your project — no need to `cd` to the root. Flowline walks up from your current directory until it finds `.flowline` and uses that as the project root. If no `.flowline` is found, the command exits with a clear message pointing you to `flowline clone`.
+
+---
+
 ## Global flags
 
 Available on every command:

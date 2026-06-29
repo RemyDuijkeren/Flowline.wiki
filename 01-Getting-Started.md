@@ -111,6 +111,9 @@ git commit -m "feat: initial solution"
 
 Files under `WebResources/dist/` are synced to Dataverse by `flowline push`.
 
+> [!TIP]
+> Flowline commands work from any directory inside the project — no need to `cd` back to the root. Flowline walks up from your current directory until it finds `.flowline` and uses that as the project root.
+
 ---
 
 ## Provisioning a DEV or TEST environment
