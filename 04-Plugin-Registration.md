@@ -80,6 +80,7 @@ Optional named properties:
 | `Order` | `int` | `1` | Execution order when multiple steps fire on the same event. Lower runs first. |
 | `RunAs` | `string?` | `null` | GUID of the `systemuser` to impersonate. `null` runs as the calling user. |
 | `Config` | `string?` | `null` | Passed to the plugin constructor as `unsecureConfig`. |
+| `Description` | `string?` | `null` | Description shown in the Plugin Registration Tool. |
 | `DeleteJobOnSuccess` | `bool` | `true` | Delete the `AsyncOperation` job record on success. Async steps only. |
 | `SecondaryTable` | `string?` | `null` | Secondary table for Associate / Disassociate steps. |
 
