@@ -71,6 +71,9 @@ flowline sync --bump major     # 1.0.0 → 2.0.0
 | `--dev <url>` | Development environment URL — only needed on first run; saved to `.flowline` automatically |
 | `--managed` | Export and unpack the managed solution in addition to unmanaged — only needed on first run; saved to `.flowline` automatically. Pass `--managed false` to revert. |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` |
+| `--no-build` | Skip the `dotnet build` validation step |
+
+**`--no-build`:** Skips the post-sync build that validates the synced source compiles cleanly. Useful when iterating quickly and you know the build is clean, or when running sync in a CI step that handles build separately.
 
 ## Daily dev loop
 
