@@ -112,7 +112,7 @@ flowline sync
 | `[solution]` | Solution to sync (optional in project mode) |
 | `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override. |
 | `--managed` | Export and unpack the managed solution in addition to unmanaged |
-| `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` (default: `patch`) |
+| `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping (default: `patch`) |
 | `--no-build` | Skip the `dotnet build` validation step |
 
 **`--no-build`:** Skips the post-sync build that validates the synced source compiles cleanly. Useful when iterating quickly and you know the build is clean, or when running sync in a CI step that handles build separately.

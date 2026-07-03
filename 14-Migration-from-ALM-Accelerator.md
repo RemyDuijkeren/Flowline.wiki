@@ -153,6 +153,12 @@ git add solutions/MySolution/Package/src
 git commit -m "sync: MySolution patch bump"
 ```
 
+To skip the auto-bump (re-sync without incrementing the version):
+
+```bash
+flowline sync --bump none
+```
+
 ---
 
 ## Step 3 — Replace solution deployment

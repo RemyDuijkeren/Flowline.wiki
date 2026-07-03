@@ -61,6 +61,7 @@ Increment the solution version as part of sync with `--bump`:
 flowline sync --bump patch     # 1.0.0 → 1.0.1 (default)
 flowline sync --bump minor     # 1.0.0 → 1.1.0
 flowline sync --bump major     # 1.0.0 → 2.0.0
+flowline sync --bump none      # 1.0.0 → 1.0.0 (no change)
 ```
 
 ## Options
@@ -70,7 +71,7 @@ flowline sync --bump major     # 1.0.0 → 2.0.0
 | `[solution]` | Solution to sync (optional when only one solution is configured) |
 | `--dev <url>` | Development environment URL — only needed on first run; saved to `.flowline` automatically |
 | `--managed` | Export and unpack the managed solution in addition to unmanaged — only needed on first run; saved to `.flowline` automatically. Pass `--managed false` to revert. |
-| `--bump <component>` | Version component to increment: `patch`, `minor`, or `major` |
+| `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping |
 | `--no-build` | Skip the `dotnet build` validation step |
 
 **`--no-build`:** Skips the post-sync build that validates the synced source compiles cleanly. Useful when iterating quickly and you know the build is clean, or when running sync in a CI step that handles build separately.
