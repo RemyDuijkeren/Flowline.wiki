@@ -63,6 +63,14 @@ After packing, `deploy` runs `pac solution check` against the packed solution an
 flowline deploy prod --skip-solution-check   # bypass the solution checker gate
 ```
 
+## Pre-deploy backup
+
+After the solution checker gate passes, `deploy` takes a manual, on-demand backup of the target environment via `pac admin backup` before any pre-import Dataverse mutation. A backup failure aborts the deploy — there's no destructive step without a fresh backup behind it. This runs for every deploy target, not just Prod.
+
+```bash
+flowline deploy prod --no-backup   # bypass the pre-deploy backup
+```
+
 ## Orphan cleanup
 
 Unmanaged imports are additive — Dataverse never removes deleted components on import. `deploy`
@@ -96,5 +104,6 @@ deployment-ready packages you can archive, inspect, or import manually if needed
 | `--no-delete` | Print the orphan report without executing deletions |
 | `--skip-dtap-check` | Skip existence and version promotion checks |
 | `--skip-solution-check` | Skip the solution checker gate |
+| `--no-backup` | Skip the pre-deploy environment backup |
 
 See [[03-Command-Reference#deploy]] for the full option reference.

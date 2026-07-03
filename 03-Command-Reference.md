@@ -145,6 +145,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | `--managed` | Deploy the managed package instead of unmanaged |
 | `--skip-dtap-check` | Skip DTAP promotion checks (existence and version) |
 | `--skip-solution-check` | Skip the solution checker gate |
+| `--no-backup` | Skip the pre-deploy environment backup |
 | `--no-delete` | Report orphan components without deleting them |
 
 By default, `deploy` imports the **unmanaged** solution. Pass `--managed` to deploy the managed
@@ -169,11 +170,17 @@ After packing, `deploy` runs `pac solution check` against the packed solution an
 
 Use `--skip-solution-check` to bypass the gate entirely.
 
+### Pre-deploy backup
+
+After the solution checker gate passes, `deploy` takes a manual, on-demand backup of the target environment via `pac admin backup` before any pre-import Dataverse mutation. A backup failure aborts the deploy — there's no destructive step without a fresh backup behind it. This runs for every deploy target (test/uat/prod/URL), not just Prod.
+
+Use `--no-backup` to bypass the backup entirely — useful for environments that are too slow, unnecessary, or about to be reset anyway.
+
 ### Orphan cleanup
 
 Unmanaged solution imports are additive — Dataverse never removes deleted components. `deploy` automatically cleans up orphans before and after each import.
 
-**Pre-import:** After packing (and after the solution checker gate), Flowline queries `solutioncomponent` on the target, diffs against the local `Solution.xml` `<RootComponents>`, and removes anything that no longer belongs:
+**Pre-import:** After packing, the solution checker gate, and the pre-deploy backup, Flowline queries `solutioncomponent` on the target, diffs against the local `Solution.xml` `<RootComponents>`, and removes anything that no longer belongs:
 
 - **AUTO components** (plugin assemblies, types, steps, step images, custom APIs, web resources, workflows) are either deleted (if solo) or removed from the solution (if shared with another solution).
 - **MANUAL components** (tables, columns, forms, views, roles, etc.) are listed in the report but never touched — remove them via the maker portal.
