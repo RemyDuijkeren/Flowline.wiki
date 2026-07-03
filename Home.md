@@ -33,7 +33,8 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - [[11-Migration-from-spkl]] — move an existing spkl project to Flowline
 - [[12-Migration-from-Daxif]] — move an existing Daxif project to Flowline
 - [[13-Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
-- [[14-Planned-Features]] — what's coming next
+- [[14-Migration-from-ALM-Accelerator]] — migrate from the deprecated ALM Accelerator for Power Platform
+- [[15-Planned-Features]] — what's coming next
 
 ## Design
 

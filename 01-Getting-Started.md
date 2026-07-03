@@ -60,7 +60,7 @@ flowline deploy prod
 
 Use this when starting a brand-new solution — no existing Dataverse solution yet.
 
-Flowline does not yet have a `flowline init` command ([planned](14-Planned-Features#flowline-init--create-publisher-and-solution-from-the-cli)). Until it does, create the publisher and solution manually in the maker portal first, then clone the empty solution.
+Flowline does not yet have a `flowline init` command ([planned](15-Planned-Features#flowline-init--create-publisher-and-solution-from-the-cli)). Until it does, create the publisher and solution manually in the maker portal first, then clone the empty solution.
 
 **Step 1 — Create a publisher**
 
