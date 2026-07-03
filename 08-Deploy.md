@@ -55,6 +55,14 @@ flowline deploy prod --skip-dtap-check   # bypass existence and version checks
 
 A notice prints when the gate is skipped, identifying which predecessor was bypassed.
 
+## Solution checker gate
+
+After packing, `deploy` runs `pac solution check` against the packed solution and blocks the deploy if any **Critical**-severity finding is reported — before any orphan-cleanup deletion or the import itself. High/Medium/Low/Informational findings are reported but non-blocking.
+
+```bash
+flowline deploy prod --skip-solution-check   # bypass the solution checker gate
+```
+
 ## Orphan cleanup
 
 Unmanaged imports are additive — Dataverse never removes deleted components on import. `deploy`
@@ -87,5 +95,6 @@ deployment-ready packages you can archive, inspect, or import manually if needed
 | `--managed` | Deploy the managed package instead of unmanaged |
 | `--no-delete` | Print the orphan report without executing deletions |
 | `--skip-dtap-check` | Skip existence and version promotion checks |
+| `--skip-solution-check` | Skip the solution checker gate |
 
 See [[03-Command-Reference#deploy]] for the full option reference.

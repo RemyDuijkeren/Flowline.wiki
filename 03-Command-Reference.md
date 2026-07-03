@@ -144,6 +144,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | `--solution <name>` | Solution to deploy |
 | `--managed` | Deploy the managed package instead of unmanaged |
 | `--skip-dtap-check` | Skip DTAP promotion checks (existence and version) |
+| `--skip-solution-check` | Skip the solution checker gate |
 | `--no-delete` | Report orphan components without deleting them |
 
 By default, `deploy` imports the **unmanaged** solution. Pass `--managed` to deploy the managed
@@ -162,11 +163,17 @@ When your `.flowline` config defines multiple environment URLs, `deploy` enforce
 
 Use `--skip-dtap-check` to bypass the existence and version checks (not the Dev block). A dim notice prints when the gate is skipped, identifying which predecessor was bypassed.
 
+### Solution checker gate
+
+After packing, `deploy` runs `pac solution check` against the packed solution and blocks the deploy if any **Critical**-severity finding is reported — before any orphan-cleanup deletion or the import itself. High/Medium/Low/Informational findings are reported but non-blocking.
+
+Use `--skip-solution-check` to bypass the gate entirely.
+
 ### Orphan cleanup
 
 Unmanaged solution imports are additive — Dataverse never removes deleted components. `deploy` automatically cleans up orphans before and after each import.
 
-**Pre-import:** Before packing, Flowline queries `solutioncomponent` on the target, diffs against the local `Solution.xml` `<RootComponents>`, and removes anything that no longer belongs:
+**Pre-import:** After packing (and after the solution checker gate), Flowline queries `solutioncomponent` on the target, diffs against the local `Solution.xml` `<RootComponents>`, and removes anything that no longer belongs:
 
 - **AUTO components** (plugin assemblies, types, steps, step images, custom APIs, web resources, workflows) are either deleted (if solo) or removed from the solution (if shared with another solution).
 - **MANUAL components** (tables, columns, forms, views, roles, etc.) are listed in the report but never touched — remove them via the maker portal.
