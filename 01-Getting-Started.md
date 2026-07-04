@@ -5,13 +5,14 @@ officially tested — if you hit a platform-specific issue, please [open an issu
 
 ## Prerequisites
 
-- [.NET SDK](https://dot.net) 8 or later, 10 and up recommended
+- [.NET SDK](https://dot.net) 10 or later
 - [Git](https://git-scm.com)
 - PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool`
 
 On Windows, winget is also available for PAC CLI: `winget install Microsoft.PowerAppsCLI`
 
-> If .NET 10 is installed, Flowline invokes PAC via dnx — no separate PAC CLI install needed.
+> [Prefer not to install PAC CLI?](https://learn.microsoft.com/en-us/power-platform/developer/howto/dnx-cli)
+> Flowline falls back to `dnx` automatically — just run the same commands prefixed with `dnx microsoft.powerapps.cli.tool --yes`.
 
 ## Install Flowline
 

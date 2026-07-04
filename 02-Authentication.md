@@ -100,6 +100,22 @@ Replace the placeholder values with yours. The one called `CLIENT_SECRET` — ke
 > `--managedIdentity` and `--azureDevOpsFederated` for keyless auth.
 > See [pac auth create](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/auth#pac-auth-create).
 
+### Run via dnx (no install step)
+
+Both PAC CLI and Flowline are .NET tools, so on a runner with .NET 10 already present, [`dnx`](https://learn.microsoft.com/en-us/power-platform/developer/howto/dnx-cli) can run either one on demand — no `dotnet tool install` step, no tool cache to restore. For CI images that are rebuilt or torn down every run, that's one less thing to set up and keep up to date.
+
+```bash
+dnx microsoft.powerapps.cli.tool --yes auth create \
+  --applicationId $CLIENT_ID \
+  --clientSecret $CLIENT_SECRET \
+  --tenant $TENANT_ID \
+  --environment $ENV_URL
+
+dnx flowline --yes sync   # or push, deploy, generate — any command
+```
+
+Auth still persists the same way — `dnx` runs the same PAC CLI, so the profile created here is picked up whether later commands go through `dnx`, an installed `pac`, or Flowline's own internal fallback.
+
 ---
 
 ## How Flowline selects a profile
