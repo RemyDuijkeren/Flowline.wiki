@@ -270,14 +270,19 @@ Power Platform CLI version: 2.8.1+ga4eb71c (.NET 10.0.9)
 Git version: 2.54.0.windows.1
 
 Configuration
-  Production: https://contoso.crm4.dynamics.com/
+  Dev: https://contoso-dev.crm4.dynamics.com/
     ✓ remy@contoso.com
-    Cr07982  1.0.0.0
-  UAT: Not configured
   Test: https://contoso-test.crm4.dynamics.com/
     ✓ remy@contoso.com
-    Cr07982  1.1.03.0
-  Development: https://contoso-dev.crm4.dynamics.com/
+  UAT: Not configured
+  Prod: https://contoso.crm4.dynamics.com/
     ✓ remy@contoso.com
-    Cr07982  1.2.12.0
+
+┌────────┬──────────┬─────────┬────────┬─────┬─────────┐
+│ Local  │ Solution │ Dev     │ Test   │ UAT │ Prod    │
+├────────┼──────────┼─────────┼────────┼─────┼─────────┤
+│ 1.2.12 │ Cr07982  │ 1.2.12  │ 1.1.03 │ —   │ 1.0.0.0 │
+└────────┴──────────┴─────────┴────────┴─────┴─────────┘
 ```
+
+The environment/solution matrix renders as a grid: one row per solution, columns ordered Local (the version on disk), Solution name, then the configured environments left to right in DTAP promotion order (Dev, Test, UAT, Prod). A cell shows a dash (`—`) when the solution isn't deployed there yet or hasn't been cloned locally, and a `✗` when an environment is configured but authentication to it failed. Environments with no URL configured (like UAT above) don't get a column at all. When no solutions are configured, the grid is replaced with a `No solutions configured.` note.
