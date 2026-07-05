@@ -66,7 +66,7 @@ public class SetNamePostCreatePlugin : IPlugin { ... }
 
 The logical name is lowercase, found in the maker portal under **Table → Properties → Name**.
 
-**Registering on all tables:** omit the argument to fire on every table (Flowline warns). Pass `"none"` to suppress the warning:
+**Registering on all tables:** pass `"none"` explicitly:
 
 ```csharp
 [Step("none")]
@@ -82,7 +82,7 @@ Optional named properties:
 | `Config` | `string?` | `null` | Passed to the plugin constructor as `unsecureConfig`. |
 | `Description` | `string?` | `null` | Description shown in the Plugin Registration Tool. |
 | `DeleteJobOnSuccess` | `bool` | `true` | Delete the `AsyncOperation` job record on success. Async steps only. |
-| `SecondaryTable` | `string?` | `null` | Secondary table for Associate / Disassociate steps. |
+| `SecondaryTable` | `string?` | `null` | Secondary table for Associate / Disassociate steps. Pass `"none"` to match any secondary table. |
 
 > **Do not store secrets in `Config`.** The value is visible in source control and the solution XML.
 
@@ -222,7 +222,7 @@ public class ContactPreAssociatePlugin : IPlugin { ... }
 public class ContactAccountPreAssociatePlugin : IPlugin { ... }
 ```
 
-Omitting `SecondaryTable` on an Associate or Disassociate step produces a warning.
+On Associate/Disassociate steps, pass `"none"` to match any secondary table.
 
 ---
 
