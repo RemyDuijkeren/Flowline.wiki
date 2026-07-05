@@ -4,14 +4,17 @@ Run commands from any directory inside your project — Flowline walks up to fin
 
 **Contents**
 
-- [Global flags](#global-flags)
-- [clone](#clone)
-- [push](#push)
-- [sync](#sync)
-- [deploy](#deploy)
-- [provision](#provision)
-- [generate](#generate)
-- [status](#status)
+- [Command Reference](#command-reference)
+  - [Global flags](#global-flags)
+  - [clone](#clone)
+  - [push](#push)
+    - [Standalone push](#standalone-push)
+  - [sync](#sync)
+  - [deploy](#deploy)
+  - [provision](#provision)
+  - [generate](#generate)
+    - [Standalone generate](#standalone-generate)
+  - [status](#status)
 
 ---
 
@@ -148,48 +151,8 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | `--no-backup` | Skip the pre-deploy environment backup |
 | `--no-delete` | Report orphan components without deleting them |
 
-By default, `deploy` imports the **unmanaged** solution. Pass `--managed` to deploy the managed
-package — required when the target environment should not allow direct customization. Once set in
-`.flowline` via `flowline sync --managed`, `deploy` picks it up automatically. Pass `--managed false` to revert.
-
-Flowline blocks if there are local uncommitted changes (exits `12`). If local changes haven't been synced to DEV, deploy exits `15` — run `sync` first or pass `--force` to skip the check.
-
-### DTAP gate
-
-When your `.flowline` config defines multiple environment URLs, `deploy` enforces promotion order before packing:
-
-- **Dev is blocked entirely.** Use `sync` to push changes to a development environment.
-- **Existence check.** The solution must already exist in the nearest configured predecessor (UAT before Prod, Test before UAT, Dev before Test). If it doesn't, deploy blocks.
-- **Version check.** The predecessor's installed version must be ≥ the local version. If it isn't, deploy blocks with both version numbers shown.
-
-Use `--skip-dtap-check` to bypass the existence and version checks (not the Dev block). A dim notice prints when the gate is skipped, identifying which predecessor was bypassed.
-
-### Solution checker gate
-
-After packing, `deploy` runs `pac solution check` against the packed solution and blocks the deploy if any **Critical**-severity finding is reported — before any orphan-cleanup deletion or the import itself. High/Medium/Low/Informational findings are reported but non-blocking.
-
-Use `--skip-solution-check` to bypass the gate entirely.
-
-### Pre-deploy backup
-
-After the solution checker gate passes, `deploy` takes a manual, on-demand backup of the target environment via `pac admin backup` before any pre-import Dataverse mutation. A backup failure aborts the deploy — there's no destructive step without a fresh backup behind it. This runs for every deploy target (test/uat/prod/URL), not just Prod.
-
-Use `--no-backup` to bypass the backup entirely — useful for environments that are too slow, unnecessary, or about to be reset anyway.
-
-### Orphan cleanup
-
-Unmanaged solution imports are additive — Dataverse never removes deleted components. `deploy` automatically cleans up orphans before and after each import.
-
-**Pre-import:** After packing, the solution checker gate, and the pre-deploy backup, Flowline queries `solutioncomponent` on the target, diffs against the local `Solution.xml` `<RootComponents>`, and removes anything that no longer belongs:
-
-- **AUTO components** (plugin assemblies, types, steps, step images, custom APIs, web resources, workflows) are either deleted (if solo) or removed from the solution (if shared with another solution).
-- **MANUAL components** (tables, columns, forms, views, roles, etc.) are listed in the report but never touched — remove them via the maker portal.
-
-Deletion order: step images → steps → types → assemblies → custom APIs → web resources → workflows (deactivated first).
-
-**Post-import:** Components blocked by dependencies during pre-import are retried after the import completes. Post-import failures are non-blocking — they appear as warnings and do not affect the deploy result.
-
-**`--no-delete`:** Prints the orphan report without executing any deletions or removes. The summary line reads *"N would be deleted, N would be removed from solution, N manual. (--no-delete active)"*.
+By default, `deploy` imports the **unmanaged** solution — pass `--managed` for the managed package.
+It enforces promotion order (DTAP gate), runs the solution checker, takes a pre-deploy backup, and cleans up orphaned components. See [[08-Deploy]] for details on all of that.
 
 ---
 
@@ -270,19 +233,24 @@ Power Platform CLI version: 2.8.1+ga4eb71c (.NET 10.0.9)
 Git version: 2.54.0.windows.1
 
 Configuration
-  Dev: https://contoso-dev.crm4.dynamics.com/
-    ✓ remy@contoso.com
-  Test: https://contoso-test.crm4.dynamics.com/
-    ✓ remy@contoso.com
+  Dev: https://automatevalue-dev.crm4.dynamics.com/
+    ✓ remy@automatevalue.com
+  Test: https://automatevalue-test.crm4.dynamics.com/
+    ✗ Not authenticated
   UAT: Not configured
-  Prod: https://contoso.crm4.dynamics.com/
-    ✓ remy@contoso.com
+  Prod: https://automatevalue.crm4.dynamics.com/
+    ✓ remy@automatevalue.com
 
-┌────────┬──────────┬─────────┬────────┬─────┬─────────┐
-│ Local  │ Solution │ Dev     │ Test   │ UAT │ Prod    │
-├────────┼──────────┼─────────┼────────┼─────┼─────────┤
-│ 1.2.12 │ Cr07982  │ 1.2.12  │ 1.1.03 │ —   │ 1.0.0.0 │
-└────────┴──────────┴─────────┴────────┴─────┴─────────┘
+──────────────────────────────────────────────────────────────────
+  Solution   Dev          Repo             Test         Prod
+──────────────────────────────────────────────────────────────────
+  Cr07982    1.0.36  ──▶  1.0.37 ⚠ ●  ┈┈▶  ✗ auth  ┈┈▶  1.0.36 ↑
+──────────────────────────────────────────────────────────────────
+— not deployed   ✗ auth failed   ↑ behind   ⚠ ahead   ● uncommitted
+
+Warning: an environment is ahead of an earlier stage — check the grid above.
 ```
 
-The environment/solution matrix renders as a grid: one row per solution, columns ordered Local (the version on disk), Solution name, then the configured environments left to right in DTAP promotion order (Dev, Test, UAT, Prod). A cell shows a dash (`—`) when the solution isn't deployed there yet or hasn't been cloned locally, and a `✗` when an environment is configured but authentication to it failed. Environments with no URL configured (like UAT above) don't get a column at all. When no solutions are configured, the grid is replaced with a `No solutions configured.` note.
+The grid shows each solution's version across your pipeline, left to right in promotion order (Dev → Repo → Test → UAT → Prod). The arrows show how each stage compares to the one before it: green means caught up, cyan `↑` means behind (normal — just not promoted yet), red `⚠` means ahead (unexpected — usually something deployed out of band). A `—` means not deployed there yet, `✗` means the environment is configured but not authenticated, and `●` flags uncommitted changes in that solution's repo folder. Environments without a configured URL are skipped entirely.
+
+The line below the grid sums it up: a warning if something's out of order, a nudge to promote if environments are just behind, or `All environments in sync.` when everything matches.
