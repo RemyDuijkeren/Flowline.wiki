@@ -265,13 +265,13 @@ Compares committed source against a live environment and reports components that
 flowline drift prod
 flowline drift dev
 flowline drift test ContosoCustomizations
+flowline drift https://contoso-test.crm4.dynamics.com/
 ```
 
 | Argument / Option | Description |
 |---|---|
-| `<target>` | Environment to compare against: `prod`, `uat`, `test`, or `dev` |
+| `<target>` | Environment to compare against: `prod`, `uat`, `test`, `dev`, or a URL |
 | `[solution]` | Solution to check (optional in project mode) |
-| `--prod <URL>` / `--uat <URL>` / `--test <URL>` / `--dev <URL>` | Override the configured URL for whichever environment `<target>` names |
 
 Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
 
