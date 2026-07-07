@@ -264,12 +264,12 @@ Compares committed source against a live environment and reports components that
 ```bash
 flowline drift prod
 flowline drift dev
-flowline drift test --solution ContosoCustomizations
+flowline drift test ContosoCustomizations
 ```
 
 | Argument / Option | Description |
 |---|---|
-| `<target>` | Environment to compare against: `prod`, `uat`, `test`, `dev`, or a URL |
+| `<target>` | Environment to compare against: `prod`, `uat`, `test`, or `dev` |
 | `[solution]` | Solution to check (optional in project mode) |
 
 Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
