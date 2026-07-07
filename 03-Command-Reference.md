@@ -271,9 +271,10 @@ flowline drift test ContosoCustomizations
 |---|---|
 | `<target>` | Environment to compare against: `prod`, `uat`, `test`, or `dev` |
 | `[solution]` | Solution to check (optional in project mode) |
+| `--prod <URL>` / `--uat <URL>` / `--test <URL>` / `--dev <URL>` | Override the configured URL for whichever environment `<target>` names |
 
 Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
 
-Exits `0` when nothing is found, non-zero when drift is found or the check itself fails (e.g. connection or config errors) — same exit-code family `deploy` uses.
+Exit codes: `0` when the comparison ran and found nothing, `15` (Validation Failed) when drift is found, `19` (Inconclusive) when the comparison couldn't run at all (e.g. the solution has no components locally or in the target — investigate the printed reason before trusting the result), or the same connection/config codes `deploy` uses.
 
 **Known limitation:** `drift` only detects components present in the target but not declared in your committed source (created directly there, or added since your last `sync`). It does not detect the opposite — something your source declares that was deleted directly in the target.
