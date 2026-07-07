@@ -254,3 +254,26 @@ Warning: an environment is ahead of an earlier stage — check the grid above.
 The grid shows each solution's version across your pipeline, left to right in promotion order (Dev → Repo → Test → UAT → Prod). The arrows show how each stage compares to the one before it: green means caught up, cyan `↑` means behind (normal — just not promoted yet), red `⚠` means ahead (unexpected — usually something deployed out of band). A `—` means not deployed there yet, `✗` means the environment is configured but not authenticated, and `●` flags uncommitted changes in that solution's repo folder. Environments without a configured URL are skipped entirely.
 
 The line below the grid sums it up: a warning if something's out of order, a nudge to promote if environments are just behind, or `All environments in sync.` when everything matches.
+
+---
+
+## drift
+
+Compares committed source against a live environment and reports components that are present there but not declared in source. Read-only — never deletes or modifies anything.
+
+```bash
+flowline drift prod
+flowline drift dev
+flowline drift test --solution ContosoCustomizations
+```
+
+| Argument / Option | Description |
+|---|---|
+| `<target>` | Environment to compare against: `prod`, `uat`, `test`, `dev`, or a URL |
+| `[solution]` | Solution to check (optional in project mode) |
+
+Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
+
+Exits `0` when nothing is found, non-zero when drift is found or the check itself fails (e.g. connection or config errors) — same exit-code family `deploy` uses.
+
+**Known limitation:** `drift` only detects components present in the target but not declared in your committed source (created directly there, or added since your last `sync`). It does not detect the opposite — something your source declares that was deleted directly in the target.
