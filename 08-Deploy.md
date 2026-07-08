@@ -82,6 +82,14 @@ removes components that no longer belong:
 - **AUTO components** (plugin assemblies, steps, web resources, custom APIs, workflows) — deleted if solo, or removed from the solution if shared.
 - **MANUAL components** (tables, columns, forms, views, roles, connection references, bots) — listed in the report but never touched. Remove them via the Maker Portal.
 
+Every orphan is also classified into one of three risk tiers; the AUTO-component report groups its
+entries under these headers (MANUAL components are listed flat, without a tier header, but still carry
+the same classification):
+
+- **Prio1 — blocks deployment**: only plugin assemblies/types/steps/step images while `--no-delete` is active.
+- **Prio2 — still running deleted logic**: an activated workflow, an enabled plugin step (or a plugin type with one), a custom API (still callable until deleted), a connection reference (still usable by anything holding its name), or a published bot.
+- **Prio3 — safe to clean up**: everything else — deactivated workflows, disabled steps, web resources, roles, entities/attributes, and unpublished bots.
+
 **After import**, any components blocked by dependencies during pre-import are retried. Post-import
 failures are non-blocking — they appear as warnings.
 
