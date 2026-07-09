@@ -169,7 +169,7 @@ const namespacePrefix = 'MyCompany.'; // don't forget the trailing dot
 ## Dependency annotations
 
 When a script depends on another web resource — for example, a shared utility, a library from
-another solution, or an entry point that loads after a dependency — declare it at the top of the file:
+another solution, or an entry point that loads after a dependency — declare it anywhere in the file:
 
 ```javascript
 // flowline:depends av_ext/shared-library.js
@@ -184,10 +184,10 @@ it is absent from your local solution.
 
 ### Syntax
 
-- Place annotations at the top of the file, before any code.
 - One logical name per line: `// flowline:depends <webresource-logical-name>`.
 - The logical name includes path separators: `av_ext/lib.js`, `av_ext/strings.1033.resx`.
-- Multiple annotations per file are allowed; duplicates across files are deduplicated automatically.
+- Multiple annotations per file are allowed, anywhere in the file; duplicates across files are deduplicated automatically.
+- Also recognized: `//! flowline:depends <name>` and `/*! flowline:depends <name> */` to help with survival during minification. The last form is the best to survive minification where a plain `//` comment would be stripped.
 
 ### RESX localization files
 
