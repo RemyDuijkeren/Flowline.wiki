@@ -64,10 +64,11 @@ dotnet build
 1. **`build:static`** — copies `public/` to `dist/` unchanged (images, HTML)
 2. **`build:js`** — runs Rollup, compiles every `.ts`/`.js` in `src/` to an IIFE in `dist/`
 
-`flowline push` builds the project, then syncs `dist/` to Dataverse. If you already built and
-tested, `flowline push --no-build` skips the build and pushes the existing `dist/`. Either way, push
-refuses to run when `dist/` is missing or empty — an empty folder would delete every web resource in
-the solution.
+`flowline push --scope webresources` builds the project, then syncs `dist/` to Dataverse.
+
+If you already built and tested, `flowline push --scope webresources --no-build` skips the build and
+pushes the existing `dist/`. Either way, push refuses to run when `dist/` is missing or empty — an empty folder
+ would delete every web resource in the solution.
 
 ---
 
@@ -118,7 +119,7 @@ Register `Account.onLoad` as the event handler in the Dataverse form editor.
 ### Entry points
 
 Every `.ts` or `.js` file directly in `src/` is treated as an entry point — Rollup compiles it to
-a separate `.js` file in `dist/`. Name files after the table and purpose:
+a separate `.js` file in `dist/`:
 
 ```
 src/account.ts          →  dist/account.js
@@ -126,7 +127,7 @@ src/account-ribbon.ts   →  dist/account-ribbon.js
 src/contact.ts          →  dist/contact.js
 ```
 
-Files in `src/modules/` are shared code — they are imported by entry points but not compiled as
+Files in `src/modules/` are shared code — they are imported by entry points but not compiled as 
 standalone bundles.
 
 ### Shared code
