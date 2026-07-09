@@ -1,7 +1,7 @@
 # WebResources Project
 
 `flowline clone` and `flowline init` scaffold a `WebResources/` project alongside your `Plugins/`
-project. It contains the JavaScript or TypeScript source, a Rollup build pipeline, and the `dist/`
+project. It contains the JavaScript or TypeScript source, a [Rollup](https://rollupjs.org/) build pipeline, and the `dist/`
 folder that `flowline push` deploys to Dataverse.
 
 ---
