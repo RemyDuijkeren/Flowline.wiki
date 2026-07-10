@@ -27,7 +27,7 @@ Available on every command:
 | `-h`, `--help` | Show help for the command. Works on every subcommand: `flowline push --help`, `flowline deploy --help`, etc. |
 | `-v`, `--verbose` | Show detailed command output |
 | `-f`, `--force` | Allow operations that are blocked by default because they risk unrecoverable data loss: skips the drift check on `deploy`, the dirty-source check on `sync`, and allows plugin assembly version downgrades. The blocks exist to protect you — only use `--force` when you know what you're losing. |
-| `--no-cache` | Re-run all pre-flight checks instead of using cached results. Flowline caches tool version probes, environment info, and solution metadata (TTLs: 7 days / 12 hours / 4 hours) so commands start instantly. Use this when the cache is stale but the TTL hasn't expired yet — e.g. you just created a new solution or switched PAC auth profiles. |
+| `--no-cache` | Re-run all pre-flight checks instead of using cached results. Flowline caches tool version probes, environment info, and solution metadata (TTLs: 7 days / 12 hours / 4 hours) so commands start instantly. Use this when the cache is stale but the TTL hasn't expired yet — e.g. you just created a new solution or switched PAC auth profiles. On `deploy`, this also busts the packed-artifact reuse cache, forcing a fresh pack even if the source commit hasn't changed. |
 
 ---
 
@@ -146,6 +146,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | `<target>` | Target environment: `prod`, `uat`, `test`, `dev`, or a URL |
 | `--solution <name>` | Solution to deploy |
 | `--managed` | Deploy the managed package instead of unmanaged |
+| `--path <zip>` | Import this pre-built solution zip instead of packing from source |
 | `--skip-dtap-check` | Skip DTAP promotion checks (existence and version) |
 | `--skip-solution-check` | Skip the solution checker gate |
 | `--no-backup` | Skip the pre-deploy environment backup |
@@ -153,6 +154,10 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 
 By default, `deploy` imports the **unmanaged** solution — pass `--managed` for the managed package.
 It enforces promotion order (DTAP gate), runs the solution checker, takes a pre-deploy backup, and cleans up orphaned components. See [[08-Deploy]] for details on all of that.
+
+When `--path` is omitted, repeated deploys of unchanged source reuse the last packed artifact instead
+of repacking (build once, promote through test/uat/prod); pass `--path` explicitly for CI pipelines
+that promote across separate jobs/runners. See [[08-Deploy#artifacts]] for details.
 
 ---
 

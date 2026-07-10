@@ -126,6 +126,26 @@ Components blocked by a dependency during pre-import cleanup are retried after t
 Packed solution zips are written to `solutions/ContosoSales/artifacts/` before import. These are
 deployment-ready packages you can archive, inspect, or import manually if needed.
 
+**Build once, promote many.** When you deploy without `--path`, and the solution's committed source
+hasn't changed since the last time it was packed, `deploy` reuses that same zip instead of packing
+again — so promoting through test → uat → prod builds the artifact once and imports the identical
+bytes at every tier, as long as each promotion runs from the same machine/checkout in sequence. The
+reuse check is keyed on the git commit that last touched the solution folder, so any new commit (or
+`--no-cache`) forces a fresh pack.
+
+For CI pipelines that run each DTAP tier as a separate job on its own runner, pass the artifact
+explicitly instead:
+
+```bash
+flowline deploy test
+flowline deploy uat --path solutions/ContosoSales/artifacts/ContosoSales_unmanaged.zip
+flowline deploy prod --path solutions/ContosoSales/artifacts/ContosoSales_unmanaged.zip
+```
+
+`--path` skips packing entirely and imports the given zip directly — its embedded managed/unmanaged
+flag must match the solution's configured mode, and (since it isn't necessarily derived from your
+current checkout) it also skips the git-clean and drift checks that assume it is.
+
 ## Options
 
 | Option | Description |
@@ -133,6 +153,7 @@ deployment-ready packages you can archive, inspect, or import manually if needed
 | `<target>` | `prod`, `uat`, `test`, `dev`, or a direct environment URL |
 | `--solution <name>` | Solution to deploy (optional when only one is configured) |
 | `--managed` | Deploy the managed package instead of unmanaged |
+| `--path <zip>` | Import this pre-built solution zip instead of packing from source |
 | `--no-delete` | Print the orphan report without executing deletions |
 | `--skip-dtap-check` | Skip existence and version promotion checks |
 | `--skip-solution-check` | Skip the solution checker gate |
