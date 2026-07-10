@@ -1,8 +1,10 @@
 # WebResources Project
 
 `flowline clone` and `flowline init` scaffold a `WebResources/` project alongside your `Plugins/`
-project. It contains the JavaScript or TypeScript source, a [Rollup](https://rollupjs.org/) build pipeline, and the `dist/`
-folder that `flowline push` deploys to Dataverse.
+project for your JavaScript or TypeScript source, images, and other web resources.
+
+It has as-simple-as-possible [Rollup](https://rollupjs.org/) build pipeline to get you started,
+and the `dist/` folder that `flowline push` uses to deploy to Dataverse.
 
 ---
 
@@ -26,7 +28,9 @@ WebResources/
 └── 📜 WebResources.csproj    ← .NET project file
 ```
 
-This structure is just an easy starting point but it is up to you to modify it. Flowline only looks in the `dist/` folder to [push the web resources](#deploying). You can change anything about the structure or build process, see [Using a different build tool](#using-a-different-build-tool).
+This structure is just an easy starting point but it is up to you if you want to modify it. Flowline
+only looks in the `dist/` folder to [push the web resources](#deploying). You can change anything
+about the structure or build process, see [Using a different build tool](#using-a-different-build-tool).
 
 ---
 
@@ -85,7 +89,7 @@ accessible from outside, and `import` what you need from other files. Functions 
 private to that file.
 
 For Dataverse, any function you want to register as an event handler (like `onLoad`, `onSave`,
-`onChange`) must be exported:
+`onChange`) must be exported (use `export function`) so Rollup can expose it in the IIFE bundle. Functions:
 
 ```typescript
 // src/account.ts
@@ -94,6 +98,7 @@ import { hide } from './modules/common'
 export function onLoad(executionContext: Xrm.Events.EventContext): void {
     const formContext = executionContext.getFormContext();
     hide('fax', formContext);
+    var myName = formatName(formContext.getAttribute('name')?.getValue() ?? '');
 }
 
 // not exported — only used internally
@@ -111,6 +116,12 @@ import { hide } from './modules/common.js'
 export function onLoad(executionContext) {
     const formContext = executionContext.getFormContext();
     hide('fax', formContext);
+    var myName = formatName(formContext.getAttribute('name')?.getValue() ?? '');
+}
+
+// not exported — only used internally
+function formatName(name) {
+    return name.trim();
 }
 ```
 
@@ -127,8 +138,8 @@ src/account-ribbon.ts   →  dist/account-ribbon.js
 src/contact.ts          →  dist/contact.js
 ```
 
-Files in `src/modules/` are shared code — they are imported by entry points but not compiled as 
-standalone bundles.
+Files in `src/modules/` are shared code — they are imported by entry points but not compiled as
+standalone files.
 
 ### Shared code
 
@@ -143,20 +154,21 @@ export function hide(field: string, formContext: Xrm.FormContext): void {
 
 ### IIFE output and Dataverse event handlers
 
-Dataverse web resources run in the browser as plain `<script>` tags — they do not support ES modules
-natively. Rollup solves this by bundling your ES module source into an
-[IIFE](https://developer.mozilla.org/en-US/docs/Glossary/IIFE) (Immediately Invoked Function
-Expression): a self-contained bundle that exposes your exported functions as a global variable,
-without polluting the rest of the page. If you want to understand IIFEs more deeply, [this article
-by Chandra Gundamaraju](https://medium.com/@vvkchandra/essential-javascript-mastering-immediately-invoked-function-expressions-67791338ddc6) is a good starting point.
+Dataverse loads JavaScript web resource libraries as classic, global-scope scripts, not ES modules —
+it invokes your registered event handler by name off a global object (`LibraryName.functionName`).
+
+Native `import`/`export` doesn't work in that context. Rollup solves this by bundling your ES module
+source into an [IIFE](https://developer.mozilla.org/en-US/docs/Glossary/IIFE) (Immediately Invoked
+Function Expression): a self-contained bundle that exposes your exported functions as a global
+variable, without polluting the rest of the page.
 
 Rollup derives the global variable name from the filename, converted to PascalCase:
 
-| File | Global name | Dataverse event handler |
-|---|---|---|
-| `account.ts` | `Account` | `Account.onLoad` |
-| `account-ribbon.ts` | `AccountRibbon` | `AccountRibbon.onSave` |
-| `contact.ts` | `Contact` | `Contact.onLoad` |
+| File                | Global name     | Dataverse event handler |
+|---------------------|-----------------|-------------------------|
+| `account.ts`        | `Account`       | `Account.onLoad`        |
+| `account-ribbon.ts` | `AccountRibbon` | `AccountRibbon.onSave`  |
+| `contact.ts`        | `Contact`       | `Contact.onLoad`        |
 
 To add a namespace prefix (`MyCompany.Account.onLoad`), set `namespacePrefix` in `rollup.config.mjs`:
 
@@ -164,12 +176,28 @@ To add a namespace prefix (`MyCompany.Account.onLoad`), set `namespacePrefix` in
 const namespacePrefix = 'MyCompany.'; // don't forget the trailing dot
 ```
 
+### TypeScript and linting
+
+The template ships with strict TypeScript (`strict: true`, target ES2022) and
+[`@microsoft/eslint-plugin-power-apps`](https://www.npmjs.com/package/@microsoft/eslint-plugin-power-apps) —
+a Microsoft ESLint plugin that flags deprecated and unsupported Dataverse API usage. Violations
+print during build but don't block it, so you get a fast feedback loop by default; tighten this in
+`rollup.config.mjs` (`eslint({ throwOnError: true })`) once you want violations to fail the build.
+
+If you write plain JavaScript and don't want TypeScript, remove `@rollup/plugin-typescript` and
+`tsconfig.json` and update `rollup.config.mjs` to drop the TypeScript plugin.
+
 ---
 
-## Dependency annotations
+## Web resource dependencies
 
-When a script depends on another web resource — for example, a shared utility, a library from
-another solution, or an entry point that loads after a dependency — declare it anywhere in the file:
+Dataverse has a built-in [web resource dependencies](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/web-resource-dependencies)
+feature: associate one web resource with another so the platform loads them together — a shared
+utility, a library from another solution, or localization strings a script needs — without you
+registering each one separately wherever the script is used.
+
+Flowline lets you declare these dependencies easily from your source, instead of clicking through the
+web resource form in the maker portal. Declare it anywhere in the file:
 
 ```javascript
 // flowline:depends av_ext/shared-library.js
@@ -177,31 +205,30 @@ another solution, or an entry point that loads after a dependency — declare it
 export function onLoad(executionContext) { ... }
 ```
 
-`flowline push` reads these annotations and registers the dependency in Dataverse so the platform
-loads resources in the correct order. During `flowline deploy`, any resource listed in a
-`// flowline:depends` annotation is protected from orphan cleanup — it will not be deleted even if
-it is absent from your local solution.
+`flowline push` reads these annotations and registers the dependency in Dataverse. During
+`flowline deploy`, any resource listed in a `// flowline:depends` annotation is protected from
+orphan cleanup — it will not be deleted even if it is absent from your local solution.
 
 ### Syntax
 
 - One logical name per line: `// flowline:depends <webresource-logical-name>`.
-- The logical name includes path separators: `av_ext/lib.js`, `av_ext/strings.1033.resx`.
+- The logical name can include path separators: `av_ext/lib.js`, `av_ext/strings.1033.resx`.
 - Multiple annotations per file are allowed, anywhere in the file; duplicates across files are deduplicated automatically.
-- Also recognized: `//! flowline:depends <name>` and `/*! flowline:depends <name> */` to help with survival during minification. The last form is the best to survive minification where a plain `//` comment would be stripped.
+- Also recognized: `//! flowline:depends <name>` and `/*! flowline:depends <name> */` to help with survival during minification. The last form is the best way to ensure annotations survive minification.
 
 ### RESX localization files
 
 RESX files in your project that share a base name with a script are automatically registered as
 dependencies of that script — no annotation required:
 
-| Local file | Auto-matched to |
-|---|---|
+| Local file                      | Auto-matched to          |
+|---------------------------------|--------------------------|
 | `dist/av/AccountForm.1033.resx` | `dist/av/AccountForm.js` |
 | `dist/av/AccountForm.1041.resx` | `dist/av/AccountForm.js` |
 
-This covers the common pattern where a form script uses localized strings — Dataverse must load
-the RESX before the script runs. Auto-detection works on exact base-name matches regardless of
-folder depth:
+This covers the common pattern where a form script uses localized strings — the RESX loads
+alongside the script so the localized values are available to it. Auto-detection works on exact
+base-name matches regardless of folder depth:
 
 - **One match found** — RESX registered as a dependency automatically.
 - **No match** — Flowline warns and skips. Use an explicit `// flowline:depends` annotation instead.
@@ -223,33 +250,8 @@ public/images/logo.png  →  dist/images/logo.png
 public/help.html        →  dist/help.html
 ```
 
-**No bundler? No problem.** If you prefer plain JavaScript the old-fashioned way — no modules, no
-build step — just put your `.js` files in `public/` and ignore `src/` entirely. They are copied
-to `dist/` as-is and deployed by `flowline push`. No Rollup, no TypeScript, no `npm run build:js`
-involved.
-
----
-
-## TypeScript and linting
-
-The template ships with strict TypeScript (`strict: true`, target ES2022) and
-`@microsoft/eslint-plugin-power-apps` — a Microsoft ESLint plugin that catches deprecated and
-unsupported Dataverse API usage at build time. Errors block the build; warnings surface in the
-output but do not block.
-
-Key rules enforced:
-
-| Rule | Level | What it catches |
-|---|---|---|
-| `avoid-2011-api` | error | Deprecated 2011-era APIs |
-| `use-async` | error | Synchronous XHR calls |
-| `use-global-context` | error | `Xrm.Page` instead of `executionContext` |
-| `use-org-setting` | error | Hard-coded org-specific values |
-| `avoid-browser-specific-api` | error | Chrome/Edge-only APIs |
-| `avoid-modals` | warn | Deprecated `alert`/`confirm` dialogs |
-
-If you write plain JavaScript and don't want TypeScript, remove `@rollup/plugin-typescript` and
-`tsconfig.json` and update `rollup.config.mjs` to drop the TypeScript plugin.
+If you prefer plain JavaScript the old-fashioned way — no modules — just put your `.js` files
+in `public/` and ignore `src/` entirely. They are copied to `dist/` as-is and deployed by `flowline push`.
 
 ---
 
@@ -279,17 +281,14 @@ See [[03-Command-Reference#push]] for all push options including `--dry-run` and
 
 Rollup is a good fit for Dataverse web resources for a few specific reasons:
 
-- **Named IIFE output.** Rollup can bundle ES module source into an IIFE with a named global
-  (`Account`, `AccountRibbon`) derived from the filename. That is exactly what Dataverse expects —
-  a global variable with exported functions as properties. Most other bundlers target either
-  ES modules (not supported in Dataverse `<script>` tags) or anonymous bundles.
-- **Auto-discovers entry points.** `rollup.config.mjs` scans `src/` with `fs.readdirSync` — adding
-  a new `contact.ts` file is automatically picked up without touching config.
-- **TypeScript and ESLint at build time.** `@rollup/plugin-typescript` and `@rollup/plugin-eslint`
-  run the Power Apps lint rules as part of the bundle step, so violations surface during `dotnet build`.
-- **Minimal config.** For straightforward bundling with no dev server or HMR needed, Rollup stays
-  out of the way. Vite builds on Rollup but adds complexity (dev server, module graph) that serves
-  no purpose for Dataverse web resources.
+- **Named IIFE global per entry point, auto-discovered.** Matches exactly what Dataverse expects
+  (`Account.onLoad` off a global). `rollup.config.mjs` scans `src/` and turns each file into its
+  own build — adding a new `contact.ts` file is picked up automatically, no config change. Vite
+  can't do this for multiple entries — it's Rollup underneath, and Rollup itself refuses
+  `iife`/`umd` output for more than one entry point. esbuild can do a named global, but only one
+  per build call, so multiple files need the same manual looping this config already does.
+- **Minimal config.** No dev server or HMR needed — you test inside a live Dataverse form, not a
+  previewed page, so that machinery would be dead weight.
 
 ### Swapping the build tool
 
