@@ -24,6 +24,19 @@ flowline deploy prod
 blocks if there are uncommitted local changes (exit code 12), or if local changes have not been
 synced to DEV yet (exit code 15 — run `flowline sync` first, or pass `--force` to skip the check).
 
+## What deploy does
+
+Each step below has its own section further down, with the flag that skips it:
+
+1. **Validate target** — confirms the environment exists and its managed/unmanaged type matches what you're deploying.
+2. **DTAP gate** — the solution must already exist in the nearest predecessor environment, at an equal or higher version. *(`--skip-dtap-check`)*
+3. **Pack** the solution from `Package/src`.
+4. **Solution checker gate** — blocks on any Critical finding. *(`--skip-solution-check`)*
+5. **Pre-deploy backup** of the target environment. *(`--no-backup`)*
+6. **Orphan cleanup (pre-import)** — reports, and for unmanaged solutions also deletes, components no longer in source. *(`--no-delete`)*
+7. **Import** — as a Dataverse Upgrade if the managed solution already exists in the target, otherwise a plain import. Plugin steps and workflows are always activated on import; unmanaged imports also publish all customization changes (see [Managed vs unmanaged](#managed-vs-unmanaged)).
+8. **Orphan cleanup (post-import)** — retries anything deferred by a dependency in step 6.
+
 ## Managed vs unmanaged
 
 By default, `deploy` imports the **unmanaged** solution. Pass `--managed` to deploy the managed
@@ -36,10 +49,15 @@ flowline deploy prod --managed
 Once `--managed` is saved to `.flowline` via `flowline sync --managed`, `deploy` picks it up
 automatically — no flag needed on subsequent runs. To revert, pass `--managed false`.
 
-> **Managed** deployment prevents customizers in the target environment from making unsupported
-> changes directly. Use it for UAT and production environments where you want strict control.
-> **Unmanaged** gives full flexibility — appropriate when the target environment is also used for
-> development, or when you prefer a single-environment setup.
+For managed deploys, `deploy` checks whether the solution already exists in the target and imports
+it as a Dataverse **Upgrade** when it does, so obsolete components get removed automatically. A
+first-time install stays a plain import instead — there's no prior version to upgrade from. See
+[Further reading](#further-reading) for why this matters and [Orphan cleanup](#orphan-cleanup) for
+what happens on unmanaged targets, where Upgrade doesn't apply.
+
+Unmanaged imports also publish all customizations in the target environment (`pac`'s
+`--publish-changes`), so UI-affecting changes like forms, views, and web resources take effect
+immediately. Managed deploys skip this — managed customizations always import already published.
 
 ## DTAP gate
 
@@ -57,7 +75,9 @@ A notice prints when the gate is skipped, identifying which predecessor was bypa
 
 ## Solution checker gate
 
-After packing, `deploy` runs `pac solution check` against the packed solution and blocks the deploy if any **Critical**-severity finding is reported — before any orphan-cleanup deletion or the import itself. High/Medium/Low/Informational findings are reported but non-blocking.
+After packing, `deploy` runs `pac solution check` against the packed solution and blocks the deploy if any **Critical**-severity finding is reported. High/Medium/Low/Informational findings are reported but non-blocking.
+
+The full report is written to `solutions/<SolutionName>/artifacts/solution-check/` — check there if you want details beyond the terminal summary.
 
 ```bash
 flowline deploy prod --skip-solution-check   # bypass the solution checker gate
@@ -65,7 +85,7 @@ flowline deploy prod --skip-solution-check   # bypass the solution checker gate
 
 ## Pre-deploy backup
 
-After the solution checker gate passes, `deploy` takes a manual, on-demand backup of the target environment via `pac admin backup` before any pre-import Dataverse mutation. A backup failure aborts the deploy — there's no destructive step without a fresh backup behind it. This runs for every deploy target, not just Prod.
+After the solution checker gate passes, `deploy` takes a manual, on-demand backup of the target environment via `pac admin backup` before any pre-import Dataverse mutation. A backup failure aborts the deploy. This runs for every deploy target, not just Prod.
 
 ```bash
 flowline deploy prod --no-backup   # bypass the pre-deploy backup
@@ -73,29 +93,33 @@ flowline deploy prod --no-backup   # bypass the pre-deploy backup
 
 ## Orphan cleanup
 
-Unmanaged imports are additive — Dataverse never removes deleted components on import. `deploy`
-handles this automatically:
+Plain solution imports are additive — components removed from the local solution since the last
+deploy don't get removed by the import itself. For **unmanaged** deploys, Flowline diffs the target
+against local `Solution.xml` before import and closes that gap directly:
 
-**Before import**, Flowline diffs the target environment against the local `Solution.xml` and
-removes components that no longer belong:
-
-- **AUTO components** (plugin assemblies, steps, web resources, custom APIs, workflows) — deleted if solo, or removed from the solution if shared.
+- **AUTO components** (plugin assemblies, steps, web resources, custom APIs, workflows) — deleted if solo, or removed from the solution if shared with other solutions.
 - **MANUAL components** (tables, columns, forms, views, roles, connection references, bots) — listed in the report but never touched. Remove them via the Maker Portal.
 
-Every orphan is also classified into one of three risk tiers; the AUTO-component report groups its
-entries under these headers (MANUAL components are listed flat, without a tier header, but still carry
-the same classification):
+Every orphan is classified into a risk tier, shown in the report:
 
-- **Prio1 — blocks deployment**: only plugin assemblies/types/steps/step images while `--no-delete` is active.
-- **Prio2 — still running deleted logic**: an activated workflow, an enabled plugin step (or a plugin type with one), a custom API (still callable until deleted), a connection reference (still usable by anything holding its name), or a published bot.
-- **Prio3 — safe to clean up**: everything else — deactivated workflows, disabled steps, web resources, roles, entities/attributes, and unpublished bots.
-
-**After import**, any components blocked by dependencies during pre-import are retried. Post-import
-failures are non-blocking — they appear as warnings.
+| Tier | Meaning |
+|---|---|
+| **Prio1** | Blocks deployment — orphaned plugin assembly/type/step/step image |
+| **Prio2** | Still running deleted logic — active workflow, enabled plugin step, callable custom API, in-use connection reference, published bot |
+| **Prio3** | No functional impact if left — everything else. Just clutter: leaving them means a less clean environment, not a running problem. |
 
 ```bash
 flowline deploy test --no-delete   # print the orphan report without deleting anything
 ```
+
+**Managed** deploys always print this report but never delete anything through it — components
+already installed as part of a managed solution reject ad-hoc delete calls; only Dataverse's own
+Upgrade/uninstall path can remove them. When the target already has the solution, that Upgrade runs
+as part of the import (see [Managed vs unmanaged](#managed-vs-unmanaged)) and the report is a preview
+of what it's about to remove. On a first-time managed install, there's no Upgrade yet, so flagged
+components wait for a later redeploy to actually clear.
+
+Components blocked by a dependency during pre-import cleanup are retried after the import completes; failures there are non-blocking and appear as warnings.
 
 ## Artifacts
 
@@ -115,3 +139,8 @@ deployment-ready packages you can archive, inspect, or import manually if needed
 | `--no-backup` | Skip the pre-deploy environment backup |
 
 See [[03-Command-Reference#deploy]] for the full option reference.
+
+## Further reading
+
+- [Upgrade or update a solution](https://learn.microsoft.com/power-apps/maker/data-platform/update-solutions) — Microsoft's own explanation of Update vs. Upgrade, and why only Upgrade removes components.
+- [Solution upgrade vs. solution import in Azure DevOps](https://rnwood.co.uk/posts/azdo-dataverse-solution-deployment-solution-upgrade-vs-solution-import/) — Rob Wood on the same plain-import-defaults-to-Update gotcha in hand-rolled pipelines, and the conditional `--stage-and-upgrade` pattern `deploy` applies automatically.
