@@ -32,6 +32,8 @@ sync. It contains the complete sub-item detail (all attributes, view columns, op
 of the terminal threshold, and can be committed alongside the sync checkpoint or used as the basis
 for a PR description.
 
+**CI tip:** `CHANGES.md` stays untouched when there are no changes. You can use it as a filter for a deploy trigger, so no-op deploys can be skipped.
+
 `DATAVERSE_CONTEXT.md` is also regenerated on every successful sync — see [[09-AI-Agents#dataverse-schema-context]] for what it contains and how AI agents consume it.
 
 Then commit the result:
