@@ -4,6 +4,8 @@ PAC CLI gives you the primitives. Flowline gives you the workflow: `clone → pu
 
 Where PAC CLI already handles it, Flowline wraps — it doesn't re-implement. Where PAC has no answer, Flowline fills the gap.
 
+> Pipelines are buried steel — permits, compressors, years to commission. A flowline goes where the pipeline can't.
+
 Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowline is its actively maintained successor (last meaningful commit 2021).
 
 ## What sets Flowline apart
@@ -87,6 +89,8 @@ professional workflow feel impossible without going managed. Git-tracked solutio
 clean diffs, removing orphans, full auditability — all unmanaged, nothing to apologize for. (Managed deployment is supported too, if you want to go to the dark side.)
 
 ## Why the name
+
+> Pipelines are buried steel — permits, compressors, years to commission. A flowline goes where the pipeline can't.
 
 In industry, a *pipeline* is rigid infrastructure: fixed diameter, fixed route, fixed rules. Microsoft's
 [Dataverse Pipelines](https://learn.microsoft.com/en-us/power-platform/alm/pipelines) follow the same
