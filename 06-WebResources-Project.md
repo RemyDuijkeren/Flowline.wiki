@@ -4,7 +4,9 @@
 project for your JavaScript or TypeScript source, images, and other web resources.
 
 It has as-simple-as-possible [Rollup](https://rollupjs.org/) build pipeline to get you started,
-and the `dist/` folder that `flowline push` uses to deploy to Dataverse.
+and the `dist/` folder that `flowline push` builds and deploys to Dataverse — wiring
+[web resource dependencies](#web-resource-dependencies) automatically as it goes, no Maker Portal
+visits required.
 
 ---
 
