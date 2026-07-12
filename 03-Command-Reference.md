@@ -26,8 +26,29 @@ Available on every command:
 |---|---|
 | `-h`, `--help` | Show help for the command. Works on every subcommand: `flowline push --help`, `flowline deploy --help`, etc. |
 | `-v`, `--verbose` | Show detailed command output |
-| `-f`, `--force` | Allow operations that are blocked by default because they risk unrecoverable data loss: skips the drift check on `deploy`, the dirty-source check on `sync`, and allows plugin assembly version downgrades. The blocks exist to protect you — only use `--force` when you know what you're losing. |
+| `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). `--force` with no value is a parse error — always name what you're approving. |
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Flowline caches tool version probes, environment info, and solution metadata (TTLs: 7 days / 12 hours / 4 hours) so commands start instantly. Use this when the cache is stale but the TTL hasn't expired yet — e.g. you just created a new solution or switched PAC auth profiles. On `deploy`, this also busts the packed-artifact reuse cache, forcing a fresh pack even if the source commit hasn't changed. |
+
+### `--force` specifiers by command
+
+Each command only accepts the values it actually gates — passing one that doesn't apply fails with an error naming the values that do. `all` approves everything a given command gates, including `config` where present.
+
+| Command | Values | Hazard(s) |
+|---|---|---|
+| `push` | `delete-orphans`, `recreate-assembly`, `delete-form-handlers`, `config`, `all` | Delete an orphaned plugin assembly/step with no local source; delete-and-recreate an assembly whose identity changed or downgraded (loses step/image GUIDs); remove an unrecognized [Form Event Handler](06-WebResources-Project#form-event-registration); `.flowline` config overwrite |
+| `sync` | `dirty`, `config`, `all` | Overwrite uncommitted local package changes; `.flowline` config overwrite |
+| `deploy` | `drift`, `config`, `all` | Skip drift validation for local-only or plugin-size-mismatch changes; `.flowline` config overwrite |
+| `clone`, `generate`, `provision`, `drift` | `config`, `all` | `.flowline` config overwrite only |
+| `status` | *(none)* | No force-gated hazard — passing `--force` at all is an error |
+
+```bash
+flowline push --force delete-orphans
+flowline sync --force all
+flowline deploy prod --force drift
+```
+
+> [!WARNING]
+> `--force` requires a value, so a bare flag immediately followed by what looks like the next positional argument gets swallowed as the (invalid) force value instead — e.g. `flowline deploy --force prod` binds `prod` to `--force`, not `<target>`. Always name the specifier explicitly and keep positionals in their own place: `flowline deploy prod --force drift`, `flowline push MySolution --force delete-orphans`.
 
 ---
 

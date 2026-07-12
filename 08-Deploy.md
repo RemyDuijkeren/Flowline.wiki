@@ -22,7 +22,7 @@ flowline deploy prod
 
 `deploy` always operates from source control — it packs from the repo, not from DEV. Flowline
 blocks if there are uncommitted local changes (exit code 12), or if local changes have not been
-synced to DEV yet (exit code 15 — run `flowline sync` first, or pass `--force` to skip the check).
+synced to DEV yet (exit code 15 — run `flowline sync` first, or pass `--force drift` to skip the check).
 
 ## What deploy does
 

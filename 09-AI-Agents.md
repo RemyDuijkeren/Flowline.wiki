@@ -18,10 +18,10 @@ Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10
 | 11 | ConfigInvalid | `.flowline` missing or malformed | Verify `.flowline` exists and is valid |
 | 12 | DirtyWorkingDirectory | Uncommitted git changes block the operation | `git commit` or `git stash` first |
 | 13 | BuildFailed | `dotnet build` or PAC pack failed | Fix errors in `Plugins/` and retry |
-| 14 | VersionConflict | Target environment has a newer solution version | Add `--force` to overwrite |
-| 15 | ValidationFailed | Drift detected, missing dependencies, or schema mismatch | Run `flowline sync` first; check error output |
+| 14 | VersionConflict | Target environment has a newer solution version | Add the `--force <specifier>` the error names |
+| 15 | ValidationFailed | Drift detected, missing dependencies, invalid `--force` value, or schema mismatch | Run `flowline sync` first; check error output — an invalid `--force` value lists the ones that are valid for that command |
 | 16 | Timeout | PAC CLI 60-minute limit exceeded | Retry; check environment health |
-| 17 | ForceRequired | Destructive operation requires explicit confirmation | Add `--force` flag |
+| 17 | ForceRequired | Destructive operation requires explicit confirmation | Add the `--force <specifier>` the message names, e.g. `--force config`, `--force recreate-assembly` |
 | 130 | Cancelled | Ctrl+C / SIGINT | — |
 
 Codes 2 and 5 are intentionally unused.
@@ -34,8 +34,8 @@ Every error message states what happened and what to do next. For the four most 
 |------|-----------------|
 | 4 (NotAuthenticated) | `run: pac auth create --environment <url>` |
 | 12 (DirtyWorkingDirectory) | `Commit or stash changes first` |
-| 14 (VersionConflict) | `Add --force to overwrite` |
-| 17 (ForceRequired) | `Use --force to proceed` |
+| 14 (VersionConflict) | `Add --force <specifier> to overwrite` |
+| 17 (ForceRequired) | `Use --force <specifier> to proceed` — the specifier named is always valid for the command that raised it |
 
 ## Command selection
 
@@ -61,7 +61,7 @@ flowline push --dry-run            # preview changes before touching Dataverse
 flowline sync                      # pull solution state from DEV, unpack to repo
 git add . && git commit -m "..."   # commit the unpacked XML diff
 flowline deploy test               # promote to TEST
-flowline deploy prod --force       # promote to PROD
+flowline deploy prod               # promote to PROD
 ```
 
 ## Rules
@@ -69,7 +69,7 @@ flowline deploy prod --force       # promote to PROD
 - **Use Flowline, not `pac solution` directly.** Flowline wraps PAC commands with correct sequencing, version bumping, and cleanup.
 - **`sync` requires a clean working directory.** Exits `12` if there are uncommitted changes in `Package/src/`. Commit or stash first.
 - **`deploy` packs from source, not from a previous export.** If local changes exist that haven't been synced to DEV, deploy would overwrite them. Flowline detects this drift and exits `15`. Run `sync` first.
-- **`--force` is required for destructive operations in non-interactive mode.** Without it, Flowline exits `17` rather than asking for confirmation — safe for scripted use.
+- **`--force <specifier>` is required for destructive operations in non-interactive mode.** `--force` always takes a value naming the exact hazard being approved (e.g. `--force dirty`, `--force config`) — a bare `--force` is a parse error, and an unrecognized value fails listing the ones valid for that command. Without it, Flowline exits `17` rather than asking for confirmation — safe for scripted use. See [[03-Command-Reference#--force-specifiers-by-command]] for the full per-command vocabulary.
 - **`status` is always safe to run.** Read-only; use it to verify connectivity and auth before running other commands.
 
 ## Project structure
