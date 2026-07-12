@@ -12,7 +12,7 @@ officially tested — if you hit a platform-specific issue, please [open an issu
 On Windows, winget is also available for PAC CLI: `winget install Microsoft.PowerAppsCLI`
 
 > [Prefer not to install PAC CLI?](https://learn.microsoft.com/en-us/power-platform/developer/howto/dnx-cli)
-> Flowline falls back to `dnx` automatically — just run the same commands prefixed with `dnx microsoft.powerapps.cli.tool --yes`. Every `dnx` invocation pays its own cold start though, which adds up on commands that call PAC CLI multiple times (like `status`). If Flowline detects you're on `dnx`, it'll print a one-line reminder to install the dotnet tool instead — do that once and every command gets faster.
+> Flowline automatically falls back to calling PAC CLI using `dnx`. Every `dnx` invocation pays its own cold start though, which adds up on commands that call PAC CLI multiple times (like `status`). If Flowline detects you're on `dnx`, it'll print a one-line reminder to install the dotnet tool instead — do that once and every command gets faster.
 
 ## Install Flowline
 
@@ -45,6 +45,10 @@ git init
 # One-time: bootstrap the solution into the repo
 flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
 
+# Get a dev environment to push to (skip if you already have one — pass its
+# URL to clone via --dev instead, or to push directly with --dev on first use)
+flowline provision dev # create https://contoso-dev.crm4.dynamics.com
+
 # Daily dev loop
 flowline push          # push code assets to DEV
 flowline sync          # pull Dataverse changes back to source
@@ -56,6 +60,8 @@ flowline deploy prod
 ```
 
 `clone` creates the full project structure, unpacks the solution XML per component, scaffolds the `Plugins` and `WebResources` projects, writes `AGENTS.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
+
+`provision` copies prod into a new sandbox and saves its URL to `.flowline` — see [[03-Command-Reference#provision]] for `--copy`/`--suffix` options.
 
 ## Greenfield workflow
 
@@ -81,6 +87,9 @@ git init
 
 # Bootstrap — clone works even on an empty solution
 flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
+
+# One-time: get a dev environment to push to (skip if you already have one)
+flowline provision dev
 
 # Add plugin classes, web resources, and maker portal components
 # then use the same daily loop
