@@ -4,7 +4,13 @@ Features not yet implemented, ordered by target release.
 
 ---
 
-## `--restore-state` — restore workflow activation after deploy (post-v1)
+## `flowline push ----pluginFile Plugins.nupkg` — push NuGet packages
+
+Now we can only push plugin DLLs and web resources. We want to support pushing NuGet packages that contain one or more plugins.
+
+---
+
+## `--restore-state` — restore workflow activation after deploy
 
 After `flowline deploy`, workflows (classic processes and Power Automate cloud flows) in the target
 environment may be deactivated. Flowline does not currently restore their activation state post-import.
