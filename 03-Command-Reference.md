@@ -61,18 +61,26 @@ flowline push
 | Argument / Option | Description |
 |---|---|
 | `[solution]` | Solution to push (optional in project mode) |
-| `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `plugins`, or `assemblyonly`. Can be specified multiple times. |
+| `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `formevents`, `plugins`, or `assemblyonly`. Can be specified multiple times. |
 | `-p`, `--pluginFile <path>` | Prebuilt plugin assembly (`.dll`) — for standalone use |
 | `-w`, `--webresources <path>` | Web resource folder — for standalone use |
 | `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override or in standalone mode. |
 | `--no-delete` | Push without deleting Dataverse assets missing from source |
 | `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts |
-| `--no-publish` | Skip publishing web resources after sync |
+| `--no-publish` | Skip publishing web resources and Form Event Handlers after sync |
 | `--dry-run` | Preview changes without touching Dataverse |
 
 **`--no-build`:** Skips the build step and pushes the artifacts already on disk — handy when you just built and tested the projects. It is strict and **Release-only**: it reads the same Release output a normal push produces (`Plugins/bin/Release/.../Plugins.dll`, `WebResources/dist/`). If those artifacts are missing, push fails with a clear message instead of pushing stale or partial output — build Release first, or drop `--no-build`. Honors `--scope`, so `--scope plugins --no-build` skips only the plugins build. In standalone mode (`--pluginFile`/`--webresources`) it has no effect, since those already skip the build.
 
-**`--no-publish`:** Skips the `PublishXml` step that normally runs after web resources are synced. Useful in CI pipelines that push multiple solutions before publishing once at the end, or that hand publish to another tool. Applies to web resources only — plugin push has no publish step. Default behavior (publish after sync) is unchanged when the flag is omitted.
+**`--no-publish`:** Skips the `PublishXml` step that normally runs after web resources are synced, and the equivalent publish step for [Form Event Handler](06-WebResources-Project#form-event-registration) changes. Useful in CI pipelines that push multiple solutions before publishing once at the end, or that hand publish to another tool. In both cases the underlying content is still saved — only the publish that makes it live is skipped. Applies to web resources and Form Event Handlers only — plugin push has no publish step. Default behavior (publish after sync) is unchanged when the flag is omitted.
+
+**`--scope formevents`:** Reconciles [`// flowline:onload`/`// flowline:onsave`](06-WebResources-Project#form-event-registration) Form Event Handler registrations against the current `WebResources/dist/` build, without also syncing web resource content to Dataverse. `--scope webresources` already includes this step by default — `formevents` is for running it on its own, e.g. after editing only an annotation comment (no code change) and not wanting to re-push unchanged web resource content:
+
+```bash
+flowline push --scope formevents
+```
+
+Since it reads from the same `dist/` folder, it still builds first unless `--no-build` is passed. It also depends on the referenced web resources already existing in Dataverse (from an earlier `webresources` push) — a brand-new Form Library referenced for the first time needs `--scope webresources` (or `all`) at least once before `formevents` alone can register Form Event Handlers against it.
 
 > Push refuses to run when `WebResources/dist/` is missing or empty — with or without `--no-build` — because an empty folder would delete every web resource in the solution.
 

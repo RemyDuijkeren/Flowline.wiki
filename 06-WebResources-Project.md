@@ -191,6 +191,52 @@ If you write plain JavaScript and don't want TypeScript, remove `@rollup/plugin-
 
 ---
 
+## Form event registration
+
+Normally you'd wire a script up to a form by hand in the maker portal's
+[Configure Event](https://learn.microsoft.com/en-us/power-apps/maker/model-driven-apps/configure-event-handlers-legacy)
+dialog. Flowline lets you declare it from your source instead — no maker portal visit required.
+
+Declare it anywhere in the built file (annotations are read from `dist/`, same as
+[web resource dependencies](#web-resource-dependencies)):
+
+```javascript
+// flowline:onload account "Account Main"
+// flowline:onsave account "Account Main"
+// flowline:onsave account "Account Main" onLoadAccount
+// flowline:onsave account "Account Main" onLoadAccount(param1,param2)
+
+export function onLoad(executionContext) { ... }
+export function onSave(executionContext) { ... }
+export function onLoadAccount(executionContext) { ... }
+```
+
+`flowline push` reads these and adds, updates, or removes the corresponding Form Event Handler and
+Form Library entries on the form automatically, keeping them in sync with your source on every push.
+
+### Syntax
+
+```
+// flowline:onload <entity> <form> [Function[(params)]]
+// flowline:onsave <entity> <form> [Function[(params)]]
+```
+
+- `<entity>` — the table's logical name (e.g. `account`).
+- `<form>` — the form's display name, exactly as it appears in the form editor. Wrap it in matching
+  single or double quotes if it contains spaces: `"Account Main"` or `'Account Main'`. A bare
+  (unquoted) name works only when it has no spaces.
+- `Function` — optional. Defaults to `onLoad`/`onSave` (case-insensitive). Name it explicitly — plain
+  or dotted, e.g. `ValidateAccount` or `Account.ValidateAccount` — to register a different exported
+  function instead.
+- `(param1,param2)` — optional comma-separated parameter list passed to the handler, same as the
+  Dataverse form editor's own "Comma separated list of parameters" field.
+- Only **Main** and **Quick Create** forms are supported.
+- Multiple annotations per file are allowed, anywhere in the file.
+- Also recognized: `//! flowline:onload ...` and `/*! flowline:onload ... */` — the `!` forms survive
+  minification, same as `flowline:depends`.
+
+---
+
 ## Web resource dependencies
 
 Dataverse has a built-in [web resource dependencies](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/web-resource-dependencies)
