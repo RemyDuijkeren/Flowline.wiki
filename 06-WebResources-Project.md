@@ -235,6 +235,16 @@ Form Library entries on the form automatically, keeping them in sync with your s
 - Also recognized: `//! flowline:onload ...` and `/*! flowline:onload ... */` — the `!` forms survive
   minification, same as `flowline:depends`.
 
+### If a form gets renamed
+
+Renaming a form in the maker portal doesn't touch your annotation, so the next push fails with
+`form '<form>' not found for entity '<entity>'` — the annotation still points at the old name.
+
+When Flowline can tell what happened, it appends a suggestion to that error: a matching handler
+fingerprint still on the renamed form, a hit in a local cache of previously-resolved forms, or —
+weakest signal — the entity's one remaining form. The push still fails either way; update the
+annotation yourself and push again. Flowline never rewrites your source for you.
+
 ---
 
 ## Web resource dependencies
