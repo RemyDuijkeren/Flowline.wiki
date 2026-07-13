@@ -208,6 +208,14 @@ public class GetAccountRiskApi : IPlugin
 }
 ```
 
+If a Custom API is already live under a name that doesn't match what Flowline's class-name convention would derive, use `UniqueName` to pin the exact same value — Flowline validates it against the solution's publisher prefix and updates the existing record in place instead of creating a duplicate:
+
+```csharp
+// Live Custom API is "dev1_ApproveOrder", but the class doesn't derive to that name
+[CustomApi(UniqueName = "dev1_ApproveOrder")]
+public class LegacyOrderApprovalPlugin : IPlugin { ... }
+```
+
 See [[04-Plugin-Registration#custom-apis]] for the full attribute reference.
 
 ### Install Flowline.Attributes

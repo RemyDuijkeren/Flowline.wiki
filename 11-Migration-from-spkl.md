@@ -208,6 +208,18 @@ public class MyCustomApiPlugin : IPlugin { ... }
 public class MyCustomApiPlugin : IPlugin { ... }
 ```
 
+The class stays unchanged during migration — copy `[Input]`/`[Output]` declarations across and swap the linking attribute for `[CustomApi]`. If the live Custom API's unique name doesn't happen to match what Flowline's class-name convention would derive (spkl's `[CrmPluginRegistration]` links to an arbitrary pre-existing name, unrelated to the class name), use `UniqueName` to pin the exact same value so `push` updates the existing record instead of creating a duplicate:
+
+```csharp
+// spkl — linked name doesn't match what Flowline would derive from the class name
+[CrmPluginRegistration("dev1_ApproveOrder")]
+public class LegacyOrderApprovalPlugin : IPlugin { ... }
+
+// Flowline — pin the same live unique name explicitly
+[CustomApi(UniqueName = "dev1_ApproveOrder")]
+public class LegacyOrderApprovalPlugin : IPlugin { ... }
+```
+
 See [[04-Plugin-Registration#custom-apis]] for full `[CustomApi]`, `[Input]`, and `[Output]` reference.
 
 ### Full attribute mapping reference
