@@ -60,22 +60,10 @@ immediately. Managed deploys skip this — managed customizations always import 
 
 ## First-import confirmation
 
-The first time a solution is imported to a target environment that doesn't have it yet, `deploy`
-asks for confirmation before proceeding — worded for the mode it's about to import:
-
-- **Managed**: this target's mode can't be converted back to unmanaged later without an uninstall.
-- **Unmanaged**: switching this target to managed later needs the solution removed manually first.
-
-This is separate from the managed/unmanaged **mismatch** guard above (which blocks a target that
-already has the *other* mode installed, and is never bypassable) — the first-import confirmation
-only fires when the target has no prior copy of the solution at all, and can be skipped
-non-interactively:
-
-```bash
-flowline deploy prod --force first-import
-```
-
-It never fires for `dev` — `flowline deploy dev` is already rejected by the DTAP gate below.
+The first time a solution is imported to a target that doesn't have it yet, `deploy` asks for
+confirmation, since Dataverse won't let you switch that target's managed/unmanaged mode later
+without an uninstall. Skip it non-interactively with `--force first-import`; it never fires for
+`dev` or once the solution already exists there.
 
 ## DTAP gate
 
