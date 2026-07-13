@@ -11,7 +11,7 @@ directly — to capture those changes in source control.
 - After modifying entities, forms, views, or business rules in the Maker Portal
 - Before committing — to make sure source control reflects what's actually in Dataverse
 
-> Plugins and web resources are **source-driven**: they flow from code into Dataverse via `push`,                                                                                           
+> Plugins and web resources are **source-driven**: they flow from code into Dataverse via `push`,
 > All the other stuff is **environment-driven**: `sync` captures solution metadata (entities, forms, views, relationships, roles, workflows, etc.) and flows it back into source control. This is a key part of the inner dev loop when working with Dataverse.
 
 ## Usage
@@ -24,6 +24,8 @@ flowline sync ContosoSales     # specify which solution when multiple are config
 After sync completes, Flowline prints a human-readable summary of what changed — entities and
 components added, modified, or removed, including attribute-level detail for entities, column
 changes in views, and option changes in option sets — so you can review the diff before committing.
+
+So, no need to go through the git status or diff to see what changed, Flowline does it for you.
 
 ![Sync summary output](images/sync-summary.png)
 
@@ -44,7 +46,7 @@ git commit -m "sync: add account validation form"
 
 ## Managed solutions
 
-By default, Flowline syncs only the **unmanaged** solution. If you plan to deploy to other environments as a managed package, pass `--managed` once:
+By default, Flowline syncs only the **unmanaged** solution. If you plan to deploy to other environments as a managed package, pass `--managed` once to sync both the unmanaged and managed solution:
 
 ```bash
 flowline sync --managed

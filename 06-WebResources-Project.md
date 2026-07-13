@@ -4,7 +4,7 @@
 project for your JavaScript or TypeScript source, images, and other web resources.
 
 It has as-simple-as-possible [Rollup](https://rollupjs.org/) build pipeline to get you started,
-and the `dist/` folder that `flowline push` builds and deploys to Dataverse — wiring
+and the `dist/` folder that `flowline push` builds and deploys to Dataverse — wiring [form event handlers](#form-event-registration) and
 [web resource dependencies](#web-resource-dependencies) automatically as it goes, no Maker Portal
 visits required.
 
@@ -22,12 +22,12 @@ WebResources/
 ├── 📂 public/                ← static files copied to dist/ unchanged
 │   ├── 📂 images/            
 │   └── 📜 *.html
-├── 📂 dist/                  ← build output (gitignored) — synced by flowline push
+├── 📂 dist/                  ← build output (gitignored) — synced by 'flowline push'
 ├── 📜 eslint.config.mjs      ← ESLint config
 ├── 📜 package.json           ← npm config, packages, run scripts
 ├── 📜 rollup.config.mjs      ← Rollup config
 ├── 📜 tsconfig.json          ← TypeScript config
-└── 📜 WebResources.csproj    ← .NET project file
+└── 📜 WebResources.csproj    ← .NET project file that runs 'npm run build'
 ```
 
 This structure is just an easy starting point but it is up to you if you want to modify it. Flowline
@@ -70,10 +70,12 @@ dotnet build
 1. **`build:static`** — copies `public/` to `dist/` unchanged (images, HTML)
 2. **`build:js`** — runs Rollup, compiles every `.ts`/`.js` in `src/` to an IIFE in `dist/`
 
-`flowline push --scope webresources` builds the project, then syncs `dist/` to Dataverse.
+`flowline push --scope webresources` builds the project by calling `dotnet build`, then syncs `dist/` to Dataverse.
 
 If you already built and tested, `flowline push --scope webresources --no-build` skips the build and
-pushes the existing `dist/`. Either way, push refuses to run when `dist/` is missing or empty — an empty folder
+pushes the existing `dist/`.
+
+Either way, push refuses to run when `dist/` is missing or empty — an empty folder
  would delete every web resource in the solution.
 
 ---
@@ -127,7 +129,7 @@ function formatName(name) {
 }
 ```
 
-Register `Account.onLoad` as the event handler in the Dataverse form editor.
+Register `Account.onLoad` as the event handler. Use auto-wiring [form event handlers](#form-event-registration) for that.
 
 ### Entry points
 
@@ -197,8 +199,7 @@ Normally you'd wire a script up to a form by hand in the maker portal's
 [Configure Event](https://learn.microsoft.com/en-us/power-apps/maker/model-driven-apps/configure-event-handlers-legacy)
 dialog. Flowline lets you declare it from your source instead — no maker portal visit required.
 
-Declare it anywhere in the built file (annotations are read from `dist/`, same as
-[web resource dependencies](#web-resource-dependencies)):
+Declare it anywhere in the web resource file, but before the function definition or at the top of the file would be the best place. The annotation is a single-line comment in the form:
 
 ```javascript
 // flowline:onload account "Account Main"
@@ -240,7 +241,7 @@ Form Library entries on the form automatically, keeping them in sync with your s
 Renaming a form in the maker portal doesn't touch your annotation, so the next push fails with
 `form '<form>' not found for entity '<entity>'` — the annotation still points at the old name.
 
-When Flowline can tell what happened, it appends a suggestion to that error. The push still fails either way; update the annotation yourself and push again.
+When Flowline can tell what happened, it appends a suggestion of the renamed form to that error. The push still fails either way; update the annotation first and push again.
 
 ---
 
@@ -252,7 +253,7 @@ utility, a library from another solution, or localization strings a script needs
 registering each one separately wherever the script is used.
 
 Flowline lets you declare these dependencies easily from your source, instead of clicking through the
-web resource form in the maker portal. Declare it anywhere in the file:
+web resource form in the maker portal. Declare it anywhere in the file, but preferably at the top of the file:
 
 ```javascript
 // flowline:depends av_ext/shared-library.js
@@ -312,7 +313,7 @@ in `public/` and ignore `src/` entirely. They are copied to `dist/` as-is and de
 
 ## Deploying
 
-Once built, `flowline push` syncs `dist/` to Dataverse:
+`flowline push` will build the project, then sync the contents of `dist/` to Dataverse. It adds, updates, or removes web resources to match the local `dist/` folder exactly, and registers any form event handlers or web resource dependencies declared in the source.
 
 ```bash
 npm run build
@@ -322,9 +323,10 @@ flowline push --scope webresources
 Or push everything (plugins + web resources) in one step:
 
 ```bash
-dotnet build
 flowline push
 ```
+
+Building your project means calling `dotnet build` which runs `npm run build` automatically. If you already built and tested, `--no-build` skips the build and pushes the existing `dist/`.
 
 See [[03-Command-Reference#push]] for all push options including `--dry-run` and `--no-delete`.
 

@@ -2,21 +2,6 @@
 
 Run commands from any directory inside your project — Flowline walks up to find `.flowline`. Cancel anytime with **Ctrl+C** (graceful) or **Ctrl+Break** (immediate, Windows). If cancelled mid-run, re-running is safe.
 
-**Contents**
-
-- [Command Reference](#command-reference)
-  - [Global flags](#global-flags)
-  - [clone](#clone)
-  - [push](#push)
-    - [Standalone push](#standalone-push)
-  - [sync](#sync)
-  - [deploy](#deploy)
-  - [provision](#provision)
-  - [generate](#generate)
-    - [Standalone generate](#standalone-generate)
-  - [status](#status)
-  - [drift](#drift)
-
 ---
 
 ## Global flags
