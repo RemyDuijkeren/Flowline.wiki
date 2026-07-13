@@ -182,8 +182,10 @@ current checkout) it also skips the git-clean and drift checks that assume it is
 reused from cache, or supplied via `--path` — `deploy` surfaces it to two CI platforms automatically,
 no flag required:
 
-- **Azure Pipelines** — the zip is attached as a native build artifact, named after the solution.
-  Nothing to configure; it shows up in the pipeline run's Artifacts tab.
+- **Azure Pipelines** — the zip is attached as a native build artifact, named
+  `<SolutionName>-<Version>` so the version is visible at a glance in the pipeline run's Artifacts
+  tab — the underlying zip's filename on disk stays unversioned, since that's what the artifact-reuse
+  cache and `--path` key on. Nothing to configure.
 - **GitHub Actions** — the resolved path is written to the step output
   `artifact-path-<SolutionName>` (qualified by solution name so a workflow looping `deploy` over
   several sibling solutions in one step gets one output per solution, instead of each write silently
