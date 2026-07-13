@@ -151,6 +151,20 @@ bytes at every tier, as long as each promotion runs from the same machine/checko
 reuse check is keyed on the git commit that last touched the solution folder, so any new commit (or
 `--no-cache`) forces a fresh pack.
 
+**Every deploy reports the cache outcome.** A line prints on every non-`--path` deploy, whether the
+artifact was reused or freshly packed — a miss is never silent. On a miss, the line names the reason:
+no cached build yet, the source commit changed since the cached build, the current commit couldn't be
+resolved, `--no-cache` was passed, the cached build's managed flag doesn't match this deploy, or the
+cached manifest exists but the artifact file itself is gone. When the project has Test and/or UAT
+configured, the line also gets the fuller "build once, reused across every promotion stage" framing —
+projects with only Dev and Prod configured get the terse outcome line only, since they get no benefit
+from the cache.
+
+On CI (detected the same way as elsewhere in Flowline), the line still reports the real outcome — a
+self-hosted or persisted-workspace runner can genuinely hit the cache, so it never claims a fresh pack
+when one didn't happen — with a note appended pointing at `--path` as the right way to reuse one build
+across DTAP stages that each run on a separate, ephemeral job/runner.
+
 For CI pipelines that run each DTAP tier as a separate job on its own runner, pass the artifact
 explicitly instead:
 
