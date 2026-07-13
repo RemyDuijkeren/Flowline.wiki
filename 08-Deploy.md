@@ -170,7 +170,6 @@ current checkout) it also skips the git-clean and drift checks that assume it is
 |---|---|
 | `<target>` | `prod`, `uat`, `test`, `dev`, or a direct environment URL |
 | `--solution <name>` | Solution to deploy (optional when only one is configured) |
-| `--managed` | Deploy the managed package instead of unmanaged |
 | `--path <zip>` | Import this pre-built solution zip instead of packing from source |
 | `--no-delete` | Print the orphan report without executing deletions |
 | `--skip-dtap-check` | Skip existence and version promotion checks |
