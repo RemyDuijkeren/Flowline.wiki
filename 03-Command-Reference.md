@@ -27,7 +27,7 @@ Available on every command:
 |---|---|
 | `-h`, `--help` | Show help for the command. Works on every subcommand: `flowline push --help`, `flowline deploy --help`, etc. |
 | `-v`, `--verbose` | Show detailed command output |
-| `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). Each command accepts only the values it actually gates — passing one that doesn't apply fails with an error naming the values that do; `status` gates nothing, so passing `--force` there is always an error. `all` approves everything a command gates. `config` approves a `.flowline` config overwrite and is accepted by every command except `status`. See each command's own section for its command-specific hazards. |
+| `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). Each command accepts only the values it actually gates — passing one that doesn't apply fails with an error naming the values that do; `status` gates nothing, so passing `--force` there is always an error. `all` approves everything a command gates. `config` approves a `.flowline` config overwrite and is accepted by every command except `status` and `deploy` (`deploy` never writes `.flowline` — see its own section for its `first-import` hazard instead). See each command's own section for its command-specific hazards. |
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Flowline caches tool version probes, environment info, and solution metadata (TTLs: 7 days / 12 hours / 4 hours) so commands start instantly. Use this when the cache is stale but the TTL hasn't expired yet — e.g. you just created a new solution or switched PAC auth profiles. |
 
 ---
@@ -154,16 +154,17 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 |---|---|
 | `<target>` | Target environment: `prod`, `uat`, `test`, `dev`, or a URL |
 | `--solution <name>` | Solution to deploy |
-| `--managed` | Deploy the managed package instead of unmanaged |
 | `--path <zip>` | Import this pre-built solution zip instead of packing from source |
 | `--skip-dtap-check` | Skip DTAP promotion checks (existence and version) |
 | `--skip-solution-check` | Skip the solution checker gate |
 | `--no-backup` | Skip the pre-deploy environment backup |
 | `--no-delete` | Report orphan components without deleting them |
-| `-f`, `--force <specifier>` | Approves `drift` (skip drift validation for local-only or plugin-size-mismatch changes), `config`, or `all` — see [Global flags](#global-flags) |
+| `-f`, `--force <specifier>` | Approves `drift` (skip drift validation for local-only or plugin-size-mismatch changes), `first-import` (skip the first-import confirmation), or `all` — `config` is not one of `deploy`'s values; see [Global flags](#global-flags) |
 
-By default, `deploy` imports the **unmanaged** solution — pass `--managed` for the managed package.
-It enforces promotion order (DTAP gate), runs the solution checker, takes a pre-deploy backup, and cleans up orphaned components. See [[08-Deploy]] for details on all of that.
+By default, `deploy` imports the **unmanaged** solution — managed/unmanaged mode is configured via
+`clone --managed`/`sync --managed`, not a `deploy` flag. `deploy` enforces promotion order (DTAP
+gate), confirms before a solution's first import to a target, runs the solution checker, takes a
+pre-deploy backup, and cleans up orphaned components. See [[08-Deploy]] for details on all of that.
 
 When `--path` is omitted, repeated deploys of unchanged source reuse the last packed artifact instead
 of repacking (build once, promote through test/uat/prod); pass `--path` explicitly for CI pipelines

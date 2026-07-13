@@ -39,15 +39,14 @@ Each step below has its own section further down, with the flag that skips it:
 
 ## Managed vs unmanaged
 
-By default, `deploy` imports the **unmanaged** solution. Pass `--managed` to deploy the managed
-package instead:
+By default, `deploy` imports the **unmanaged** solution. Managed/unmanaged mode is configured
+exclusively via `clone --managed`/`sync --managed`, saved to `.flowline` — `deploy` only ever reads
+it, never sets it:
 
 ```bash
-flowline deploy prod --managed
+flowline sync --managed   # opt into managed for this solution; sync --managed false reverts
+flowline deploy prod      # uses whatever .flowline currently has configured
 ```
-
-Once `--managed` is saved to `.flowline` via `flowline sync --managed`, `deploy` picks it up
-automatically — no flag needed on subsequent runs. To revert, pass `--managed false`.
 
 For managed deploys, `deploy` checks whether the solution already exists in the target and imports
 it as a Dataverse **Upgrade** when it does, so obsolete components get removed automatically. A
@@ -58,6 +57,25 @@ what happens on unmanaged targets, where Upgrade doesn't apply.
 Unmanaged imports also publish all customizations in the target environment (`pac`'s
 `--publish-changes`), so UI-affecting changes like forms, views, and web resources take effect
 immediately. Managed deploys skip this — managed customizations always import already published.
+
+## First-import confirmation
+
+The first time a solution is imported to a target environment that doesn't have it yet, `deploy`
+asks for confirmation before proceeding — worded for the mode it's about to import:
+
+- **Managed**: this target's mode can't be converted back to unmanaged later without an uninstall.
+- **Unmanaged**: switching this target to managed later needs the solution removed manually first.
+
+This is separate from the managed/unmanaged **mismatch** guard above (which blocks a target that
+already has the *other* mode installed, and is never bypassable) — the first-import confirmation
+only fires when the target has no prior copy of the solution at all, and can be skipped
+non-interactively:
+
+```bash
+flowline deploy prod --force first-import
+```
+
+It never fires for `dev` — `flowline deploy dev` is already rejected by the DTAP gate below.
 
 ## DTAP gate
 
