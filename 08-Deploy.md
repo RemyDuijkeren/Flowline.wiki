@@ -178,6 +178,34 @@ flowline deploy prod --path solutions/ContosoSales/artifacts/ContosoSales_unmana
 flag must match the solution's configured mode, and (since it isn't necessarily derived from your
 current checkout) it also skips the git-clean and drift checks that assume it is.
 
+**CI artifact publishing.** Once the zip that's actually being imported is resolved — freshly packed,
+reused from cache, or supplied via `--path` — `deploy` surfaces it to two CI platforms automatically,
+no flag required:
+
+- **Azure Pipelines** — the zip is attached as a native build artifact, named after the solution.
+  Nothing to configure; it shows up in the pipeline run's Artifacts tab.
+- **GitHub Actions** — the resolved path is written to the step output
+  `artifact-path-<SolutionName>` (qualified by solution name so a workflow looping `deploy` over
+  several sibling solutions in one step gets one output per solution, instead of each write silently
+  overwriting the last). Reference it from your own upload step:
+
+  ```yaml
+  - name: Deploy
+    id: deploy
+    run: flowline deploy prod
+
+  - name: Upload packed solution
+    uses: actions/upload-artifact@v4
+    with:
+      name: ContosoSales
+      path: ${{ steps.deploy.outputs.artifact-path-ContosoSales }}
+  ```
+
+Both mechanisms are best-effort — a failure to emit either one is logged as a warning, never a
+deploy-blocking error, and neither depends on whether the subsequent import succeeds. Other CI
+platforms (or local runs) see no change — wire your own upload against the deterministic
+`solutions/<Name>/artifacts/` path.
+
 ## Options
 
 | Option | Description |
