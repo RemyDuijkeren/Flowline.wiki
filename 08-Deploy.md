@@ -62,8 +62,7 @@ immediately. Managed deploys skip this — managed customizations always import 
 
 The first time a solution is imported to a target that doesn't have it yet, `deploy` asks for
 confirmation, since Dataverse won't let you switch that target's managed/unmanaged mode later
-without an uninstall. Skip it non-interactively with `--force first-import`; it never fires for
-`dev` or once the solution already exists there.
+without an uninstall. Skip it non-interactively with `--force first-import`; it never fires once the solution already exists there.
 
 ## DTAP gate
 
@@ -129,72 +128,31 @@ Components blocked by a dependency during pre-import cleanup are retried after t
 
 ## Artifacts
 
-Packed solution zips are written to `solutions/ContosoSales/artifacts/` before import. These are
-deployment-ready packages you can archive, inspect, or import manually if needed.
+Packed solution zips are written to `solutions/ContosoSales/artifacts/`. `deploy` reuses the last
+packed zip when nothing's changed since — so promoting through test → uat → prod builds it once —
+and prints whether it reused or repacked, and why, on every run.
 
-**Build once, promote many.** When you deploy without `--path`, and the solution's committed source
-hasn't changed since the last time it was packed, `deploy` reuses that same zip instead of packing
-again — so promoting through test → uat → prod builds the artifact once and imports the identical
-bytes at every tier, as long as each promotion runs from the same machine/checkout in sequence. The
-reuse check is keyed on the git commit that last touched the solution folder, so any new commit (or
-`--no-cache`) forces a fresh pack.
+On Azure Pipelines and GitHub Actions, the packed zip is surfaced automatically, no setup required:
+Azure Pipelines attaches it as a build artifact (named with the solution's version); GitHub Actions
+exposes its path as step output `artifact-path-<SolutionName>` for your own upload step:
 
-**Every deploy reports the cache outcome.** A line prints on every non-`--path` deploy, whether the
-artifact was reused or freshly packed — a miss is never silent. On a miss, the line names the reason:
-no cached build yet, the source commit changed since the cached build, the current commit couldn't be
-resolved, `--no-cache` was passed, the cached build's managed flag doesn't match this deploy, or the
-cached manifest exists but the artifact file itself is gone. When the project has Test and/or UAT
-configured, the line also gets the fuller "build once, reused across every promotion stage" framing —
-projects with only Dev and Prod configured get the terse outcome line only, since they get no benefit
-from the cache.
+```yaml
+- name: Deploy
+  id: deploy
+  run: flowline deploy prod
 
-On CI (detected the same way as elsewhere in Flowline), the line still reports the real outcome — a
-self-hosted or persisted-workspace runner can genuinely hit the cache, so it never claims a fresh pack
-when one didn't happen — with a note appended pointing at `--path` as the right way to reuse one build
-across DTAP stages that each run on a separate, ephemeral job/runner.
-
-For CI pipelines that run each DTAP tier as a separate job on its own runner, pass the artifact
-explicitly instead:
-
-```bash
-flowline deploy test
-flowline deploy uat --path solutions/ContosoSales/artifacts/ContosoSales_unmanaged.zip
-flowline deploy prod --path solutions/ContosoSales/artifacts/ContosoSales_unmanaged.zip
+- name: Upload packed solution
+  uses: actions/upload-artifact@v4
+  with:
+    name: ContosoSales
+    path: ${{ steps.deploy.outputs.artifact-path-ContosoSales }}
 ```
 
-`--path` skips packing entirely and imports the given zip directly — its embedded managed/unmanaged
-flag must match the solution's configured mode, and (since it isn't necessarily derived from your
-current checkout) it also skips the git-clean and drift checks that assume it is.
+If each DTAP stage runs on its own CI job, pass the artifact explicitly instead of relying on reuse:
 
-**CI artifact publishing.** Once the zip that's actually being imported is resolved — freshly packed,
-reused from cache, or supplied via `--path` — `deploy` surfaces it to two CI platforms automatically,
-no flag required:
-
-- **Azure Pipelines** — the zip is attached as a native build artifact, named
-  `<SolutionName>-<Version>` so the version is visible at a glance in the pipeline run's Artifacts
-  tab — the underlying zip's filename on disk stays unversioned, since that's what the artifact-reuse
-  cache and `--path` key on. Nothing to configure.
-- **GitHub Actions** — the resolved path is written to the step output
-  `artifact-path-<SolutionName>` (qualified by solution name so a workflow looping `deploy` over
-  several sibling solutions in one step gets one output per solution, instead of each write silently
-  overwriting the last). Reference it from your own upload step:
-
-  ```yaml
-  - name: Deploy
-    id: deploy
-    run: flowline deploy prod
-
-  - name: Upload packed solution
-    uses: actions/upload-artifact@v4
-    with:
-      name: ContosoSales
-      path: ${{ steps.deploy.outputs.artifact-path-ContosoSales }}
-  ```
-
-Both mechanisms are best-effort — a failure to emit either one is logged as a warning, never a
-deploy-blocking error, and neither depends on whether the subsequent import succeeds. Other CI
-platforms (or local runs) see no change — wire your own upload against the deterministic
-`solutions/<Name>/artifacts/` path.
+```bash
+flowline deploy uat --path solutions/ContosoSales/artifacts/ContosoSales_unmanaged.zip
+```
 
 ## Options
 
