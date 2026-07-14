@@ -15,18 +15,20 @@ Run `flowline push` and Flowline inspects your compiled assembly, then creates o
 
 ## Plugin steps
 
-Flowline registers **exactly one** plugin step per `IPlugin` class. The _message, stage, and processing mode_ come from the **class name**; the _table and options_ come from **attributes**.
+Flowline registers **[exactly one](#why-one-class-per-step)** plugin step per `IPlugin` class.
+
+The _message, stage, and processing mode_ come from the **class name**; the _table and options_ come from **attributes**.
 
 Any class that implements `IPlugin` — directly or through a base class — is eligible. Using your own `PluginBase : IPlugin` works fine; Flowline walks the full inheritance chain.
 
 ### The pipeline
 
-| Stage keyword | When it runs | In transaction? | Use for |
-|---|---|---|---|
-| `Validation` | Before the transaction opens | No | Throwing to reject the operation cleanly |
-| `Pre` | Before the record is saved | Yes | Enriching or correcting incoming data |
-| `Post` (sync) | After the record is saved | Yes | Follow-up writes that must be atomic |
-| `Post` + `Async` | After the transaction closes | No | Notifications, external API calls, long-running work |
+| Stage keyword    | When it runs                 | In transaction? | Use for                                              |
+|------------------|------------------------------|-----------------|------------------------------------------------------|
+| `Validation`     | Before the transaction opens | No              | Throwing to reject the operation cleanly             |
+| `Pre`            | Before the record is saved   | Yes             | Enriching or correcting incoming data                |
+| `Post` (sync)    | After the record is saved    | Yes             | Follow-up writes that must be atomic                 |
+| `Post` + `Async` | After the transaction closes | No              | Notifications, external API calls, long-running work |
 
 ### Class naming convention
 
@@ -34,18 +36,16 @@ Any class that implements `IPlugin` — directly or through a base class — is 
 {DescriptiveName}{Stage keyword}{Message}[Async][Plugin]
 ```
 
-| Class name | Message | Stage | Mode |
-|---|---|---|---|
-| `SetNamePostCreatePlugin` | Create | PostOperation | Synchronous |
-| `RecalculateTotalsPreUpdatePlugin` | Update | PreOperation | Synchronous |
-| `OwnershipValidationDeletePlugin` | Delete | PreValidation | Synchronous |
-| `NotifyPostUpdateAsyncPlugin` | Update | PostOperation | Asynchronous |
+| Class name                         | Message | Stage         | Mode         |
+|------------------------------------|---------|---------------|--------------|
+| `SetNamePostCreatePlugin`          | Create  | PostOperation | Synchronous  |
+| `RecalculateTotalsPreUpdatePlugin` | Update  | PreOperation  | Synchronous  |
+| `OwnershipValidationDeletePlugin`  | Delete  | PreValidation | Synchronous  |
+| `NotifyPostUpdateAsyncPlugin`      | Update  | PostOperation | Asynchronous |
 
 The `{DescriptiveName}` describes what the plugin does, it can have the table name but it doesn't need to. The table is declared on `[Step]`.
 
 For `{Stage keyword}` we use the shortened versions **Pre**, **Post** and **Validation** to match the Dataverse pipeline terminology (PreOperation, PostOperation, PreValidation) because it makes the class names more concise and readable, like `SetNamePostCreatePlugin`. To make it async you add the `Async` suffix, like the normal C# convention.
-
-For **validation steps**, the `Validation` stage keyword already carries the intent — use a noun-based description so the keyword does double duty as part of the name's meaning. `OwnershipValidationDeletePlugin` reads as "ownership validation on delete." Avoid verb-first names like `ValidateOwnership` here: `ValidateOwnershipValidationDeletePlugin` stutters.
 
 The `{Message}` is the Dataverse message, like Create, Update, Delete, Associate, Disassociate, AddToQueue, etc. The message is case-sensitive and must match the Dataverse message exactly. See also [Available events](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/event-framework#available-events).
 
@@ -75,16 +75,14 @@ public class GlobalPreCreatePlugin : IPlugin { ... }
 
 Optional named properties:
 
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `Order` | `int` | `1` | Execution order when multiple steps fire on the same event. Lower runs first. |
-| `RunAs` | `string?` | `null` | GUID of the `systemuser` to impersonate. `null` runs as the calling user. |
-| `Config` | `string?` | `null` | Passed to the plugin constructor as `unsecureConfig`. |
-| `Description` | `string?` | `null` | Description shown in the Plugin Registration Tool. |
-| `DeleteJobOnSuccess` | `bool` | `true` | Delete the `AsyncOperation` job record on success. Async steps only. |
-| `SecondaryTable` | `string?` | `null` | Secondary table for Associate / Disassociate steps. Pass `"none"` to match any secondary table. |
-
-> **Do not store secrets in `Config`.** The value is visible in source control and the solution XML.
+| Property             | Type      | Default | Description                                                                                     |
+|----------------------|-----------|---------|-------------------------------------------------------------------------------------------------|
+| `Order`              | `int`     | `1`     | Execution order when multiple steps fire on the same event. Lower runs first.                   |
+| `RunAs`              | `string?` | `null`  | GUID of the `systemuser` to impersonate. `null` runs as the calling user.                       |
+| `Config`             | `string?` | `null`  | Passed to the plugin constructor as `unsecureConfig`.                                           |
+| `Description`        | `string?` | `null`  | Description shown in the Plugin Registration Tool.                                              |
+| `DeleteJobOnSuccess` | `bool`    | `true`  | Delete the `AsyncOperation` job record on success. Async steps only.                            |
+| `SecondaryTable`     | `string?` | `null`  | Secondary table for Associate / Disassociate steps. Pass `"none"` to match any secondary table. |
 
 ---
 
@@ -114,11 +112,11 @@ Register snapshots of the record before and after the operation.
 
 **Availability by message and stage:**
 
-| | PreImage | PostImage |
-|---|---|---|
+|        | PreImage      | PostImage          |
+|--------|---------------|--------------------|
 | Create | Not available | PostOperation only |
-| Update | Any stage | PostOperation only |
-| Delete | Any stage | Not available |
+| Update | Any stage     | PostOperation only |
+| Delete | Any stage     | Not available      |
 
 Violations are errors — Flowline throws during `flowline push`.
 
@@ -143,7 +141,7 @@ public class RecalculateTotalsPostUpdatePlugin : IPlugin
 Default aliases are `"preimage"` and `"postimage"`. Override `Alias` when migrating from a step with a different alias:
 
 ```csharp
-[PreImage(Alias = "legacy_pre")]
+[PreImage(Alias = "legacy_pre")]  // retrieve with: ctx.PreEntityImages["legacy_pre"]
 ```
 
 **One image per type, by design.** `[PreImage]` and `[PostImage]` each allow at most one instance
@@ -233,7 +231,7 @@ On Associate/Disassociate steps, pass `"none"` to match any secondary table.
 
 ---
 
-### Lifecycle
+### Plugin Lifecycle
 
 On every `flowline push`:
 
@@ -255,7 +253,7 @@ Use `--no-delete` to suppress all deletions for a run. Use `--dry-run` to previe
 
 ## Custom APIs
 
-A Custom API is a custom endpoint invoked explicitly by name — from Power Automate, a canvas app, a web resource, or another plugin. Unlike a plugin step, it does not fire automatically on record changes.
+A  [Custom API](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/custom-api)  is a custom endpoint invoked explicitly by name — from Power Automate, a canvas app, a web resource, or another plugin.
 
 Add `[CustomApi]` to an `IPlugin` class to register it as a Custom API.
 
@@ -263,24 +261,11 @@ Add `[CustomApi]` to an `IPlugin` class to register it as a Custom API.
 
 Flowline strips the `Api`, `CustomApi`, or `Plugin` suffix and prefixes the result with the solution's publisher prefix:
 
-| Class name | Unique name |
-|---|---|
-| `GetAccountRiskApi` | `cr123_GetAccountRisk` |
-| `SendNotificationCustomApi` | `cr123_SendNotification` |
-| `ApproveOrderPlugin` | `cr123_ApproveOrder` |
-
-**Migrating an existing class from another tool?** Use `UniqueName` to pin the exact live Custom API name instead:
-
-```csharp
-// spkl: [CrmPluginRegistration("dev1_ApproveOrder")]
-// Flowline: keep the class as-is, adopt the same live Custom API in place
-[CustomApi(UniqueName = "dev1_ApproveOrder")]
-public class LegacyOrderApprovalPlugin : IPlugin { ... }
-```
-
-`UniqueName` must be the **complete** Dataverse unique name, publisher prefix included — Flowline validates it starts with the solution's actual prefix and throws if it doesn't; it never prepends the prefix on your behalf when `UniqueName` is set. Two Custom APIs resolving to the same final name — whether derived or explicit — fail the push.
-
-> **This does not preserve identity across a C# class rename.** Plugin type identity follows the class's fully-qualified name; renaming the class always produces a new plugin type, regardless of `UniqueName`. Use `UniqueName` only when the class itself is unchanged.
+| Class name                  | Unique name           |
+|-----------------------------|-----------------------|
+| `GetAccountRiskApi`         | `av_GetAccountRisk`   |
+| `SendNotificationCustomApi` | `av_SendNotification` |
+| `ApproveOrderPlugin`        | `av_ApproveOrder`     |
 
 ### `[CustomApi]` — required
 
@@ -307,15 +292,15 @@ public class ApproveOrderApi : IPlugin
 
 Optional named properties:
 
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `IsFunction` | `bool` | `false` | `true` = Function (HTTP GET). `false` = Action (HTTP POST). |
-| `IsPrivate` | `bool` | `false` | Hides the API from the OData catalog. |
-| `AllowedStepType` | `AllowedStepType` | `None` | Whether third parties can register plugin steps on this API. |
-| `DisplayName` | `string?` | class name split | Shown in solution explorer. |
-| `Description` | `string?` | `null` | Shown in solution explorer. |
-| `ExecutePrivilege` | `string?` | `null` | Privilege required to call this API. |
-| `UniqueName` | `string?` | class name derived | Overrides the unique name. **Complete** name, publisher prefix included (e.g. `"dev1_MyCustomApi"`). See [Class naming](#class-naming). |
+| Property           | Type              | Default            | Description                                                                                                                             |
+|--------------------|-------------------|--------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `IsFunction`       | `bool`            | `false`            | `true` = Function (HTTP GET). `false` = Action (HTTP POST).                                                                             |
+| `IsPrivate`        | `bool`            | `false`            | Hides the API from the OData catalog.                                                                                                   |
+| `AllowedStepType`  | `AllowedStepType` | `None`             | Whether third parties can register plugin steps on this API.                                                                            |
+| `DisplayName`      | `string?`         | class name split   | Shown in solution explorer.                                                                                                             |
+| `Description`      | `string?`         | `null`             | Shown in solution explorer.                                                                                                             |
+| `ExecutePrivilege` | `string?`         | `null`             | Privilege required to call this API.                                                                                                    |
+| `UniqueName`       | `string?`         | class name derived | Overrides the unique name. **Complete** name, publisher prefix included (e.g. `"dev1_MyCustomApi"`). See [Class naming](#class-naming). |
 
 ### `[Input]` and `[Output]`
 
@@ -345,23 +330,78 @@ public class GetAccountRiskApi : IPlugin
 
 Always check `Contains` before reading an optional input.
 
+`[Input]` properties:
+
+| Property      | Type        | Default    | Notes                                                    |
+|---------------|-------------|------------|----------------------------------------------------------|
+| `Name`        | `string`    | —          | Key in `context.InputParameters`. Convention: camelCase. |
+| `Type`        | `FieldType` | —          | See type table below.                                    |
+| `IsOptional`  | `bool`      | `false`    | Check `Contains("name")` before reading when `true`.     |
+| `Table`       | `string?`   | `null`     | Required when type is `EntityReference` or `Entity`.     |
+| `DisplayName` | `string?`   | name split | Shown in solution explorer.                              |
+| `Description` | `string?`   | `null`     |                                                          |
+
+`[Output]` has the same properties except `IsOptional`.
+
 ### Supported field types
 
-| C# type in `Execute` | `FieldType` |
-|---|---|
-| `bool` | `Boolean` |
-| `DateTime` | `DateTime` |
-| `decimal` | `Decimal` |
-| `Entity` | `Entity` |
-| `EntityCollection` | `EntityCollection` |
-| `EntityReference` | `EntityReference` |
-| `float` / `double` | `Float` |
-| `int` | `Integer` |
-| `Money` | `Money` |
-| `OptionSetValue` | `Picklist` |
-| `string` | `String` |
-| `string[]` | `StringArray` |
-| `Guid` | `Guid` |
+| C# type in `Execute` | `FieldType`        |
+|----------------------|--------------------|
+| `bool`               | `Boolean`          |
+| `DateTime`           | `DateTime`         |
+| `decimal`            | `Decimal`          |
+| `Entity`             | `Entity`           |
+| `EntityCollection`   | `EntityCollection` |
+| `EntityReference`    | `EntityReference`  |
+| `float` / `double`   | `Float`            |
+| `int`                | `Integer`          |
+| `Money`              | `Money`            |
+| `OptionSetValue`     | `Picklist`         |
+| `string`             | `String`           |
+| `string[]`           | `StringArray`      |
+| `Guid`               | `Guid`             |
+
+### Custom API Lifecycle
+
+Flowline treats the DLL as the source of truth for Custom APIs, the same as for steps.
+
+- **Created** when a class with `[CustomApi]` has no matching unique name in Dataverse.
+- **Updated** when mutable fields change (`DisplayName`, `Description`, `IsPrivate`, `ExecutePrivilege`).
+- **Deleted and recreated** when an immutable field changes (binding type, `IsFunction`, `AllowedStepType`, or a parameter's type or optionality). Flowline warns before doing this.
+- **Deleted** when the class or `[CustomApi]` is removed.
+
+The `--no-delete` flag suppresses deletions the same way it does for steps.
+
+---
+
+## Why one class per step
+
+Each plugin class registers exactly one step. This constraint pays dividends:
+
+**Unambiguous attributes.** `[Filter]`, `[PreImage]`, and `[PostImage]` always belong to exactly one step — the one the class registers. No need to associate them with a particular step in a multi-step registration.
+
+**Focused `Execute` bodies.** Without the rule, `Execute` needs branching logic to handle different messages. With it, every `Execute` does one thing — Dataverse guarantees which step fired because only one is registered.
+
+**Self-describing logs.** When a plugin throws, Dataverse logs the class name. `SetNamePostCreatePlugin` tells you exactly what happened; `AccountPlugin` does not.
+
+**Shared logic via base classes.** The rule does not mean duplicating code. Put shared logic in a base class and declare one leaf class per step:
+
+```csharp
+public abstract class AccountSavePlugin : IPlugin
+{
+    public void Execute(IServiceProvider sp) { /* shared logic */ }
+}
+
+[Step("account")]
+public class AccountPreCreatePlugin : AccountSavePlugin { }
+
+[Step("account")]
+public class AccountPreUpdatePlugin : AccountSavePlugin { }
+
+// Same pattern for multiple entities:
+[Step("contact")]
+public class ContactPreCreatePlugin : AccountSavePlugin { }
+```
 
 ---
 
