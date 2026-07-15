@@ -244,7 +244,9 @@ export function onMyFrameReadyStateComplete(executionContext) { ... }
 - `<attribute>` — `onchange` only. The field's logical name (e.g. `creditlimit`).
 - `<tabname>` — `tabstatechange` only. The tab's control's Name as it appears in the form editor's control properties.
 - `<controlname>` — `onreadystatecomplete` only. The IFRAME control's Name as shown in the form
-  editor's control properties, where the prefix `IFRAME_` is not needed.
+  editor's control properties. The form editor always renders `IFRAME_` as a fixed prefix there, so
+  you can write just the suffix (`myFrame`) or the full id (`IFRAME_myFrame`) — both resolve to the
+  same control.
 - `Function` — optional. Defaults to `onLoad`/`onSave`, `on<Attribute>Change`,
   `on<TabName>TabStateChange`, or `on<ControlName>ReadyStateComplete`. Name it explicitly to use a
   different exported function.
