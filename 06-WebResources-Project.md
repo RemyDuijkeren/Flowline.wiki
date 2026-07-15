@@ -197,15 +197,14 @@ If you write plain JavaScript and don't want TypeScript, remove `@rollup/plugin-
 
 Normally you'd wire a script up to a form by hand in the maker portal's
 [Configure Event](https://learn.microsoft.com/en-us/power-apps/maker/model-driven-apps/configure-event-handlers-legacy)
-dialog. Flowline lets you declare it from your source instead — no maker portal visit required.
-
-Declare it anywhere in the web resource file, but before the function definition or at the top of the file would be the best place. The annotation is a single-line comment in the form:
+dialog. Flowline lets you declare it from your source instead, with a single-line comment above the
+handler or on top of the file — no maker portal visit required:
 
 ```javascript
 // flowline:onload account "Account Main"
 // flowline:onsave account "Account Main"
-// flowline:onsave account "Account Main" onLoadAccount
-// flowline:onsave account "Account Main" onLoadAccount(param1,param2)
+// flowline:onload account "Account Main" onLoadAccount
+// flowline:onload account "Account Main" onLoadAccount(param1,param2)
 
 export function onLoad(executionContext) { ... }
 export function onSave(executionContext) { ... }
@@ -217,42 +216,54 @@ Form Library entries on the form automatically, keeping them in sync with your s
 
 ### Syntax
 
-```
-// flowline:onload <entity> <form> [Function[(params)]]
-// flowline:onsave <entity> <form> [Function[(params)]]
-// flowline:onchange <entity> <form> <attribute> [Function[(params)]]
+```javascript
+// flowline:onload <entity> <form> [order:N][bulkEdit] [Function[(params)]]
+// flowline:onsave <entity> <form> [order:N] [Function[(params)]]
+// flowline:onchange <entity> <form> <attribute> [order:N] [Function[(params)]]
+// flowline:tabstatechange <entity> <form> <tabname> [order:N] [Function[(params)]]
+// flowline:onreadystatecomplete <entity> <form> <controlname> [order:N] [Function[(params)]]
 ```
 
-`onchange` wires a field's `onChange` event, with one extra token for the attribute:
+`onchange`, `tabstatechange`, and `onreadystatecomplete` each wire up one extra thing — a field, a
+tab, or an IFRAME control — with one extra token identifying it:
 
 ```javascript
 // flowline:onchange account "Account Main" creditlimit
-export function onCreditLimitChange(executionContext) { ... }  // matched case-insensitively
+export function onCreditLimitChange(executionContext) { ... }
 
-// flowline:onchange account "Account Main" new_credit_limit onCreditLimitChange
-// flowline:onchange account "Account Main" creditlimit onCreditLimitChange(ctx)
+// flowline:tabstatechange account "Account Main" Summary
+export function onSummaryTabStateChange(executionContext) { ... }
+
+// flowline:onreadystatecomplete account "Account Main" myFrame
+export function onMyFrameReadyStateComplete(executionContext) { ... }
 ```
 
 - `<entity>` — the table's logical name (e.g. `account`).
 - `<form>` — the form's display name, exactly as it appears in the form editor. Quote it if it
   contains spaces: `"Account Main"`.
 - `<attribute>` — `onchange` only. The field's logical name (e.g. `creditlimit`).
-- `Function` — optional. Defaults to `onLoad`/`onSave`, or `on<Attribute>Change` for `onchange`
-  (e.g. `new_creditlimit` → `onCreditlimitChange`). Name it explicitly to use a different exported
-  function.
+- `<tabname>` — `tabstatechange` only. The tab's control's Name as it appears in the form editor's control properties.
+- `<controlname>` — `onreadystatecomplete` only. The IFRAME control's Name as shown in the form
+  editor's control properties, where the prefix `IFRAME_` is not needed.
+- `Function` — optional. Defaults to `onLoad`/`onSave`, `on<Attribute>Change`,
+  `on<TabName>TabStateChange`, or `on<ControlName>ReadyStateComplete`. Name it explicitly to use a
+  different exported function.
 - `(param1,param2)` — optional comma-separated parameter list passed to the handler, same as the
   Dataverse form editor's own "Comma separated list of parameters" field.
 - Only **Main** and **Quick Create** forms are supported.
 - Multiple annotations per file are allowed, anywhere in the file.
-- Also recognized: `//! flowline:onload ...` and `/*! flowline:onload ... */` — the `!` forms survive
-  minification, same as `flowline:depends`.
+- Also recognized: `//! flowline:onload ...` and `/*! flowline:onload ... */` (same for the other
+  directives) — the `!` forms survive minification, same as `flowline:depends`.
+
+> For the rare case that needs more control, add modifiers between the scope token and the
+> function name: `[bulkEdit]` (`onload` only — also runs the handler during bulk edit form) or `[order:N]`
+> (forces run order when multiple handlers share an event, lower `N` first).
 
 ### If a form gets renamed
 
 Renaming a form in the maker portal doesn't touch your annotation, so the next push fails with
-`form '<form>' not found for entity '<entity>'` — the annotation still points at the old name.
-
-When Flowline can tell what happened, it appends a suggestion of the renamed form to that error. The push still fails either way; update the annotation first and push again.
+`form '<form>' not found for entity '<entity>'`. Update the annotation to the new form name and push again.
+files are deduplicated automatically.
 
 ---
 
