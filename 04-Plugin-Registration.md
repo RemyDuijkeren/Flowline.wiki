@@ -409,6 +409,8 @@ public class ContactPreCreatePlugin : AccountSavePlugin { }
 
 Flowline supports `IPlugin` classes, `CodeActivity` workflow activities, and `[CustomApi]` classes all in the same assembly. One `Plugins` project, one build output (a classic `.dll` or a NuGet `.nupkg` package — see [`PluginPackageMode`](03-Command-Reference#push)), one `flowline push`.
 
+> `CodeActivity` classes need the classic `.dll` path — Dataverse's Dependent Assemblies feature only auto-creates plugin records for `IPlugin` classes, not workflow activities. If a `.nupkg` build contains a `CodeActivity` class, `push` rejects it before uploading and names the offending type; move workflow activities to a separate project built as a `.dll` (or force `PluginPackageMode: Dll` for that project).
+
 Other tools run a separate sync pass per type — each pass deletes registrations it doesn't recognise, causing the passes to destroy each other's work. Flowline reads all types in a single pass and registers everything together.
 
 This also means:

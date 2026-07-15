@@ -143,18 +143,6 @@ flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --dev https://
 
 This is equivalent to `pacx plugin push` with the addition of automatic step registration.
 
-### NuGet plugin packages (`.nupkg`)
-
-PACX supports deploying plugins as NuGet packages via the `pluginpackage` Dataverse entity — the
-modern mechanism for managed solution distribution and AppSource. Flowline only supports raw DLL
-deployment (`pluginassembly`).
-
-**If your plugins target managed solutions or AppSource:** continue using PACX for the push step;
-use Flowline for web resources and the deploy pipeline separately.
-
-**If your plugins target unmanaged internal solutions:** raw DLL is sufficient and Flowline covers
-the full workflow.
-
 ---
 
 ## Step 3 — Replace web resource push

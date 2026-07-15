@@ -220,15 +220,26 @@ Form Library entries on the form automatically, keeping them in sync with your s
 ```
 // flowline:onload <entity> <form> [Function[(params)]]
 // flowline:onsave <entity> <form> [Function[(params)]]
+// flowline:onchange <entity> <form> <attribute> [Function[(params)]]
+```
+
+`onchange` wires a field's `onChange` event, with one extra token for the attribute:
+
+```javascript
+// flowline:onchange account "Account Main" creditlimit
+export function onCreditLimitChange(executionContext) { ... }  // matched case-insensitively
+
+// flowline:onchange account "Account Main" new_credit_limit onCreditLimitChange
+// flowline:onchange account "Account Main" creditlimit onCreditLimitChange(ctx)
 ```
 
 - `<entity>` — the table's logical name (e.g. `account`).
-- `<form>` — the form's display name, exactly as it appears in the form editor. Wrap it in matching
-  single or double quotes if it contains spaces: `"Account Main"` or `'Account Main'`. A bare
-  (unquoted) name works only when it has no spaces.
-- `Function` — optional. Defaults to `onLoad`/`onSave` (case-insensitive). Name it explicitly — plain
-  or dotted, e.g. `ValidateAccount` or `Account.ValidateAccount` — to register a different exported
-  function instead.
+- `<form>` — the form's display name, exactly as it appears in the form editor. Quote it if it
+  contains spaces: `"Account Main"`.
+- `<attribute>` — `onchange` only. The field's logical name (e.g. `creditlimit`).
+- `Function` — optional. Defaults to `onLoad`/`onSave`, or `on<Attribute>Change` for `onchange`
+  (e.g. `new_creditlimit` → `onCreditlimitChange`). Name it explicitly to use a different exported
+  function.
 - `(param1,param2)` — optional comma-separated parameter list passed to the handler, same as the
   Dataverse form editor's own "Comma separated list of parameters" field.
 - Only **Main** and **Quick Create** forms are supported.

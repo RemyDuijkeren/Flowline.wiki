@@ -64,28 +64,14 @@ flowline push
 | `-w`, `--webresources <path>` | Web resource folder — for standalone use |
 | `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override or in standalone mode. |
 | `--no-delete` | Push without deleting Dataverse assets missing from source |
-| `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts |
-| `--no-publish` | Skip publishing web resources and Form Event Handlers after sync |
+| `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Fails with a clear error if those artifacts are missing. No effect in standalone mode (`--pluginFile`/`--webresources`), which doesn't require building. |
+| `--no-publish` | Skip publishing web resources and Form Event Handlers after sync. Useful when pushing several solutions and publishing once at the end. |
 | `--dry-run` | Preview changes without touching Dataverse |
 | `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](06-WebResources-Project#form-event-registration)), `config`, or `all` — see [Global flags](#global-flags) |
 
-**`--no-build`:** push the existing **Release** artifacts instead of rebuilding (`dotnet build -c Release`). Fails with a clear error if those artifacts are missing, rather than pushing stale output. No effect in standalone mode (`--pluginFile`/`--webresources`), which doesn't require building.
-
-> Push refuses to run when `WebResources/dist/` is missing or empty — with or without `--no-build` — because an empty folder would delete every web resource in the solution.
-
-**`--no-publish`:** Skips making synced web resources and Form Event Handlers live — the content is still saved, just not published. Useful when pushing several solutions and publishing once at the end.
+**Plugin packaging:** push supports both the classic `.dll` and NuGet plugin packages (`.nupkg`), auto-detected from the build output. Override via `.flowline`'s `PluginPackageMode` key (`Auto`/`Nupkg`/`Dll`).
 
 **`--scope assemblyonly`:** Updates only the assembly bytes, skipping step/Custom API registration — useful for fast iteration when registrations haven't changed.
-
-**Plugin packaging (`PluginPackageMode`):** in project mode, push deploys either a classic plugin assembly or a NuGet plugin package (Dataverse's [dependent assemblies](https://learn.microsoft.com/power-apps/developer/data-platform/build-and-package#dependent-assemblies) feature — cloud-only, not available on-premises). Controlled per-solution via `.flowline`'s `PluginPackageMode` key (`"Auto"` | `"Nupkg"` | `"Dll"`, default `"Auto"`):
-
-| Mode | Behavior |
-|---|---|
-| `Auto` (default) | Use whatever the build produced — a `.nupkg` under the build output if present, otherwise the classic `.dll`. Zero-config; most projects never need to set this. |
-| `Nupkg` | Require a `.nupkg`. Fails loudly instead of silently falling back to `.dll` if the Plugins project doesn't have packaging enabled (`GeneratePackageOnBuild`). |
-| `Dll` | Always use the classic `.dll`, even when a `.nupkg` is also present. The only option for on-premises environments. |
-
-A `.nupkg`'s `lib/<tfm>/` folder can contain more than one plugin-bearing DLL (e.g. via a `ProjectReference` to another plugin project) — push reflects each one independently and registers one `pluginassembly` per DLL that contains plugin types, skipping pure-dependency DLLs.
 
 ### Standalone push
 
