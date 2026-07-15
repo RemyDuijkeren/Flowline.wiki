@@ -1,5 +1,7 @@
 # Migration from spkl
 
+<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From spkl" section — an edit to either side should prompt a check of the other. -->
+
 Flowline is the natural successor to [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl).
 spkl is effectively abandoned (last commit 2021), targets .NET Framework 4.6.2, and will never get
 Custom API support or .NET 10. Flowline covers the same attribute-driven plugin registration and web

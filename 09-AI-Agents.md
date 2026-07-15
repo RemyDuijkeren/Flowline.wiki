@@ -22,6 +22,8 @@ Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10
 | 15 | ValidationFailed | Drift detected, missing dependencies, invalid `--force` value, or schema mismatch | Run `flowline sync` first; check error output — an invalid `--force` value lists the ones that are valid for that command |
 | 16 | Timeout | PAC CLI 60-minute limit exceeded | Retry; check environment health |
 | 17 | ForceRequired | Destructive operation requires explicit confirmation | Add the `--force <specifier>` the message names, e.g. `--force config`, `--force recreate-assembly` |
+| 18 | PartialSuccess | Deploy completed but orphan cleanup failed for some components | Check output for items to remove manually via maker portal |
+| 19 | Inconclusive | `drift` couldn't run to completion (empty-input guard skipped the comparison) | Not a pass/fail signal — investigate the printed reason before trusting the result |
 | 130 | Cancelled | Ctrl+C / SIGINT, or `deploy`'s first-import confirmation declined interactively | For the confirmation case: re-run with `--force first-import` to proceed non-interactively |
 
 Codes 2 and 5 are intentionally unused.

@@ -1,5 +1,7 @@
 # Migration from ALM Accelerator for Power Platform
 
+<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From ALM Accelerator" section — an edit to either side should prompt a check of the other. -->
+
 The [ALM Accelerator for Power Platform](https://learn.microsoft.com/en-us/power-platform/guidance/alm-accelerator/overview)
 was a Microsoft-built canvas app and Azure Pipelines YAML toolkit for automating solution export,
 branch management, solution checker runs, and multi-environment deployment. It was **deprecated in 2025**.

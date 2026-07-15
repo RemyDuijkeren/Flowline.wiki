@@ -1,5 +1,7 @@
 # Migration from PACX (Greg.Xrm.Command)
 
+<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From PACX" section — an edit to either side should prompt a check of the other. -->
+
 [PACX](https://github.com/neronotte/Greg.Xrm.Command) is a broad Dataverse CLI — think XrmToolBox
 for the terminal. It covers component-level management (tables, columns, views, relationships,
 workflows, ribbons) well beyond what Flowline does.

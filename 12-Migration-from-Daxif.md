@@ -1,5 +1,7 @@
 # Migration from Daxif
 
+<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From Daxif" section — an edit to either side should prompt a check of the other. -->
+
 [Daxif](https://github.com/delegateas/Daxif) (Delegate Automated Xrm Installation Framework) is an F# library
 from Delegate A/S that provides a programmable Dataverse deployment pipeline via F# scripts. It is in
 maintenance mode (last meaningful release 2024) and requires F# tooling and knowledge to operate.
