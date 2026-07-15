@@ -407,7 +407,7 @@ public class ContactPreCreatePlugin : AccountSavePlugin { }
 
 ## One assembly for everything
 
-Flowline supports `IPlugin` classes, `CodeActivity` workflow activities, and `[CustomApi]` classes all in the same assembly. One `Plugins` project, one `Plugins.dll`, one `flowline push`.
+Flowline supports `IPlugin` classes, `CodeActivity` workflow activities, and `[CustomApi]` classes all in the same assembly. One `Plugins` project, one build output (a classic `.dll` or a NuGet `.nupkg` package — see [`PluginPackageMode`](03-Command-Reference#push)), one `flowline push`.
 
 Other tools run a separate sync pass per type — each pass deletes registrations it doesn't recognise, causing the passes to destroy each other's work. Flowline reads all types in a single pass and registers everything together.
 

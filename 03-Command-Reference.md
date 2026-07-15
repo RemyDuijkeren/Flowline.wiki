@@ -60,7 +60,7 @@ flowline push
 |---|---|
 | `[solution]` | Solution to push (optional in project mode) |
 | `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `formevents`, `plugins`, or `assemblyonly`. Can be specified multiple times. |
-| `-p`, `--pluginFile <path>` | Prebuilt plugin assembly (`.dll`) — for standalone use |
+| `-p`, `--pluginFile <path>` | Prebuilt plugin assembly (`.dll`) or plugin package (`.nupkg`) — for standalone use |
 | `-w`, `--webresources <path>` | Web resource folder — for standalone use |
 | `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override or in standalone mode. |
 | `--no-delete` | Push without deleting Dataverse assets missing from source |
@@ -77,6 +77,16 @@ flowline push
 
 **`--scope assemblyonly`:** Updates only the assembly bytes, skipping step/Custom API registration — useful for fast iteration when registrations haven't changed.
 
+**Plugin packaging (`PluginPackageMode`):** in project mode, push deploys either a classic plugin assembly or a NuGet plugin package (Dataverse's [dependent assemblies](https://learn.microsoft.com/power-apps/developer/data-platform/build-and-package#dependent-assemblies) feature — cloud-only, not available on-premises). Controlled per-solution via `.flowline`'s `PluginPackageMode` key (`"Auto"` | `"Nupkg"` | `"Dll"`, default `"Auto"`):
+
+| Mode | Behavior |
+|---|---|
+| `Auto` (default) | Use whatever the build produced — a `.nupkg` under the build output if present, otherwise the classic `.dll`. Zero-config; most projects never need to set this. |
+| `Nupkg` | Require a `.nupkg`. Fails loudly instead of silently falling back to `.dll` if the Plugins project doesn't have packaging enabled (`GeneratePackageOnBuild`). |
+| `Dll` | Always use the classic `.dll`, even when a `.nupkg` is also present. The only option for on-premises environments. |
+
+A `.nupkg`'s `lib/<tfm>/` folder can contain more than one plugin-bearing DLL (e.g. via a `ProjectReference` to another plugin project) — push reflects each one independently and registers one `pluginassembly` per DLL that contains plugin types, skipping pure-dependency DLLs.
+
 ### Standalone push
 
 `push` works outside a Flowline project — no `.flowline`, Git repo, or project structure required:
@@ -88,7 +98,7 @@ flowline push ContosoSales --pluginFile ./bin/Release/MyPlugins.dll --webresourc
 ```
 
 Standalone rules:
-- `--pluginFile` must point to an already-built assembly.
+- `--pluginFile` must point to an already-built assembly (`.dll`) or plugin package (`.nupkg`).
 - `--webresources` points at the folder whose files should be synced.
 - If `.flowline` exists in the current folder, standalone mode stops — project mode and standalone mode cannot be mixed.
 - The target solution must be unmanaged.
