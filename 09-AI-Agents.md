@@ -1,6 +1,25 @@
 # AI Agents
 
-Flowline is designed to be consumed by AI agents (Claude Code, GitHub Copilot Workspace, CI scripts) without requiring free-form output parsing. Two contracts make this work: structured exit codes and error messages that include corrective actions.
+Flowline is designed to be consumed by AI agents (Claude Code, GitHub Copilot Workspace, CI scripts) without requiring free-form output parsing. Two contracts make this work: structured exit codes and error messages that include corrective actions. Also there is a AI plugin for Claude Code and Codex that you can install to make Flowline commands available to the agent without any extra prompting.
+
+## Claude Code / Codex plugin
+
+Install Flowline as an agent plugin so Claude Code or Codex already knows how to drive it — before you've even cloned a project:
+
+```bash
+# Claude Code
+/plugin marketplace add RemyDuijkeren/Flowline
+/plugin install flowline@flowline
+
+# Codex
+codex plugin marketplace add RemyDuijkeren/Flowline
+codex plugin add flowline@flowline
+```
+
+Ships two skills:
+
+- **`flowline`** — the core loop this page documents: detect a project, edit code with attributes/annotations, `push --dry-run` → `push` → `sync` → `deploy`, branch on exit codes.
+- **`flowline-migration`** — detects an existing spkl, Daxif, PACX, or ALM Accelerator project unprompted, walks you through the matching migration guide ([spkl](11-Migration-from-spkl), [Daxif](12-Migration-from-Daxif), [PACX](13-Migration-from-PACX), [ALM Accelerator](14-Migration-from-ALM-Accelerator)), then verifies the result by actually running `flowline push --dry-run` / `sync` — not just trusting that the steps were followed.
 
 ## Exit codes
 
