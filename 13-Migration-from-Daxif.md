@@ -27,7 +27,7 @@ early-bound type generation — as a conventional CLI tool with no F# knowledge 
 | `Info.RetrieveVersion(env)` | `flowline status` |
 | `_Config.fsx` environment definitions | `.flowline` config file |
 | Windows Credential Manager / OAuth config | `pac auth create` |
-| `ExtendedSolution` (pre/post import) | `flowline deploy`, `--restore-state` (post-v1) |
+| `ExtendedSolution` (pre/post import) | Pre-import orphan cleanup built into `flowline deploy` (automatic) — see [Extended Solution](#extended-solution--whats-covered-whats-not) |
 
 ---
 
@@ -113,8 +113,8 @@ public class AccountPostUpdateAsyncPlugin : IPlugin
 | `RegisterPluginStep<Account>(...)` | `[Step("account")]` |
 | `EventOperation.Update` | Class name: `...Update...` |
 | `ExecutionStage.PreValidation` | Class name: `...Validation...` |
-| `ExecutionStage.Pre` / `PreOperation` | Class name: `...Pre...` |
-| `ExecutionStage.Post` / `PostOperation` | Class name: `...Post...` |
+| `ExecutionStage.PreOperation` | Class name: `...Pre...` |
+| `ExecutionStage.PostOperation` | Class name: `...Post...` |
 | `SetExecutionMode(Asynchronous)` | Class name: `...Async...` suffix |
 | `AddFilteredAttributes(x => x.Field)` | `[Filter("field")]` |
 | `AddImage(ImageType.PreImage, x => x.Field)` | `[PreImage("field")]` |
@@ -195,8 +195,22 @@ Daxif uses a `CustomAPI` base class. Flowline uses attributes:
 public class GetAccountRiskApi : CustomAPI
 {
     public GetAccountRiskApi()
+        : base(typeof(GetAccountRiskApi))
     {
-        // fluent configuration
+        RegisterCustomAPI("GetAccountRiskApi", CalculateRisk)
+            .EnableCustomization()
+            .AddRequestParameter(new CustomAPIConfig.CustomAPIRequestParameter(
+                "accountId", RequestParameterType.EntityReference, "account"))
+            .AddResponseProperty(new CustomAPIConfig.CustomAPIResponseProperty(
+                "riskScore", RequestParameterType.Integer));
+    }
+
+    protected void CalculateRisk(LocalPluginContext localContext)
+    {
+        var pluginContext = localContext.PluginExecutionContext;
+        var accountRef = (EntityReference)pluginContext.InputParameters["accountId"];
+        // ... calculate risk ...
+        pluginContext.OutputParameters["riskScore"] = 42;
     }
 }
 
@@ -395,8 +409,8 @@ inherent to Dataverse unmanaged solution import.
 
 | Extended Solution phase | Flowline equivalent |
 |---|---|
-| **PreImport** — delete plugin steps, assemblies, web resources removed from source | `--prune` flag on `flowline deploy` — planned for v1 |
-| **PostImport** — restore workflow `statecode`/`statuscode` | `--restore-state` flag on `flowline deploy` — planned post-v1 |
+| **PreImport** — delete plugin steps, assemblies, web resources removed from source | Built into `flowline deploy`, automatic — `deploy` diffs the target against local `Solution.xml` before import and deletes what's gone. Anything blocked by a dependency retries right after import. Pass `--no-delete` to only report, not delete. See [[07-Deploy#orphan-cleanup]]. |
+| **PostImport** — restore workflow `statecode`/`statuscode` | Not yet supported |
 | **PostImport** — reassign workflow owners across environments | Not planned |
 
 `flowline push` is not affected — direct push handles its own orphan cleanup independently of solution import.
