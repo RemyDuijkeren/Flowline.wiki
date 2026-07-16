@@ -23,7 +23,7 @@ early-bound type generation — as a conventional CLI tool with no F# knowledge 
 | `Solution.UpdateVersionNumber(...)` | Built into `flowline sync --bump` |
 | `Solution.Extract(...)` | Built into `flowline clone` / `flowline sync` |
 | `Solution.Pack(...)` | Built into `flowline deploy` |
-| `Solution.GenerateCSharpContext(...)` | `flowline generate` |
+| `Solution.GenerateCSharpContext(...)` | `flowline generate --generator xrmcontext3` |
 | `Info.RetrieveVersion(env)` | `flowline status` |
 | `_Config.fsx` environment definitions | `.flowline` config file |
 | Windows Credential Manager / OAuth config | `pac auth create` |
