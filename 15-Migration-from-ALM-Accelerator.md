@@ -56,7 +56,7 @@ pipeline and manage code-first components separately.
 | Verify connection | `flowline status` | |
 | Service principal auth (CI/CD) | `pac auth create --kind ServicePrincipal` | |
 | Per-env deployment settings (conn refs, env vars) | **No equivalent** | See [Known gaps](#known-gaps) |
-| Solution Checker in pipeline | **No equivalent** | See [Known gaps](#known-gaps) |
+| Solution Checker in pipeline | `flowline deploy` (built-in gate) | Blocks on Critical findings automatically — see [[07-Deploy#solution-checker-gate]] |
 | PR / ADO approval gate | Partial — DTAP version-check | See [DTAP gates](#dtap-gates) |
 | Azure Pipelines YAML templates | Manual — see [Step 5](#step-5--wire-up-cicd) | No generator yet |
 | Deployment history | No equivalent | |
@@ -345,18 +345,7 @@ enabling fully unattended CI deploys.
 Flowline has no equivalent today. After `flowline deploy test`, connection references and environment
 variable values must be configured manually in the target via the maker portal or PAC CLI.
 
-### Solution Checker integration
-
-ALM Accelerator ran `pac solution check` as a PR build step, blocking merge on critical issues. Flowline
-has no built-in solution checker command. Run `pac solution check` directly in your CI pipeline as a
-separate step:
-
-```bash
-# Run pac solution check directly until a flowline check command is available
-pac solution check --solutionFile ./solutions/MySolution/Package/MySolution_1_0_0_0.zip
-```
-
-The solution zip is produced by `flowline deploy` and lives in the `artifacts/` folder inside the solution directory.
+Tracked as a planned feature — see [[16-Planned-Features#flowline-configure--post-deploy-state-reconciliation]].
 
 ### PR-based approval gate
 
