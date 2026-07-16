@@ -27,7 +27,7 @@ early-bound type generation — as a conventional CLI tool with no F# knowledge 
 | `Info.RetrieveVersion(env)` | `flowline status` |
 | `_Config.fsx` environment definitions | `.flowline` config file |
 | Windows Credential Manager / OAuth config | `pac auth create` |
-| `ExtendedSolution` (pre/post import) | `--prune` (v1), `--restore-state` (post-v1) |
+| `ExtendedSolution` (pre/post import) | `flowline deploy`, `--restore-state` (post-v1) |
 
 ---
 
