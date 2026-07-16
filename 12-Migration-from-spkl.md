@@ -31,7 +31,7 @@ This guide covers migrating an existing spkl project to Flowline.
 
 ## Before you start
 
-- [ ] Install PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool` (Windows alternative: `winget install Microsoft.PowerAppsCLI`; or skip if .NET 10 is installed — Flowline uses dnx)
+- [ ] Install PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool` (Windows alternative: `winget install Microsoft.PowerAppsCLI`)
 - [ ] Install Flowline: `dotnet tool install --global Flowline`
 - [ ] Authenticate: `pac auth create --environment https://your-org.crm4.dynamics.com`
 - [ ] Verify: `flowline status`

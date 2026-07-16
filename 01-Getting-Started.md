@@ -11,9 +11,6 @@ officially tested — if you hit a platform-specific issue, please [open an issu
 
 On Windows, winget is also available for PAC CLI: `winget install Microsoft.PowerAppsCLI`
 
-> [Prefer not to install PAC CLI?](https://learn.microsoft.com/en-us/power-platform/developer/howto/dnx-cli)
-> Flowline automatically falls back to calling PAC CLI using `dnx`. Every `dnx` invocation pays its own cold start though, which adds up on commands that call PAC CLI multiple times (like `status`). If Flowline detects you're on `dnx`, it'll print a one-line reminder to install the dotnet tool instead — do that once and every command gets faster.
-
 ## Install Flowline
 
 ```bash
