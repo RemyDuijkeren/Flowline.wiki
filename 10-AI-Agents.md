@@ -19,7 +19,7 @@ codex plugin add flowline@flowline
 Ships two skills:
 
 - **`flowline`** — the core loop this page documents: detect a project, edit code with attributes/annotations, `push --dry-run` → `push` → `sync` → `deploy`, branch on exit codes.
-- **`flowline-migration`** — detects an existing spkl, Daxif, PACX, or ALM Accelerator project unprompted, walks you through the matching migration guide ([spkl](12-Migration-from-spkl), [Daxif](13-Migration-from-Daxif), [PACX](14-Migration-from-PACX), [ALM Accelerator](15-Migration-from-ALM-Accelerator)), then verifies the result by actually running `flowline push --dry-run` / `sync` — not just trusting that the steps were followed.
+- **`flowline-migration`** — detects an existing spkl, Daxif, PACX, or ALM Accelerator project unprompted, walks you through the matching migration guide ([spkl](13-Migration-from-spkl), [Daxif](14-Migration-from-Daxif), [ALM Accelerator](15-Migration-from-ALM-Accelerator), [PACX](16-Migration-from-PACX)), then verifies the result by actually running `flowline push --dry-run` / `sync` — not just trusting that the steps were followed.
 
 ## Exit codes
 

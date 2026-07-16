@@ -30,11 +30,11 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - [[09-Generate-Early-Bound-Types]] — generate early-bound C# types from your solution's entities and Custom APIs
 - [[10-AI-Agents]] — exit codes, error messages, command selection guide, and daily dev loop for agents
 - [[11-Philosophy]] — core values and design convictions behind every Flowline decision
-- [[12-Migration-from-spkl]] — move an existing spkl project to Flowline
-- [[13-Migration-from-Daxif]] — move an existing Daxif project to Flowline
-- [[14-Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
+- [[12-Planned-Features]] — what's coming next
+- [[13-Migration-from-spkl]] — move an existing spkl project to Flowline
+- [[14-Migration-from-Daxif]] — move an existing Daxif project to Flowline
 - [[15-Migration-from-ALM-Accelerator]] — migrate from the deprecated ALM Accelerator for Power Platform
-- [[16-Planned-Features]] — what's coming next
+- [[16-Migration-from-PACX]] — use Flowline alongside PACX (Greg.Xrm.Command)
 
 ## Design
 

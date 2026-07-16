@@ -345,7 +345,7 @@ enabling fully unattended CI deploys.
 Flowline has no equivalent today. After `flowline deploy test`, connection references and environment
 variable values must be configured manually in the target via the maker portal or PAC CLI.
 
-Tracked as a planned feature — see [[16-Planned-Features#flowline-configure--post-deploy-state-reconciliation]].
+Tracked as a planned feature — see [[12-Planned-Features#flowline-configure--post-deploy-state-reconciliation]].
 
 ### PR-based approval gate
 

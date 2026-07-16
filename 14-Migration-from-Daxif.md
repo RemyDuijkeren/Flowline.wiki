@@ -287,7 +287,7 @@ to confirm the names match before going live.
 > **Note on case:** Daxif preserves the exact folder name as the unique name prefix. Flowline lowercases
 > the solution name. If your existing Dataverse records use mixed case (e.g. `dg_MySolution/...`) and
 > Flowline generates `dg_mysolution/...`, treat this as a rename — see the web resource renaming guidance
-> in [[12-Migration-from-spkl#renaming-existing-dataverse-records]].
+> in [[13-Migration-from-spkl#renaming-existing-dataverse-records]].
 
 See [[08-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
 
