@@ -19,7 +19,7 @@ codex plugin add flowline@flowline
 Ships two skills:
 
 - **`flowline`** — the core loop this page documents: detect a project, edit code with attributes/annotations, `push --dry-run` → `push` → `sync` → `deploy`, branch on exit codes.
-- **`flowline-migration`** — detects an existing spkl, Daxif, PACX, or ALM Accelerator project unprompted, walks you through the matching migration guide ([spkl](11-Migration-from-spkl), [Daxif](12-Migration-from-Daxif), [PACX](13-Migration-from-PACX), [ALM Accelerator](14-Migration-from-ALM-Accelerator)), then verifies the result by actually running `flowline push --dry-run` / `sync` — not just trusting that the steps were followed.
+- **`flowline-migration`** — detects an existing spkl, Daxif, PACX, or ALM Accelerator project unprompted, walks you through the matching migration guide ([spkl](12-Migration-from-spkl), [Daxif](13-Migration-from-Daxif), [PACX](14-Migration-from-PACX), [ALM Accelerator](15-Migration-from-ALM-Accelerator)), then verifies the result by actually running `flowline push --dry-run` / `sync` — not just trusting that the steps were followed.
 
 ## Exit codes
 
@@ -90,7 +90,7 @@ flowline deploy prod               # promote to PROD
 - **Use Flowline, not `pac solution` directly.** Flowline wraps PAC commands with correct sequencing, version bumping, and cleanup.
 - **`sync` requires a clean working directory.** Exits `12` if there are uncommitted changes in `Package/src/`. Commit or stash first.
 - **`deploy` packs from source, not from a previous export.** If local changes exist that haven't been synced to DEV, deploy would overwrite them. Flowline detects this drift and exits `15`. Run `sync` first.
-- **`--force <specifier>` is required for destructive operations in non-interactive mode.** `--force` always takes a value naming the exact hazard being approved (e.g. `--force dirty`, `--force config`) — a bare `--force` is a parse error, and an unrecognized value fails listing the ones valid for that command. Without it, Flowline exits `17` rather than asking for confirmation — safe for scripted use. See [[03-Command-Reference#--force-specifiers-by-command]] for the full per-command vocabulary.
+- **`--force <specifier>` is required for destructive operations in non-interactive mode.** `--force` always takes a value naming the exact hazard being approved (e.g. `--force dirty`, `--force config`) — a bare `--force` is a parse error, and an unrecognized value fails listing the ones valid for that command. Without it, Flowline exits `17` rather than asking for confirmation — safe for scripted use. See [[03-Command-Reference]] for the per-command `--force` vocabulary.
 - **`status` is always safe to run.** Read-only; use it to verify connectivity and auth before running other commands.
 
 ## Project structure

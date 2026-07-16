@@ -186,7 +186,7 @@ PAC profile:
 flowline generate --generator xrmcontext --client-id <app-id> --client-secret <secret>
 ```
 
-→ [Generator comparison and XrmContext setup](05-Generate-Early-Bound-Types)
+→ [Generator comparison and XrmContext setup](09-Generate-Early-Bound-Types)
 
 ---
 
@@ -234,5 +234,5 @@ winget upgrade Microsoft.PowerAppsCLI
 
 - [[01-Getting-Started]] — install and first run
 - [[03-Command-Reference]] — all `generate` flags
-- [[05-Generate-Early-Bound-Types]] — generator comparison and XrmContext setup
+- [[09-Generate-Early-Bound-Types]] — generator comparison and XrmContext setup
 - [Power Platform CLI auth reference](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/auth)

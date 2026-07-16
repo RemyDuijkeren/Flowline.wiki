@@ -131,7 +131,7 @@ public class AccountPreUpdatePlugin : IPlugin
 ```
 
 The class name encodes stage and message — `AccountPreUpdatePlugin` maps to
-PreOperation + Update on account. See [[04-Plugin-Registration]] for the full naming reference and all
+PreOperation + Update on account. See [[04-Push-Plugins-and-Custom-APIs]] for the full naming reference and all
 supported attributes including `[CustomApi]`, `[Input]`, and `[Output]`.
 
 ### Standalone push (without a Flowline project)
@@ -216,7 +216,7 @@ export default {
 
 One authoritative source file, each solution's `dist/` gets its copy at build time. No Flowline config needed.
 
-See [[06-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
+See [[08-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
 
 ---
 

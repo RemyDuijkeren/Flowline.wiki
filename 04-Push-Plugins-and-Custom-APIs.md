@@ -1,4 +1,4 @@
-# Plugin Registration
+# Push Plugins and Custom APIs
 
 Flowline uses source-only NuGet package `Flowline.Attributes` to register Dataverse plugin steps and Custom APIs.
 Add it to your Plugins project:

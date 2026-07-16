@@ -67,11 +67,13 @@ flowline push
 | `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Fails with a clear error if those artifacts are missing. No effect in standalone mode (`--pluginFile`/`--webresources`), which doesn't require building. |
 | `--no-publish` | Skip publishing web resources and Form Event Handlers after sync. Useful when pushing several solutions and publishing once at the end. |
 | `--dry-run` | Preview changes without touching Dataverse |
-| `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](06-WebResources-Project#form-event-registration)), `config`, or `all` — see [Global flags](#global-flags) |
+| `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](05-Push-WebResources#form-event-registration)), `config`, or `all` — see [Global flags](#global-flags) |
 
 **Plugin packaging:** push supports both the classic `.dll` and NuGet plugin packages (`.nupkg`), auto-detected from the build output. Override via `.flowline`'s `PluginPackageMode` key (`Auto`/`Nupkg`/`Dll`).
 
 **`--scope assemblyonly`:** Updates only the assembly bytes, skipping step/Custom API registration — useful for fast iteration when registrations haven't changed.
+
+Full guide: [[04-Push-Plugins-and-Custom-APIs]] · [[05-Push-WebResources]]
 
 ### Standalone push
 
@@ -95,7 +97,7 @@ Standalone rules:
 
 Pulls the current solution state from DEV and unpacks it into the repo. Run this after making changes in the maker portal to capture them in source control.
 
-Full guide: [[07-Sync]]
+Full guide: [[06-Sync]]
 
 ```bash
 flowline sync
@@ -123,7 +125,7 @@ subsequent syncs include it automatically. Pass `--managed false` to revert.
 
 Packs the solution from the repo and imports it into the target environment.
 
-Full guide: [[08-Deploy]]
+Full guide: [[07-Deploy]]
 
 ```bash
 flowline deploy test
@@ -145,11 +147,11 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 By default, `deploy` imports the **unmanaged** solution — managed/unmanaged mode is configured via
 `clone --managed`/`sync --managed`, not a `deploy` flag. `deploy` enforces promotion order (DTAP
 gate), confirms before a solution's first import to a target, runs the solution checker, takes a
-pre-deploy backup, and cleans up orphaned components. See [[08-Deploy]] for details on all of that.
+pre-deploy backup, and cleans up orphaned components. See [[07-Deploy]] for details on all of that.
 
 When `--path` is omitted, repeated deploys of unchanged source reuse the last packed artifact instead
 of repacking (build once, promote through test/uat/prod); pass `--path` explicitly for CI pipelines
-that promote across separate jobs/runners. See [[08-Deploy#artifacts]] for details. Pass `--no-cache`
+that promote across separate jobs/runners. See [[07-Deploy#artifacts]] for details. Pass `--no-cache`
 to bust this reuse cache and force a fresh pack even when the source commit hasn't changed.
 
 ---
@@ -184,7 +186,7 @@ The resulting environment URL is saved to `.flowline`, same as `--dev`/`--test`/
 
 Generates early-bound C# entity types via `pac modelbuilder build` with opinionated defaults. Output lands in `Plugins/Models/` — no separate assembly, no ILMerge. Running `generate` again fully replaces the folder.
 
-Full guide: [[05-Generate-Early-Bound-Types]]
+Full guide: [[09-Generate-Early-Bound-Types]]
 
 ```bash
 flowline generate
