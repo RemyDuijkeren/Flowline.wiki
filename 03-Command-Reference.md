@@ -42,9 +42,9 @@ This mirrors Flowline's promotion ladder in reverse: PROD is the canonical basel
 
 If `prod`'s solution is managed, clone falls through to `uat`, then `test`, then `dev`; it fails if none of the configured environments has an unmanaged copy.
 
-**Safe to re-run:** clone skips any step whose output already exists — the solution folder, `.sln` file, `Plugins`/`WebResources` projects, and `AGENTS.md` are all left alone if already present. `.flowline` is always re-saved (merging in any new URLs), and `DATAVERSE_CONTEXT.md` is always regenerated from the current solution state.
+**Safe to re-run:** if the solution hasn't been cloned yet, clone fetches it fresh. If it has (`Package.cdsproj` already exists), clone normally skips the fetch — except when you've switched to `--managed` and the local source doesn't have the managed layer yet, in which case it re-syncs `Package/src/` from Dataverse to pick it up, then continues as usual. Re-syncing overwrites `Package/src/` with the current Dataverse state, so commit any local edits there first. Everything else (`.sln` file, `Plugins`/`WebResources` projects, `AGENTS.md`) is left alone if already present — remove the specific part you want to recreate and re-run clone.
 
-Remove the part you want to re-clone (solution folder, `.sln`, `Package`, `Plugins`, `WebResources`, `AGENTS.md`, etc.) and re-run clone to recreate it.
+`.flowline` is always re-saved (merging in any new URLs), and `DATAVERSE_CONTEXT.md` is always regenerated from the current solution state.
 
 ---
 
