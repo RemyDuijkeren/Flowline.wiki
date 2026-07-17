@@ -97,15 +97,16 @@ flowline deploy prod               # promote to PROD
 
 ```
 .flowline                              ← environment URLs + solution config
-solutions/<SolutionName>/
-  DATAVERSE_CONTEXT.md                 ← schema snapshot for AI agents (auto-generated)
-  Package/<SolutionName>.cdsproj       ← solution metadata
-  Package/src/                         ← unpacked solution XML (git-diffable)
-  Plugins/Plugins.csproj               ← plugin source, decorated with [Step] attributes
-  WebResources/dist/                   ← web resource files synced to Dataverse by push
+docs/DATAVERSE_CONTEXT.md              ← schema snapshot for AI agents (auto-generated)
+Package/Package.cdsproj                ← solution metadata
+Package/src/                           ← unpacked solution XML (git-diffable)
+Plugins/Plugins.csproj                 ← plugin source, decorated with [Step] attributes
+WebResources/dist/                     ← web resource files synced to Dataverse by push
 AGENTS.md                              ← scaffolded by flowline clone (this file)
 CLAUDE.md                              ← scaffolded by flowline clone (`@AGENTS.md` import)
 ```
+
+Need a genuine second solution in one repo? Two documented patterns: a separate repo per solution (default), or a nested `solutions/<Name>/` folder inside one repo containing multiple independent, self-contained Flowline projects (each with its own `.flowline`, `Package/`, `Plugins/`, `WebResources/`) — this works via Flowline's existing upward `.flowline` discovery, no code changes required.
 
 ## AGENTS.md scaffolding
 
@@ -122,7 +123,7 @@ GitHub Copilot and Codex load `AGENTS.md` automatically on project open. Claude 
 
 ## Dataverse schema context
 
-After every successful `flowline clone` or `flowline sync`, Flowline writes `solutions/<SolutionName>/DATAVERSE_CONTEXT.md` — a curated markdown snapshot of the solution schema optimised for AI token efficiency.
+After every successful `flowline clone` or `flowline sync`, Flowline writes `docs/DATAVERSE_CONTEXT.md` — a curated markdown snapshot of the solution schema optimised for AI token efficiency.
 
 ### What it contains
 
@@ -146,13 +147,13 @@ Sections with no content are omitted. No GUIDs appear in the output.
 
 ```markdown
 ## Dataverse schema context
-- [ContosoSales](solutions/ContosoSales/DATAVERSE_CONTEXT.md)
+- [ContosoSales](docs/DATAVERSE_CONTEXT.md)
 
-@solutions/ContosoSales/DATAVERSE_CONTEXT.md
+@docs/DATAVERSE_CONTEXT.md
 ```
 
 The `@` import causes Codex and GitHub Copilot to load the schema automatically on every request from `AGENTS.md`, and Claude Code to load it via the `CLAUDE.md` → `AGENTS.md` import chain.
 
-After every `flowline sync`, Flowline checks `AGENTS.md` and appends the import and link if missing (self-healing). Multi-solution repos accumulate one entry per solution — existing entries are never duplicated.
+After every `flowline sync`, Flowline checks `AGENTS.md` and appends the import and link if missing (self-healing). The entry is never duplicated on repeated runs.
 
 If `AGENTS.md` does not exist when `sync` runs, Flowline emits a warning and skips the mutation. Run `flowline clone` to scaffold it.

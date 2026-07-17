@@ -123,9 +123,9 @@ flowline clone MySolution \
 
 This creates:
 - `.flowline` — environment URLs and solution config
-- `solutions/MySolution/Package/` — cdsproj and unpacked solution XML
-- `solutions/MySolution/Plugins/` — Plugins.csproj
-- `solutions/MySolution/WebResources/` — WebResources.csproj
+- `Package/` — cdsproj and unpacked solution XML
+- `Plugins/` — Plugins.csproj
+- `WebResources/` — WebResources.csproj
 
 The unpacked solution XML in `Package/src/` is what you commit to source control — the same content
 ALM Acc exported and committed to ADO branches.
@@ -151,7 +151,7 @@ not open PRs or manage branches.
 ```bash
 # Typical sync → commit flow
 flowline sync
-git add solutions/MySolution/Package/src
+git add Package/src
 git commit -m "sync: MySolution patch bump"
 ```
 
@@ -250,7 +250,7 @@ jobs:
             --environment ${{ secrets.TEST_ENV_URL }}
 
       - name: Build plugins
-        run: dotnet build solutions/MySolution/Plugins/Plugins.csproj -c Release
+        run: dotnet build Plugins/Plugins.csproj -c Release
 
       - name: Push plugins
         run: flowline push --scope plugins
@@ -294,7 +294,7 @@ steps:
     displayName: Build plugins
     inputs:
       command: build
-      projects: solutions/MySolution/Plugins/Plugins.csproj
+      projects: Plugins/Plugins.csproj
       arguments: -c Release
 
   - task: PowerShell@2

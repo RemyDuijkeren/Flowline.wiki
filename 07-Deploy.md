@@ -21,7 +21,8 @@ flowline deploy prod
 ```
 
 `deploy` always operates from source control — it packs from the repo, not from DEV. Flowline
-blocks if there are uncommitted local changes (exit code 12), or if local changes have not been
+blocks if there are uncommitted changes under `Package/`, `Plugins/Plugins.csproj`, or
+`WebResources/WebResources.csproj` (exit code 12), or if local changes have not been
 synced to DEV yet (exit code 15 — run `flowline sync` first, or pass `--force drift` to skip the check).
 
 ## What deploy does
@@ -82,7 +83,7 @@ A notice prints when the gate is skipped, identifying which predecessor was bypa
 
 After packing, `deploy` runs `pac solution check` against the packed solution and blocks the deploy if any **Critical**-severity finding is reported. High/Medium/Low/Informational findings are reported but non-blocking.
 
-The full report is written to `solutions/<SolutionName>/artifacts/solution-check/` — check there if you want details beyond the terminal summary.
+The full report is written to `artifacts/solution-check/` — check there if you want details beyond the terminal summary.
 
 ```bash
 flowline deploy prod --skip-solution-check   # bypass the solution checker gate
@@ -128,9 +129,10 @@ Components blocked by a dependency during pre-import cleanup are retried after t
 
 ## Artifacts
 
-Packed solution zips are written to `solutions/ContosoSales/artifacts/`. `deploy` reuses the last
-packed zip when nothing's changed since — so promoting through test → uat → prod builds it once —
-and prints whether it reused or repacked, and why, on every run.
+Packed solution zips are written to `artifacts/`. `deploy` reuses the last packed zip when nothing's
+changed since in `Package/`, `Plugins/Plugins.csproj`, or `WebResources/WebResources.csproj` — so
+promoting through test → uat → prod builds it once — and prints whether it reused or repacked, and
+why, on every run.
 
 On Azure Pipelines and GitHub Actions, the packed zip is surfaced automatically, no setup required:
 Azure Pipelines attaches it as a build artifact (named with the solution's version); GitHub Actions
@@ -151,7 +153,7 @@ exposes its path as step output `artifact-path-<SolutionName>` for your own uplo
 If each DTAP stage runs on its own CI job, pass the artifact explicitly instead of relying on reuse:
 
 ```bash
-flowline deploy uat --path solutions/ContosoSales/artifacts/ContosoSales_unmanaged.zip
+flowline deploy uat --path artifacts/ContosoSales_unmanaged.zip
 ```
 
 ## Options
@@ -159,7 +161,6 @@ flowline deploy uat --path solutions/ContosoSales/artifacts/ContosoSales_unmanag
 | Option | Description |
 |---|---|
 | `<target>` | `prod`, `uat`, `test`, `dev`, or a direct environment URL |
-| `--solution <name>` | Solution to deploy (optional when only one is configured) |
 | `--path <zip>` | Import this pre-built solution zip instead of packing from source |
 | `--no-delete` | Print the orphan report without executing deletions |
 | `--skip-dtap-check` | Skip existence and version promotion checks |
@@ -167,6 +168,21 @@ flowline deploy uat --path solutions/ContosoSales/artifacts/ContosoSales_unmanag
 | `--no-backup` | Skip the pre-deploy environment backup |
 
 See [[03-Command-Reference#deploy]] for the full option reference.
+
+## Why no solution mapping (`--map`)
+
+`pac solution pack` supports a mapping file that swaps in local build output for the DLL/web
+resources sitting in `Package/src`, instead of what `sync` captured from DEV. Flowline doesn't wire
+this up: `Package/src` is what was actually pushed to DEV and exercised there, and mapping at pack
+time would ship a binary nobody tested instead. See
+[[11-Philosophy#1-code-flows-up-configuration-flows-down--dev-is-the-verification-gate]] — deploy
+promotes what was tested, not what was built last.
+
+It also doesn't hold up mechanically — plugin package versioning breaks mapping's file-identity
+lookup, forcing dual map files and build-output post-processing just to keep it working. See
+neronotte's [Your Dataverse solutions deserve better builds](https://dev.to/_neronotte/your-dataverse-solutions-deserve-better-builds-heres-how-3po9)
+and the follow-up [When plugin packages break your mapping files](https://dev.to/_neronotte/when-plugin-packages-break-your-mapping-files-and-how-to-fix-it-joc)
+for the issues you'll hit going down that road.
 
 ## Further reading
 

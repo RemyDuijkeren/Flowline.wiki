@@ -58,7 +58,7 @@ flowline push
 
 | Argument / Option | Description |
 |---|---|
-| `[solution]` | Solution to push (optional in project mode) |
+| `[solution]` | Solution to push — required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
 | `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `formevents`, `plugins`, or `assemblyonly`. Can be specified multiple times. |
 | `-p`, `--pluginFile <path>` | Prebuilt plugin assembly (`.dll`) or plugin package (`.nupkg`) — for standalone use |
 | `-w`, `--webresources <path>` | Web resource folder — for standalone use |
@@ -105,7 +105,6 @@ flowline sync
 
 | Argument / Option | Description |
 |---|---|
-| `[solution]` | Solution to sync (optional in project mode) |
 | `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override. |
 | `--managed` | Export and unpack the managed solution in addition to unmanaged |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping (default: `patch`) |
@@ -136,7 +135,6 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | Argument / Option | Description |
 |---|---|
 | `<target>` | Target environment: `prod`, `uat`, `test`, `dev`, or a URL |
-| `--solution <name>` | Solution to deploy |
 | `--path <zip>` | Import this pre-built solution zip instead of packing from source |
 | `--skip-dtap-check` | Skip DTAP promotion checks (existence and version) |
 | `--skip-solution-check` | Skip the solution checker gate |
@@ -195,7 +193,7 @@ flowline generate --namespace Contoso.Plugins.Models --extra-tables account,cont
 
 | Argument / Option | Description |
 |---|---|
-| `[solution]` | Solution to generate types for (optional in project mode) |
+| `[solution]` | Solution to generate types for — required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
 | `--namespace <ns>` | Model namespace — saved to `.flowline` for future runs |
 | `--extra-tables <tables>` | Comma-separated extra tables to include that are not in the solution |
 | `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override or in standalone mode. |
@@ -249,7 +247,7 @@ Configuration
 Warning: an environment is ahead of an earlier stage — check the grid above.
 ```
 
-The grid shows each solution's version across your pipeline, left to right in promotion order (Dev → Repo → Test → UAT → Prod). The arrows show how each stage compares to the one before it: green means caught up, cyan `↑` means behind (normal — just not promoted yet), red `⚠` means ahead (unexpected — usually something deployed out of band). A `—` means not deployed there yet, `✗` means the environment is configured but not authenticated, and `●` flags uncommitted changes in that solution's repo folder. Environments without a configured URL are skipped entirely.
+The grid shows the project's solution — always exactly one row — with its version across your pipeline, left to right in promotion order (Dev → Repo → Test → UAT → Prod). The arrows show how each stage compares to the one before it: green means caught up, cyan `↑` means behind (normal — just not promoted yet), red `⚠` means ahead (unexpected — usually something deployed out of band). A `—` means not deployed there yet, `✗` means the environment is configured but not authenticated, and `●` flags uncommitted changes in the repo folder. Environments without a configured URL are skipped entirely.
 
 The line below the grid sums it up: a warning if something's out of order, a nudge to promote if environments are just behind, or `All environments in sync.` when everything matches.
 
@@ -262,14 +260,13 @@ A preview command: it shows what a `deploy` to the target would delete as orphan
 ```bash
 flowline drift prod
 flowline drift dev
-flowline drift test ContosoCustomizations
+flowline drift test
 flowline drift https://contoso-test.crm4.dynamics.com/
 ```
 
 | Argument / Option | Description |
 |---|---|
 | `<target>` | Environment to compare against: `prod`, `uat`, `test`, `dev`, or a URL |
-| `[solution]` | Solution to check (optional in project mode) |
 
 Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
 

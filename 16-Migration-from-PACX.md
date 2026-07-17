@@ -54,7 +54,7 @@ Always verify with `--dry-run` first to confirm Flowline's plan matches what PAC
 
 **Phase 2 — Project structure** (when you're ready)
 
-Run `flowline init` to create the `.flowline` config and adopt the Flowline folder convention (`solutions/<SolutionName>/Plugins/`, `solutions/<SolutionName>/WebResources/`). From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline init` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root). From this point, `flowline push` reads from the project rather than requiring explicit flags.
 
 The steps below cover Phase 2 in detail. See also [Standalone push (without a Flowline project)](#standalone-push-without-a-flowline-project) in Step 2 if you want to stay in standalone mode longer.
 

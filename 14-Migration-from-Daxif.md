@@ -66,7 +66,7 @@ Always verify with `--dry-run` first to confirm Flowline's plan matches what Dax
 
 **Phase 2 — Project structure** (when you're ready)
 
-Run `flowline init` to create the `.flowline` config and adopt the Flowline folder convention (`solutions/<SolutionName>/Plugins/`, `solutions/<SolutionName>/WebResources/`). From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline init` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root — no wrapper folder). From this point, `flowline push` reads from the project rather than requiring explicit flags.
 
 The steps below cover Phase 2 in detail.
 

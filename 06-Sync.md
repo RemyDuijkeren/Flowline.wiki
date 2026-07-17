@@ -18,7 +18,6 @@ directly — to capture those changes in source control.
 
 ```bash
 flowline sync                  # sync the solution configured in .flowline
-flowline sync ContosoSales     # specify which solution when multiple are configured
 ```
 
 After sync completes, Flowline prints a human-readable summary of what changed — entities and
@@ -29,14 +28,14 @@ So, no need to go through the git status or diff to see what changed, Flowline d
 
 ![Sync summary output](images/sync-summary.png)
 
-A full `CHANGES.md` is also written to `solutions/<SolutionName>/CHANGES.md` on every successful
+A full `CHANGES.md` is also written to the project root on every successful
 sync. It contains the complete sub-item detail (all attributes, view columns, options) regardless
 of the terminal threshold, and can be committed alongside the sync checkpoint or used as the basis
 for a PR description.
 
 **CI tip:** `CHANGES.md` stays untouched when there are no changes. You can use it as a filter for a deploy trigger, so no-op deploys can be skipped.
 
-`DATAVERSE_CONTEXT.md` is also regenerated on every successful sync — see [[10-AI-Agents#dataverse-schema-context]] for what it contains and how AI agents consume it.
+`docs/DATAVERSE_CONTEXT.md` is also regenerated on every successful sync — see [[10-AI-Agents#dataverse-schema-context]] for what it contains and how AI agents consume it.
 
 Then commit the result:
 
@@ -72,7 +71,6 @@ flowline sync --bump none      # 1.0.0 → 1.0.0 (no change)
 
 | Option | Description |
 |---|---|
-| `[solution]` | Solution to sync (optional when only one solution is configured) |
 | `--dev <url>` | Development environment URL — only needed on first run; saved to `.flowline` automatically |
 | `--managed` | Export and unpack the managed solution in addition to unmanaged — only needed on first run; saved to `.flowline` automatically. Pass `--managed false` to revert. |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping |
