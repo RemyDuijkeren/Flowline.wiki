@@ -64,7 +64,7 @@ Each command description follows the **what + when + what-changes-after** patter
 
 | Command | What it does | When to run | What changes after |
 |---------|-------------|-------------|-------------------|
-| `clone` | Initialize project from Dataverse | One-time setup per solution | Folder structure, unpacked XML, Plugins and WebResources projects, `AGENTS.md`, `DATAVERSE_CONTEXT.md` |
+| `clone` | Initialize project from Dataverse | One-time setup per solution | Folder structure, unpacked XML, Plugins and WebResources projects, `AGENTS.md`, `CLAUDE.md`, `DATAVERSE_CONTEXT.md` |
 | `push` | Register plugins and web resources to DEV | After plugin or web resource changes | DEV reflects current source; no pack/import involved |
 | `sync` | Export from DEV, bump version, unpack to XML | After testing changes in DEV | `Package/src/` updated; build version bumped; `DATAVERSE_CONTEXT.md` regenerated |
 | `deploy` | Pack and import into target environment | After `sync` + commit | Target environment updated with current solution version |
@@ -104,6 +104,7 @@ solutions/<SolutionName>/
   Plugins/Plugins.csproj               ← plugin source, decorated with [Step] attributes
   WebResources/dist/                   ← web resource files synced to Dataverse by push
 AGENTS.md                              ← scaffolded by flowline clone (this file)
+CLAUDE.md                              ← scaffolded by flowline clone (`@AGENTS.md` import)
 ```
 
 ## AGENTS.md scaffolding
@@ -117,7 +118,7 @@ AGENTS.md                              ← scaffolded by flowline clone (this fi
 
 If `AGENTS.md` already exists, Flowline skips the write and logs an info message — it will not overwrite a customized file.
 
-Claude Code and GitHub Copilot load `AGENTS.md` automatically on project open. Keep it accurate as the project evolves.
+GitHub Copilot and Codex load `AGENTS.md` automatically on project open. Claude Code does not read `AGENTS.md` directly — it only auto-loads `CLAUDE.md` — so `flowline clone` also scaffolds a one-line `CLAUDE.md` containing `@AGENTS.md`, which Claude Code resolves as an import. Same skip-if-exists behavior applies. Keep `AGENTS.md` accurate as the project evolves.
 
 ## Dataverse schema context
 
@@ -150,7 +151,7 @@ Sections with no content are omitted. No GUIDs appear in the output.
 @solutions/ContosoSales/DATAVERSE_CONTEXT.md
 ```
 
-The `@` import causes Claude Code, Codex, and GitHub Copilot to load the schema automatically on every request.
+The `@` import causes Codex and GitHub Copilot to load the schema automatically on every request from `AGENTS.md`, and Claude Code to load it via the `CLAUDE.md` → `AGENTS.md` import chain.
 
 After every `flowline sync`, Flowline checks `AGENTS.md` and appends the import and link if missing (self-healing). Multi-solution repos accumulate one entry per solution — existing entries are never duplicated.
 

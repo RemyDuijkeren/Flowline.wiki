@@ -56,7 +56,7 @@ flowline deploy test
 flowline deploy prod
 ```
 
-`clone` creates the full project structure, unpacks the solution XML per component, scaffolds the `Plugins` and `WebResources` projects, writes `AGENTS.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
+`clone` creates the full project structure, unpacks the solution XML per component, scaffolds the `Plugins` and `WebResources` projects, writes `AGENTS.md` and `CLAUDE.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
 
 `provision` copies prod into a new sandbox and saves its URL to `.flowline` — see [[03-Command-Reference#provision]] for `--copy`/`--suffix` options.
 

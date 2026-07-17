@@ -19,7 +19,7 @@ Available on every command:
 
 ## clone
 
-Bootstraps an existing Dataverse solution into a new Git repo. Creates `.flowline`, unpacks the solution XML into `Package/src/`, scaffolds the `Plugins` and `WebResources` projects, writes `AGENTS.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
+Bootstraps an existing Dataverse solution into a new Git repo. Creates `.flowline`, unpacks the solution XML into `Package/src/`, scaffolds the `Plugins` and `WebResources` projects, writes `AGENTS.md` and `CLAUDE.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
 
 ```bash
 flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
@@ -42,7 +42,7 @@ This mirrors Flowline's promotion ladder in reverse: PROD is the canonical basel
 
 If `prod`'s solution is managed, clone falls through to `uat`, then `test`, then `dev`; it fails if none of the configured environments has an unmanaged copy.
 
-**Safe to re-run:** if the solution hasn't been cloned yet, clone fetches it fresh. If it has (`Package.cdsproj` already exists), clone normally skips the fetch — except when you've switched to `--managed` and the local source doesn't have the managed layer yet, in which case it re-syncs `Package/src/` from Dataverse to pick it up, then continues as usual. Re-syncing overwrites `Package/src/` with the current Dataverse state, so commit any local edits there first. Everything else (`.sln` file, `Plugins`/`WebResources` projects, `AGENTS.md`) is left alone if already present — remove the specific part you want to recreate and re-run clone.
+**Safe to re-run:** if the solution hasn't been cloned yet, clone fetches it fresh. If it has (`Package.cdsproj` already exists), clone normally skips the fetch — except when you've switched to `--managed` and the local source doesn't have the managed layer yet, in which case it re-syncs `Package/src/` from Dataverse to pick it up, then continues as usual. Re-syncing overwrites `Package/src/` with the current Dataverse state, so commit any local edits there first. Everything else (`.sln` file, `Plugins`/`WebResources` projects, `AGENTS.md`, `CLAUDE.md`) is left alone if already present — remove the specific part you want to recreate and re-run clone.
 
 `.flowline` is always re-saved (merging in any new URLs), and `DATAVERSE_CONTEXT.md` is always regenerated from the current solution state.
 

@@ -63,11 +63,11 @@ The AI integrations in Flowline are not cosmetic additions. They are designed as
 
 Structured exit codes aligned with curl and git conventions let agents interpret outcomes without parsing text. Error messages include verbatim corrective commands for the four most actionable codes — agents can extract and run them. The `AGENTS.md` scaffold follows the "what + when + what-changes-after" pattern across every command description, optimised for agent decision-making. `DATAVERSE_CONTEXT.md` is always regenerated on sync — no opt-in, always current.
 
-The key design decision: one `AGENTS.md` file covers the full agent surface. Claude Code, Codex, and GitHub Copilot all read it. A single source of truth for every AI assistant working in the repo. This is systems thinking, not feature thinking.
+The key design decision: one `AGENTS.md` file covers the full agent surface. Codex and GitHub Copilot read it directly; Claude Code only auto-loads `CLAUDE.md`, so clone also scaffolds a one-line `CLAUDE.md` (`@AGENTS.md`) that imports the same content. A single source of truth for every AI assistant working in the repo, no duplicated instructions to keep in sync. This is systems thinking, not feature thinking.
 
 ## 8. Idempotency as a constraint, not an afterthought
 
-Clone is explicitly safe to re-run on an existing project. `AGENTS.md` mutation is append-only and checks before writing — existing content is never overwritten. Push converges Dataverse to source state on every run. `DATAVERSE_CONTEXT.md` self-heals on every sync.
+Clone is explicitly safe to re-run on an existing project. `AGENTS.md` and `CLAUDE.md` writes both check before writing — existing content is never overwritten. `AGENTS.md` mutation (schema context section) is append-only. Push converges Dataverse to source state on every run. `DATAVERSE_CONTEXT.md` self-heals on every sync.
 
 Idempotency is chosen repeatedly as a design constraint across unrelated features. The belief behind it: the tool should be safe to run at any time, in any order, without requiring the developer to track what has already been done. A command that is safe to run twice is a command you can run with confidence.
 
