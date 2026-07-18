@@ -137,6 +137,38 @@ combined local and Dataverse resource set.
 
 ---
 
+## File type detection
+
+Flowline determines a web resource's Dataverse type (`webresourcetype`) from its file extension —
+`.js`, `.html`, `.css`, and so on. Most projects never need to think about this. It only comes up for
+files with no extension at all, or one Dataverse doesn't recognize — usually a legacy web resource
+whose Dataverse name was never given a proper extension in the first place, from before that was the
+convention.
+
+When that happens, Flowline falls back in two steps before giving up:
+
+1. **Existing record.** If the file's name already matches a web resource in this solution, Flowline
+   uses that resource's Dataverse type.
+2. **File content.** Otherwise, Flowline inspects the file's content for a strong signal — image
+   magic bytes, a RESX schema marker, an SVG/XML/HTML tag, or CSS/JavaScript syntax — and uses that.
+
+Both fallbacks print a warning, even when they succeed:
+
+```
+Warning: 'dwe_legacyscript' has no file extension — resolved type 'Js' from the existing Dataverse
+record. Recommend creating a properly-named replacement (e.g. 'dwe_legacyscript.js') and migrating
+references — Dataverse web resource names can't be renamed after creation.
+```
+
+That's the recommended fix — Dataverse won't let you rename the resource itself, so the real cleanup
+is a new, properly-named replacement with references updated to point at it. Until then, the warning
+is just a nudge; the push still succeeds.
+
+A file that neither fallback can resolve still fails the push, same as today, with a message noting
+that both were tried.
+
+---
+
 ## Push
 
 `flowline push` will build the project, then sync the contents of `dist/` to Dataverse. It adds, updates, or removes web resources to match the local `dist/` folder exactly, and registers any form event handlers or web resource dependencies declared in the source.
