@@ -35,10 +35,10 @@ pac auth list
 pac auth select --index 2
 ```
 
-Flowline always shows which profile it used before connecting:
+Flowline always shows which profile it resolved before connecting:
 
 ```
-Using PAC auth profile 'Dev' (UNIVERSAL)
+Resolved PAC auth profile 'Dev' (UNIVERSAL)
 ```
 
 For the full PAC auth reference → [pac auth commands](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/auth)
@@ -148,9 +148,10 @@ If it doesn't match:
   PAC auth profile 'Dev' isn't the active PAC CLI profile — run: pac auth select --name 'Dev'
   ```
   (Unnamed profiles get `pac auth select --index <n>` instead.)
-- **Interactive**: Flowline shows a table of local PAC auth profiles (Name, Kind, User, Active)
-  and asks to confirm switching to the resolved one. A bare Enter declines — declining aborts
-  with the same error shown above.
+- **Interactive**: Flowline shows a table of local PAC auth profiles (Index, Kind, Name, User,
+  Environment) — the currently-active profile's index gets a trailing `*`, and the row Flowline
+  wants to switch to is highlighted — then asks to confirm switching to the resolved one. A bare
+  Enter declines — declining aborts with the same error shown above.
 
 Pass `-a`/`--auto-select-auth-profile` to skip the block/prompt and switch automatically, in both
 interactive and non-interactive runs:
@@ -160,10 +161,10 @@ flowline push -a
 ```
 
 When the switch happens — whether you confirmed the prompt or passed `-a` — Flowline prints a
-line naming it, separate from the usual "Using PAC auth profile '...'" line:
+line naming it, separate from the usual "Resolved PAC auth profile '...'" line:
 
 ```
-Using PAC auth profile 'Dev' (UNIVERSAL)
+Resolved PAC auth profile 'Dev' (UNIVERSAL)
 Switched active PAC auth profile to 'Dev'
 ```
 
