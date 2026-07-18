@@ -148,14 +148,15 @@ If it doesn't match:
   PAC auth profile 'Dev' isn't the active PAC CLI profile — run: pac auth select --name 'Dev'
   ```
   (Unnamed profiles get `pac auth select --index <n>` instead.)
-- **Interactive**: Flowline shows what's currently active versus what it wants to switch to, then
-  asks to confirm:
+- **Interactive**: Flowline shows what's currently active versus what it wants to switch to on one
+  line, then asks to confirm:
   ```
-  Currently active: 'Prod' — AutomateValue (https://automatevalue.crm4.dynamics.com/)
-  Switching to: 'Dev' — AutomateValue Dev (https://automatevalue-dev.crm4.dynamics.com/)
-  Switch active PAC auth profile to 'Dev'? [y/n] (n):
+  Active: 'Prod' — AutomateValue (https://automatevalue.crm4.dynamics.com/) → Target: 'Dev' — AutomateValue Dev (https://automatevalue-dev.crm4.dynamics.com/)
+  Switch active PAC auth profile? [y/n] (n):
   ```
-  A bare Enter declines — declining aborts with the same error shown above.
+  A bare Enter declines — declining aborts with the same error shown above. (The usual "Resolved
+  PAC auth profile '...'" status line is skipped here — the Active/Target line above already
+  names the profile, so it wouldn't add anything new.)
 
 Pass `-a`/`--auto-select-auth-profile` to skip the block/prompt and switch automatically, in both
 interactive and non-interactive runs:
@@ -165,7 +166,7 @@ flowline push -a
 ```
 
 When the switch happens — whether you confirmed the prompt or passed `-a` — Flowline prints a
-line naming it, separate from the usual "Resolved PAC auth profile '...'" line:
+line naming it:
 
 ```
 Resolved PAC auth profile 'Dev' (UNIVERSAL) — AutomateValue Dev (https://automatevalue-dev.crm4.dynamics.com/)
