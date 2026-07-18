@@ -147,10 +147,13 @@ convention.
 
 When that happens, Flowline falls back in two steps before giving up:
 
-1. **Existing record.** If the file's name already matches a web resource in this solution, Flowline
-   uses that resource's Dataverse type.
+1. **Existing record.** If the file's name already matches an existing web resource — in this
+   solution or any other — Flowline uses that resource's Dataverse type.
 2. **File content.** Otherwise, Flowline inspects the file's content for a strong signal — image
-   magic bytes, a RESX schema marker, an SVG/XML/HTML tag, or CSS/JavaScript syntax — and uses that.
+   magic bytes, a RESX schema marker, an HTML tag, or JavaScript syntax (confirmed with a real
+   parse, not just a pattern match) — and uses that. SVG, XML, and CSS aren't guessed from content;
+   they're too easy to get wrong from text alone, so a file that can only be identified as one of
+   those falls through to the "can't resolve" case below.
 
 Both fallbacks print a warning, even when they succeed:
 
