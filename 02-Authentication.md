@@ -38,7 +38,7 @@ pac auth select --index 2
 Flowline always shows which profile it resolved before connecting:
 
 ```
-Resolved PAC auth profile 'Dev' (UNIVERSAL)
+Resolved PAC auth profile 'Dev' (UNIVERSAL) — AutomateValue Dev (https://automatevalue-dev.crm4.dynamics.com/)
 ```
 
 For the full PAC auth reference → [pac auth commands](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/auth)
@@ -164,7 +164,7 @@ When the switch happens — whether you confirmed the prompt or passed `-a` — 
 line naming it, separate from the usual "Resolved PAC auth profile '...'" line:
 
 ```
-Resolved PAC auth profile 'Dev' (UNIVERSAL)
+Resolved PAC auth profile 'Dev' (UNIVERSAL) — AutomateValue Dev (https://automatevalue-dev.crm4.dynamics.com/)
 Switched active PAC auth profile to 'Dev'
 ```
 
