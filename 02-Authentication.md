@@ -1,7 +1,7 @@
 # Authentication
 
 Flowline delegates all auth to PAC CLI — no credentials stored in Flowline config files, ever.
-Set up a PAC profile once and Flowline picks it up automatically from then on.
+Set up a PAC auth profile once and Flowline picks it up automatically from then on.
 
 Don't have PAC CLI yet? → [Install Power Platform CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction)
 
@@ -38,7 +38,7 @@ pac auth select --index 2
 Flowline always shows which profile it used before connecting:
 
 ```
-Using PAC profile 'Dev' (UNIVERSAL)
+Using PAC auth profile 'Dev' (UNIVERSAL)
 ```
 
 For the full PAC auth reference → [pac auth commands](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/auth)
@@ -120,7 +120,7 @@ Auth still persists the same way — `dnx` runs the same PAC CLI, so the profile
 
 ## How Flowline selects a profile
 
-When you run a Flowline command, it finds the right PAC profile automatically:
+When you run a Flowline command, it finds the right PAC auth profile automatically:
 
 1. Match profiles whose environment URL matches the target
 2. Prefer the one PAC has marked active (`pac auth select`)
@@ -133,19 +133,19 @@ When you run a Flowline command, it finds the right PAC profile automatically:
 
 ## XrmContext generators — one extra step
 
-The default `--generator pac` needs nothing beyond the PAC profile above. The `xrmcontext` and
+The default `--generator pac` needs nothing beyond the PAC auth profile above. The `xrmcontext` and
 `xrmcontext3` generators are separate external tools that authenticate independently — they can't
 read from PAC's token cache.
 
 ### Local dev (personal account)
 
-Flowline still picks up your PAC profile for the environment URL, but XrmContext opens its own
+Flowline still picks up your PAC auth profile for the environment URL, but XrmContext opens its own
 browser session to authenticate independently. It happens once — the token is cached and
 subsequent runs are silent. Nothing extra to configure.
 
 ### Local dev (service principal)
 
-Flowline picks up your PAC profile for the environment URL and client ID, but XrmContext can't
+Flowline picks up your PAC auth profile for the environment URL and client ID, but XrmContext can't
 read PAC's token cache so it needs the secret separately. Pass it with `--client-secret`:
 
 ```bash
@@ -180,7 +180,7 @@ Pass the secret with `--client-secret` on the generate step:
 ### Override credentials on the fly
 
 Use `--client-id` and `--client-secret` to pass credentials directly, bypassing whatever is in the
-PAC profile:
+PAC auth profile:
 
 ```bash
 flowline generate --generator xrmcontext --client-id <app-id> --client-secret <secret>
@@ -194,13 +194,13 @@ flowline generate --generator xrmcontext --client-id <app-id> --client-secret <s
 
 ### `No PAC auth profile found for <url>`
 
-No PAC profile matches the target environment. Create one:
+No PAC auth profile matches the target environment. Create one:
 
 ```bash
 pac auth create --environment https://yourorg-dev.crm4.dynamics.com --name "Dev"
 ```
 
-### `Multiple PAC profiles match <url>` (non-interactive)
+### `Multiple PAC auth profiles match <url>` (non-interactive)
 
 Multiple profiles are registered for that URL and none is active. Set one as active:
 

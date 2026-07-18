@@ -99,7 +99,7 @@ Flowline supports multiple generators via `--generator`. The value is saved to `
 flowline generate --generator xrmcontext
 ```
 
-**`xrmcontext` auth**: Flowline picks up your PAC profile automatically. Personal account profiles
+**`xrmcontext` auth**: Flowline picks up your PAC auth profile automatically. Personal account profiles
 open a browser once — the token is cached for subsequent runs. Service principal profiles require
 the client secret separately via `--client-secret` or the `AZURE_CLIENT_SECRET` env var; Flowline
 injects the credentials into XrmContext as environment variables.
@@ -110,7 +110,7 @@ flowline generate --generator xrmcontext --client-secret <your-secret>
 
 Flowline runs XrmContext without a global install. You can install it globally with `dotnet tool install -g XrmContext` if you want to run it directly.
 
-**`xrmcontext3` auth**: same PAC profile behaviour as `xrmcontext` — browser for personal
+**`xrmcontext3` auth**: same PAC auth profile behaviour as `xrmcontext` — browser for personal
 accounts, `--client-secret` for service principals. Windows only. No new investment — use
 `xrmcontext` for new projects.
 
@@ -120,7 +120,7 @@ accounts, `--client-secret` for service principals. Windows only. No new investm
 > dotnet add Plugins/Plugins.csproj package System.ComponentModel.Annotations
 > ```
 
-Use `--client-id` to override the application ID from the PAC profile when needed:
+Use `--client-id` to override the application ID from the PAC auth profile when needed:
 
 ```bash
 flowline generate --generator xrmcontext --client-id <app-id> --client-secret <secret>
