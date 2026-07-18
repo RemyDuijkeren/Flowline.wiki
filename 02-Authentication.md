@@ -133,55 +133,22 @@ When you run a Flowline command, it finds the right PAC auth profile automatical
 
 ## Keeping PAC CLI's active profile in sync
 
-`pac.exe` always operates on whichever profile is currently active — it has no way to scope a
-single call to a different one. So once Flowline has resolved the right profile for the target
-environment, it also checks that this profile is the one PAC CLI actually has active, before
-running any `pac.exe` call that depends on it (solution list/sync/version, publisher-prefix
-lookup, admin backup).
+PAC CLI only ever works with one active profile at a time. If Flowline resolves a different
+profile than the one PAC currently has active, it needs to switch PAC over before it can run.
 
-If the active profile already matches, nothing changes — no extra output, no prompt.
+- **Interactive**: Flowline shows the current vs. target profile and asks to confirm the switch.
+  A bare Enter declines, which aborts the command.
+- **CI (non-interactive)**: the command stops with an error telling you which `pac auth select`
+  command to run.
 
-If it doesn't match:
-
-- **CI (non-interactive)**: the command stops immediately with an error naming the exact fix:
-  ```
-  PAC auth profile 'Dev' isn't the active PAC CLI profile — run: pac auth select --name 'Dev'
-  ```
-  (Unnamed profiles get `pac auth select --index <n>` instead.)
-- **Interactive**: Flowline shows what's currently active versus what it wants to switch to, then
-  asks to confirm:
-  ```
-  Active: 'Prod' — AutomateValue (https://automatevalue.crm4.dynamics.com/)
-  Target: 'Dev' — AutomateValue Dev (https://automatevalue-dev.crm4.dynamics.com/)
-  Switch active PAC auth profile? [y/n] (n):
-  ```
-  A bare Enter declines — declining aborts with the same error shown above. (The usual "Resolved
-  PAC auth profile '...'" status line is skipped here — the Active/Target lines above already
-  name the profile, so it wouldn't add anything new.)
-
-Pass `-a`/`--auto-select-auth-profile` to skip the block/prompt and switch automatically, in both
-interactive and non-interactive runs:
+Pass `-a`/`--auto-select-auth-profile` to skip the prompt and switch automatically:
 
 ```bash
 flowline push -a
 ```
 
-When the switch happens — whether you confirmed the prompt or passed `-a` — Flowline prints a
-line naming it:
-
-```
-Resolved PAC auth profile 'Dev' (UNIVERSAL) — AutomateValue Dev (https://automatevalue-dev.crm4.dynamics.com/)
-Switched active PAC auth profile to 'Dev'
-```
-
-The switch is **not** restored afterward — PAC CLI's active profile stays on whatever Flowline
-just switched to, for any follow-up `pac`/`flowline` commands you run by hand. It only ever runs
-`pac auth select`; it never creates, renames, or deletes a profile.
-
-`flowline status` is the one exception: since it reports on up to 4 environments in a single run,
-it never blocks or prompts on a mismatch — it just shows an informational `⚠` line per environment
-and always completes. `provision`'s checks against a brand-new target environment are unaffected
-too, since there's no local profile yet to compare against.
+The switch isn't undone afterward — PAC CLI stays on the profile Flowline switched to for any
+later `pac`/`flowline` commands you run by hand.
 
 ---
 
