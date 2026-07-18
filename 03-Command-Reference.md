@@ -14,6 +14,7 @@ Available on every command:
 | `-v`, `--verbose` | Show detailed command output |
 | `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). Each command accepts only the values it actually gates — passing one that doesn't apply fails with an error naming the values that do; `status` gates nothing, so passing `--force` there is always an error. `all` approves everything a command gates. `config` approves a `.flowline` config overwrite and is accepted by every command except `status` and `deploy` (`deploy` never writes `.flowline` — see its own section for its `first-import` hazard instead). See each command's own section for its command-specific hazards. |
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Flowline caches tool version probes, environment info, and solution metadata (TTLs: 7 days / 12 hours / 4 hours) so commands start instantly. Use this when the cache is stale but the TTL hasn't expired yet — e.g. you just created a new solution or switched PAC auth profiles. |
+| `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking — the switch is not restored afterward. See [[02-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
 
 ---
 

@@ -131,6 +131,53 @@ When you run a Flowline command, it finds the right PAC auth profile automatical
 
 ---
 
+## Keeping PAC CLI's active profile in sync
+
+`pac.exe` always operates on whichever profile is currently active — it has no way to scope a
+single call to a different one. So once Flowline has resolved the right profile for the target
+environment, it also checks that this profile is the one PAC CLI actually has active, before
+running any `pac.exe` call that depends on it (solution list/sync/version, publisher-prefix
+lookup, admin backup).
+
+If the active profile already matches, nothing changes — no extra output, no prompt.
+
+If it doesn't match:
+
+- **CI (non-interactive)**: the command stops immediately with an error naming the exact fix:
+  ```
+  PAC auth profile 'Dev' isn't the active PAC CLI profile — run: pac auth select --name 'Dev'
+  ```
+  (Unnamed profiles get `pac auth select --index <n>` instead.)
+- **Interactive**: Flowline shows a table of local PAC auth profiles (Name, Kind, User, Active)
+  and asks to confirm switching to the resolved one. A bare Enter declines — declining aborts
+  with the same error shown above.
+
+Pass `-a`/`--auto-select-auth-profile` to skip the block/prompt and switch automatically, in both
+interactive and non-interactive runs:
+
+```bash
+flowline push -a
+```
+
+When the switch happens — whether you confirmed the prompt or passed `-a` — Flowline prints a
+line naming it, separate from the usual "Using PAC auth profile '...'" line:
+
+```
+Using PAC auth profile 'Dev' (UNIVERSAL)
+Switched active PAC auth profile to 'Dev'
+```
+
+The switch is **not** restored afterward — PAC CLI's active profile stays on whatever Flowline
+just switched to, for any follow-up `pac`/`flowline` commands you run by hand. It only ever runs
+`pac auth select`; it never creates, renames, or deletes a profile.
+
+`flowline status` is the one exception: since it reports on up to 4 environments in a single run,
+it never blocks or prompts on a mismatch — it just shows an informational `⚠` line per environment
+and always completes. `provision`'s checks against a brand-new target environment are unaffected
+too, since there's no local profile yet to compare against.
+
+---
+
 ## XrmContext generators — one extra step
 
 The default `--generator pac` needs nothing beyond the PAC auth profile above. The `xrmcontext` and
@@ -208,6 +255,19 @@ Multiple profiles are registered for that URL and none is active. Set one as act
 pac auth list
 pac auth select --index <n>
 ```
+
+### `PAC auth profile '...' isn't the active PAC CLI profile`
+
+Flowline resolved the right profile for this environment, but PAC CLI's globally active profile
+is a different one — `pac.exe` calls would run under the wrong identity. Switch to the named
+profile:
+
+```bash
+pac auth select --name 'Dev'
+```
+
+Or re-run the command with `-a`/`--auto-select-auth-profile` to switch automatically. See
+[Keeping PAC CLI's active profile in sync](#keeping-pac-clis-active-profile-in-sync).
 
 ### `Client secret required for '...'`
 
