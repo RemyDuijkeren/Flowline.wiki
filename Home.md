@@ -75,10 +75,13 @@ teams reach for, but didn't fit my flow. It requires a `spkl.json` file that dup
 project and didn't cleanup orphans by default. The biggest problem is that it has not been meaningfully maintained since 2021.
 
 [PAC CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction) filled the
-auth and solution import gap, but the focus is on admin.
+auth and solution import gap, but the focus is on admin, organized around categories first (`plugin`,
+`solution`, `auth`). Flowline's verbs are actions first (`clone`, `push`, `sync`, `deploy`), different angle.
 
-[PACX](https://github.com/neronotte/Greg.Xrm.Command) tries to fill the missing gaps of PAC, but its focus is on scripting and broad
-component management — not the tight push inner loop of daily plugin and web resource development that I prefer.
+[PACX](https://github.com/neronotte/Greg.Xrm.Command) also tries to fill the missing gaps of PAC, and it's a great
+tool — broad component coverage, and it works well for scripting. The difference with Flowline is approach:
+PACX has you specify each step — register this step, push that web resource — while Flowline owns all the
+steps for a context (an assembly, a folder).
 
 Flowline takes what worked in each tool — Daxif's sync philosophy, spkl's attribute-driven plugin
 registration, PAC CLI's auth model — combines them in C# so anyone can contribute, and adds the

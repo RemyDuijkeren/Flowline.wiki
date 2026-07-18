@@ -15,6 +15,8 @@ The critical insight is what happens at deploy time. `deploy` packs from `Packag
 
 The source-centric counterargument is reproducible builds: given source, reconstruct the artifact. Valid in general software engineering — but in Dataverse you are already environment-dependent for configuration. Flowline's model is internally consistent: everything flows through DEV. Git sits in the middle as the audit trail of verified states, not the authoring surface for Dataverse configuration.
 
+This is why `deploy` has no equivalent of `pac solution pack`'s `--map` option — see [[07-Deploy#why-no-solution-mapping-map]] for the concrete mechanics of why substituting local build output at pack time undoes the guarantee this section describes.
+
 **DEV is the verification gate. Git is the record.**
 
 ## 2. Convention over configuration
