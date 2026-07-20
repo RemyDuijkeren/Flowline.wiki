@@ -34,7 +34,6 @@ flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
 | `--test <url>` | Test environment URL — saved to `.flowline` when provided. Typically set via `flowline provision test` instead. |
 | `--dev <url>` | Development environment URL — saved to `.flowline` when provided. Typically set via `flowline provision dev` instead. |
 | `--managed` | Also clone the managed solution (saved to `.flowline`) |
-| `--sln` | Create a `.sln` instead of a `.slnx`. Use it when a teammate, build agent, or CI runner opens this repo on .NET SDK 8 or older — `.slnx` needs 9.0.200+. |
 
 Every `--prod`/`--uat`/`--test`/`--dev` URL you pass is saved to `.flowline`, regardless of which environment the solution actually gets cloned from. So you can use `clone` to register any environment, not just the source. Re-run it later with just the flag for a new one (e.g. `flowline clone ContosoSales --uat https://contoso-uat.crm4.dynamics.com`) to add it without repeating the rest of the setup.
 
@@ -43,6 +42,8 @@ Every `--prod`/`--uat`/`--test`/`--dev` URL you pass is saved to `.flowline`, re
 This mirrors Flowline's promotion ladder in reverse: PROD is the canonical baseline, so its solution state is preferred; UAT is checked next as the highest-fidelity environment below it, ahead of Test/Dev, which are short-lived and more likely to have diverged.
 
 If `prod`'s solution is managed, clone falls through to `uat`, then `test`, then `dev`; it fails if none of the configured environments has an unmanaged copy.
+
+**Solution file:** a new project gets a `.slnx`. A project that already has a `.sln` keeps it — clone writes the `.cdsproj` entry into whichever solution file is there and never converts one to the other. (`dotnet sln migrate` does that, if you want it.)
 
 **Safe to re-run:** if the solution hasn't been cloned yet, clone fetches it fresh. If it has (`Package.cdsproj` already exists), clone normally skips the fetch — except when you've switched to `--managed` and the local source doesn't have the managed layer yet, in which case it re-syncs `Package/src/` from Dataverse to pick it up, then continues as usual. Re-syncing overwrites `Package/src/` with the current Dataverse state, so commit any local edits there first. Everything else (solution file, `Plugins`/`WebResources` projects, `AGENTS.md`, `CLAUDE.md`) is left alone if already present — remove the specific part you want to recreate and re-run clone.
 
