@@ -368,7 +368,7 @@ Flowline treats the DLL as the source of truth for Custom APIs, the same as for 
 - **Created** when a class with `[CustomApi]` has no matching unique name in Dataverse.
 - **Updated** when mutable fields change (`DisplayName`, `Description`, `IsPrivate`, `ExecutePrivilege`).
 - **Deleted and recreated** when an immutable field changes (binding type, `IsFunction`, `AllowedStepType`, or a parameter's type or optionality). Flowline warns before doing this.
-- **Deleted** when the class or `[CustomApi]` is removed.
+- **Deleted** when the class or `[CustomApi]` is removed — provided the live record's implementation is a plugin type this push owns. A Custom API that points at a plugin type from another project, or at nothing at all, is left alone. See [What push deletes, with several projects](#what-push-deletes-with-several-projects).
 
 The `--no-delete` flag suppresses deletions the same way it does for steps.
 
@@ -436,9 +436,19 @@ That also means the folder and project names are yours. `Plugins/Plugins.csproj`
 
 ### What push deletes, with several projects
 
-`push` removes registrations that no longer have source behind them — assemblies, steps, and Custom APIs. With one project that's unambiguous: anything in the solution that isn't in your assembly is orphaned.
+`push` removes registrations that no longer have source behind them. Assemblies and steps and Custom APIs follow different rules, because the underlying records aren't shaped the same way.
 
-With several, "not in *this* assembly" is no longer the same as "orphaned" — your other projects' components are also in the solution, and they have perfectly good source. `push` accounts for every project it discovered, so a sibling's work is never treated as an orphan.
+**Assemblies and steps.** A step belongs to its plugin type, and a plugin type belongs to one assembly, so "which project owns this" always has an answer. Anything in the solution that no discovered project produces is an orphan — reported on every push, deleted only with `--force delete-orphans`. `push` accounts for every project it discovered, so a sibling's assembly is never mistaken for an orphan.
+
+**Custom APIs are different.** A Custom API *points at* a plugin type as its implementation, rather than belonging to one. It can exist with no implementation at all, and there's no way to ask Dataverse for "the Custom APIs of this assembly" — only for everything under your publisher prefix, which spans every project and every repo that shares that prefix. So `push` deletes a Custom API only when it can prove the API is its own:
+
+| The API's implementation | What push does |
+|---|---|
+| A plugin type this push owns, and source no longer declares the API | Deleted |
+| A plugin type this push doesn't own | Never deleted, with or without `--force`. `--verbose` says why it was left |
+| Nothing — no plugin type set | Left alone; deleted only with `--force delete-orphans` |
+
+The last row is deliberate: a Custom API with no implementation may be a contract someone is about to implement, not a leftover. And a Custom API is a public API surface — other people's code calls it — so the bar to delete one is higher than for a step.
 
 The practical consequence: **push the whole solution, not a subset.** All the projects a solution contains are discovered and pushed together, which is what keeps the orphan set correct. Something genuinely abandoned — an assembly no project produces any more — is still flagged and still cleaned up under the existing rules.
 
