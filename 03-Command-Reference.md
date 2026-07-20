@@ -66,7 +66,7 @@ flowline push
 | `-w`, `--webresources <path>` | Web resource folder — for standalone use |
 | `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override or in standalone mode. |
 | `--no-delete` | Push without deleting Dataverse assets missing from source |
-| `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Fails with a clear error if those artifacts are missing. No effect in standalone mode (`--pluginFile`/`--webresources`), which doesn't require building. |
+| `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Every discovered plugin project must already have output in its `bin/Release` — with nothing to reflect, Flowline can't tell whether a project is a plugin project, and it fails rather than guess. Build first, or drop `--no-build`. No effect in standalone mode (`--pluginFile`/`--webresources`), which doesn't require building. |
 | `--no-publish` | Skip publishing web resources and Form Event Handlers after sync. Useful when pushing several solutions and publishing once at the end. |
 | `--dry-run` | Preview changes without touching Dataverse |
 | `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](05-Push-WebResources#form-event-registration)), `config`, or `all` — see [Global flags](#global-flags) |
