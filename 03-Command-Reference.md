@@ -271,7 +271,9 @@ flowline sln add Package/Package.cdsproj
 
 **Runs standalone.** No `.flowline`, no git repo, no PAC login needed — it only edits a local file. That's deliberate: the repos that need it are usually the ones not yet set up for Flowline.
 
-Works with either format and never converts one to the other. With no solution file at all, it creates one (`.slnx`, matching `clone`). With both a `.sln` and a `.slnx` present — what `dotnet sln migrate` leaves behind — it writes to the `.slnx` and tells you to delete the leftover, since a bare `dotnet build` can't choose between them.
+It finds the solution file by walking up from where you're standing, so running it from inside `Package/` works fine. Works with either format and never converts one to the other. With both a `.sln` and a `.slnx` present — what `dotnet sln migrate` leaves behind — it writes to the `.slnx` and tells you to delete the leftover, since a bare `dotnet build` can't choose between them.
+
+**It won't create a solution file.** With no `.sln` or `.slnx` in the current folder or any folder above it, it exits `3` (Not Found) and tells you to run `dotnet new sln` first. Creating one is the SDK's job — Flowline only covers what the SDK can't do.
 
 Re-running is safe: a project already in the solution file is reported and skipped, not duplicated.
 
