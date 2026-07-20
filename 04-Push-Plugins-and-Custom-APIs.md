@@ -407,7 +407,7 @@ public class ContactPreCreatePlugin : AccountSavePlugin { }
 
 ## One assembly for everything
 
-Flowline supports `IPlugin` classes, `CodeActivity` workflow activities, and `[CustomApi]` classes all in the same assembly. One `Plugins` project, one build output (a classic `.dll` or a NuGet `.nupkg` package — see [`PluginPackageMode`](03-Command-Reference#push)), one `flowline push`.
+Flowline supports `IPlugin` classes, `CodeActivity` workflow activities, and `[CustomApi]` classes all in the same assembly. One `Plugins` project, one build output (a classic `.dll` or a NuGet `.nupkg` package — see [`PluginPackageMode`](03-Command-Reference#push)), one `flowline push`. That's the default and it's the right shape for most solutions — but it is a default, not a limit; see [More than one plugin project](#more-than-one-plugin-project).
 
 > `CodeActivity` classes need the classic `.dll` path — Dataverse's Dependent Assemblies feature only auto-creates plugin records for `IPlugin` classes, not workflow activities. If a `.nupkg` build contains a `CodeActivity` class, `push` rejects it before uploading and names the offending type; move workflow activities to a separate project built as a `.dll` (or force `PluginPackageMode: Dll` for that project).
 
@@ -419,3 +419,27 @@ This also means:
 - Fewer projects, less cognitive overhead, simpler pipeline.
 
 Microsoft's best practices [recommend consolidating plug-ins and custom workflow activities into a single assembly](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/best-practices/business-logic/optimize-assembly-development#consolidate-plug-ins-or-custom-workflow-activities-into-a-single-assembly).
+
+---
+
+## More than one plugin project
+
+A solution can hold several plugin projects, and one `flowline push` registers all of them. Each gets its own assembly, plugin types, steps, and Custom APIs under the same Dataverse solution.
+
+You don't configure this. `push` reads the solution file, takes every `.csproj` it references, and reflects each one's build output for `IPlugin` or `CodeActivity` types. Whatever has them is a plugin project. Whatever doesn't — a shared library, your web resources project — is skipped. Run with `--verbose` to see what was skipped and why.
+
+That also means the folder and project names are yours. `Plugins/Plugins.csproj` is what `clone` scaffolds, not what `push` requires. A custom `<AssemblyName>`, a build output with no `publish/` subfolder, a project called `Contoso.Sales.Plugins` in a folder called `Sales` — all fine, as long as the solution file references it.
+
+**When to split.** Two reasons come up in practice: separating business areas that change on different cadences, and the `CodeActivity` case above — workflow activities need the classic `.dll` path, so a solution using `.nupkg` packaging can put them in their own project rather than giving up packaging everywhere.
+
+**What stays shared.** `PluginPackageMode` is one setting for the whole solution, applied to every project. Splitting projects doesn't split that decision.
+
+### What push deletes, with several projects
+
+`push` removes registrations that no longer have source behind them — assemblies, steps, and Custom APIs. With one project that's unambiguous: anything in the solution that isn't in your assembly is orphaned.
+
+With several, "not in *this* assembly" is no longer the same as "orphaned" — your other projects' components are also in the solution, and they have perfectly good source. `push` accounts for every project it discovered, so a sibling's work is never treated as an orphan.
+
+The practical consequence: **push the whole solution, not a subset.** All the projects a solution contains are discovered and pushed together, which is what keeps the orphan set correct. Something genuinely abandoned — an assembly no project produces any more — is still flagged and still cleaned up under the existing rules.
+
+**One failure stops the run.** If a project fails to push, the error names it, lists which assemblies already reached the org, and lists which were not attempted. Nothing is skipped quietly. Fix the named project and push again — the ones that already landed are idempotent.
