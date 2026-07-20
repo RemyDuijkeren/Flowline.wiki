@@ -34,6 +34,7 @@ flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
 | `--test <url>` | Test environment URL — saved to `.flowline` when provided. Typically set via `flowline provision test` instead. |
 | `--dev <url>` | Development environment URL — saved to `.flowline` when provided. Typically set via `flowline provision dev` instead. |
 | `--managed` | Also clone the managed solution (saved to `.flowline`) |
+| `--sln` | Create a `.sln` instead of a `.slnx`. Use it when a teammate, build agent, or CI runner opens this repo on .NET SDK 8 or older — `.slnx` needs 9.0.200+. |
 
 Every `--prod`/`--uat`/`--test`/`--dev` URL you pass is saved to `.flowline`, regardless of which environment the solution actually gets cloned from. So you can use `clone` to register any environment, not just the source. Re-run it later with just the flag for a new one (e.g. `flowline clone ContosoSales --uat https://contoso-uat.crm4.dynamics.com`) to add it without repeating the rest of the setup.
 
@@ -43,7 +44,7 @@ This mirrors Flowline's promotion ladder in reverse: PROD is the canonical basel
 
 If `prod`'s solution is managed, clone falls through to `uat`, then `test`, then `dev`; it fails if none of the configured environments has an unmanaged copy.
 
-**Safe to re-run:** if the solution hasn't been cloned yet, clone fetches it fresh. If it has (`Package.cdsproj` already exists), clone normally skips the fetch — except when you've switched to `--managed` and the local source doesn't have the managed layer yet, in which case it re-syncs `Package/src/` from Dataverse to pick it up, then continues as usual. Re-syncing overwrites `Package/src/` with the current Dataverse state, so commit any local edits there first. Everything else (`.sln` file, `Plugins`/`WebResources` projects, `AGENTS.md`, `CLAUDE.md`) is left alone if already present — remove the specific part you want to recreate and re-run clone.
+**Safe to re-run:** if the solution hasn't been cloned yet, clone fetches it fresh. If it has (`Package.cdsproj` already exists), clone normally skips the fetch — except when you've switched to `--managed` and the local source doesn't have the managed layer yet, in which case it re-syncs `Package/src/` from Dataverse to pick it up, then continues as usual. Re-syncing overwrites `Package/src/` with the current Dataverse state, so commit any local edits there first. Everything else (solution file, `Plugins`/`WebResources` projects, `AGENTS.md`, `CLAUDE.md`) is left alone if already present — remove the specific part you want to recreate and re-run clone.
 
 `.flowline` is always re-saved (merging in any new URLs), and `DATAVERSE_CONTEXT.md` is always regenerated from the current solution state.
 
@@ -251,6 +252,28 @@ Warning: an environment is ahead of an earlier stage — check the grid above.
 The grid shows the project's solution — always exactly one row — with its version across your pipeline, left to right in promotion order (Dev → Repo → Test → UAT → Prod). The arrows show how each stage compares to the one before it: green means caught up, cyan `↑` means behind (normal — just not promoted yet), red `⚠` means ahead (unexpected — usually something deployed out of band). A `—` means not deployed there yet, `✗` means the environment is configured but not authenticated, and `●` flags uncommitted changes in the repo folder. Environments without a configured URL are skipped entirely.
 
 The line below the grid sums it up: a warning if something's out of order, a nudge to promote if environments are just behind, or `All environments in sync.` when everything matches.
+
+---
+
+## sln add
+
+Adds a `.cdsproj` to the project's solution file. `dotnet sln add` refuses a `.cdsproj` — and exits 0 while doing it, so a script can't even tell it failed ([dotnet/sdk#47638](https://github.com/dotnet/sdk/issues/47638)) — so Flowline writes the entry itself.
+
+```bash
+flowline sln add Package/Package.cdsproj
+```
+
+| Argument | Description |
+|---|---|
+| `<path>` | Path to the `.cdsproj` to add. A `.csproj` is refused — use `dotnet sln add` for those, which handles them fine. |
+
+`clone` already wires up the `.cdsproj` it creates, so you only need this for a project that didn't come from `clone`: a repo migrating off spkl, Daxif, or PACX, or one assembled by hand.
+
+**Runs standalone.** No `.flowline`, no git repo, no PAC login needed — it only edits a local file. That's deliberate: the repos that need it are usually the ones not yet set up for Flowline.
+
+Works with either format and never converts one to the other. With no solution file at all, it creates one (`.slnx`, matching `clone`). With both a `.sln` and a `.slnx` present — what `dotnet sln migrate` leaves behind — it writes to the `.slnx` and tells you to delete the leftover, since a bare `dotnet build` can't choose between them.
+
+Re-running is safe: a project already in the solution file is reported and skipped, not duplicated.
 
 ---
 

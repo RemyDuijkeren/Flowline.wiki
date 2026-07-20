@@ -101,7 +101,7 @@ git commit -m "feat: initial solution"
 
 ```text
 .flowline                                 # environment URLs and solution config
-ContosoSales.sln
+ContosoSales.slnx                         # .sln if you cloned with --sln
 docs/
 └── DATAVERSE_CONTEXT.md                  # schema snapshot for AI agents (auto-generated)
 Package/                                  # PAC-managed — do not edit manually
