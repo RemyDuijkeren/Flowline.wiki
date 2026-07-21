@@ -43,7 +43,7 @@ pipeline and manage code-first components separately.
 
 | ALM Accelerator | Flowline | Notes |
 |---|---|---|
-| Solution export → ADO branch commit | `flowline sync` | Exports from DEV, unpacks to `Package/src/`, git-ready |
+| Solution export → ADO branch commit | `flowline sync` | Exports from DEV, unpacks to `Solution/src/`, git-ready |
 | Solution import to Test | `flowline deploy test` | Packs from source, imports unmanaged |
 | Solution import to UAT | `flowline deploy uat` | With DTAP version-check gate |
 | Solution import to Prod | `flowline deploy prod` | With DTAP version-check gate |
@@ -123,11 +123,11 @@ flowline clone MySolution \
 
 This creates:
 - `.flowline` — environment URLs and solution config
-- `Package/` — cdsproj and unpacked solution XML
-- `Plugins/` — Plugins.csproj
-- `WebResources/` — WebResources.csproj
+- `Solution/` — `<SolutionName>.cdsproj` and unpacked solution XML
+- `Plugins/` — `<SolutionName>.Plugins.csproj`
+- `WebResources/` — `<SolutionName>.WebResources.csproj`
 
-The unpacked solution XML in `Package/src/` is what you commit to source control — the same content
+The unpacked solution XML in `Solution/src/` is what you commit to source control — the same content
 ALM Acc exported and committed to ADO branches.
 
 ---
@@ -144,14 +144,14 @@ ALM Accelerator exported the solution from DEV and committed the result to an AD
 flowline sync
 ```
 
-`flowline sync` exports the solution from DEV, auto-bumps the patch version, unpacks it to `Package/src/`,
+`flowline sync` exports the solution from DEV, auto-bumps the patch version, unpacks it to `Solution/src/`,
 and leaves the files ready for git commit. You control the commit and branch strategy — Flowline does
 not open PRs or manage branches.
 
 ```bash
 # Typical sync → commit flow
 flowline sync
-git add Package/src
+git add Solution/src
 git commit -m "sync: MySolution patch bump"
 ```
 
@@ -177,7 +177,7 @@ flowline deploy uat
 flowline deploy prod
 ```
 
-`flowline deploy {env}` reads the environment URL from `.flowline`, packs the solution from `Package/src/`,
+`flowline deploy {env}` reads the environment URL from `.flowline`, packs the solution from `Solution/src/`,
 imports it to the target, and runs pre/post-import orphan cleanup automatically. The target environment
 must be authenticated (see Step 4).
 
@@ -250,7 +250,7 @@ jobs:
             --environment ${{ secrets.TEST_ENV_URL }}
 
       - name: Build plugins
-        run: dotnet build Plugins/Plugins.csproj -c Release
+        run: dotnet build Plugins/MySolution.Plugins.csproj -c Release
 
       - name: Push plugins
         run: flowline push --scope plugins
@@ -294,7 +294,7 @@ steps:
     displayName: Build plugins
     inputs:
       command: build
-      projects: Plugins/Plugins.csproj
+      projects: Plugins/MySolution.Plugins.csproj
       arguments: -c Release
 
   - task: PowerShell@2
@@ -322,7 +322,7 @@ ALM Accelerator used ADO PR approval status to gate promotion between environmen
 DTAP gates differently today:
 
 - **DEV block:** `flowline deploy` refuses to run against a DEV environment. Deployments always flow
-  from packed source (`Package/src/`), never from DEV to another environment directly.
+  from packed source (`Solution/src/`), never from DEV to another environment directly.
 - **Version check:** deploying to UAT or Prod checks that the **predecessor** environment already
   carries the version being deployed — you cannot skip environments. Deploying v1.2 to Prod fails if
   UAT is still on v1.1; promote to UAT first.

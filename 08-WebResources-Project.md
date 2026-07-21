@@ -27,12 +27,29 @@ WebResources/
 ├── 📜 package.json           ← npm config, packages, run scripts
 ├── 📜 rollup.config.mjs      ← Rollup config
 ├── 📜 tsconfig.json          ← TypeScript config
-└── 📜 WebResources.csproj    ← .NET project file that runs 'npm run build'
+└── 📜 <SolutionName>.WebResources.csproj  ← .NET project file that runs 'npm run build'
 ```
 
 This structure is just an easy starting point but it is up to you if you want to modify it. Flowline
 only looks in the `dist/` folder to [[push the web resources|05-Push-WebResources]]. You can change
 anything about the structure or build process, see [Using a different build tool](#using-a-different-build-tool).
+
+**The name is not how Flowline finds it.**
+
+You don't configure this. `push` reads the solution file and figures out which project is the
+WebResources project automatically — by ruling out plugin projects, PCF controls, and test projects,
+then picking the one that looks most like a web resources project. If it genuinely can't tell two
+projects apart, it stops and asks you to clarify rather than guessing.
+
+That means both the folder and project name are yours to rename. `WebResources/<SolutionName>.WebResources.csproj`
+is just what `clone` scaffolds, not what `push` requires — as long as the solution file references the
+project, Flowline will find it.
+
+> [!WARNING]
+> Power Apps Portals and Code Apps projects aren't excluded yet. Both use the same
+> TypeScript/React tooling as a WebResources project, so Flowline can't tell them apart. This only
+> matters if one sits *beside* a WebResources project in the same solution — a solo WebResources
+> project still resolves safely — but it's a known gap if you add one later.
 
 ---
 
@@ -58,7 +75,7 @@ npm update
 npm run build
 ```
 
-Or via .NET — the `WebResources.csproj` wires Rollup into MSBuild, so `dotnet build` triggers
+Or via .NET — the WebResources project wires Rollup into MSBuild, so `dotnet build` triggers
 `npm run build` automatically. Rollup decides what to rebuild:
 
 ```bash
@@ -231,7 +248,7 @@ Rollup is a good fit for Dataverse web resources for a few specific reasons:
 ### Swapping the build tool
 
 You can replace Rollup with any tool — Vite, esbuild, Webpack, or plain `tsc`. The only contract
-is that `npm run build` populates `dist/` with the files to deploy. `WebResources.csproj` calls
+is that `npm run build` populates `dist/` with the files to deploy. The WebResources project calls
 `npm run build`; it does not care what runs inside it.
 
 To switch:

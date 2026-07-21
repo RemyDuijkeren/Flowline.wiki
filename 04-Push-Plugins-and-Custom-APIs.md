@@ -428,11 +428,11 @@ A solution can hold several plugin projects, and one `flowline push` registers a
 
 You don't configure this. `push` reads the solution file, takes every `.csproj` it references, and reflects each one's build output for `IPlugin` or `CodeActivity` types. Whatever has them is a plugin project. Whatever doesn't — a shared library, your web resources project — is skipped. Run with `--verbose` to see what was skipped and why.
 
-That also means the folder and project names are yours. `Plugins/Plugins.csproj` is what `clone` scaffolds, not what `push` requires. A custom `<AssemblyName>`, a build output with no `publish/` subfolder, a project called `Contoso.Sales.Plugins` in a folder called `Sales` — all fine, as long as the solution file references it.
+That also means the folder and project names are yours. `Plugins/<SolutionName>.Plugins.csproj` is what `clone` scaffolds, not what `push` requires. A custom `<AssemblyName>`, a build output with no `publish/` subfolder, a project called `Contoso.Sales.Plugins` in a folder called `Sales` — all fine, as long as the solution file references it.
+
+**Renaming an existing project** changes the assembly's identity as far as Dataverse is concerned — it registers as a new assembly, and the old one and its steps stay behind as orphans. `push` reports them; `--force delete-orphans` clears them. Steps and Custom APIs re-derive from your source attributes, so nothing is lost.
 
 **When to split.** Two reasons come up in practice: separating business areas that change on different cadences, and the `CodeActivity` case above — workflow activities need the classic `.dll` path, so a solution using `.nupkg` packaging can put them in their own project rather than giving up packaging everywhere.
-
-**What stays shared.** `PluginPackageMode` is one setting for the whole solution, applied to every project. Splitting projects doesn't split that decision.
 
 ### What push deletes, with several projects
 

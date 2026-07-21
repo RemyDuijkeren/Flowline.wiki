@@ -117,7 +117,7 @@ accounts, `--client-secret` for service principals. Windows only. No new investm
 > **Required NuGet package:** Generated code references `System.ComponentModel.DataAnnotations`.
 > Add it to your plugin project or it won't compile:
 > ```bash
-> dotnet add Plugins/Plugins.csproj package System.ComponentModel.Annotations
+> dotnet add Plugins/ContosoSales.Plugins.csproj package System.ComponentModel.Annotations
 > ```
 
 Use `--client-id` to override the application ID from the PAC auth profile when needed:

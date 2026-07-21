@@ -66,7 +66,7 @@ Each command description follows the **what + when + what-changes-after** patter
 |---------|-------------|-------------|-------------------|
 | `clone` | Initialize project from Dataverse | One-time setup per solution | Folder structure, unpacked XML, Plugins and WebResources projects, `AGENTS.md`, `CLAUDE.md`, `DATAVERSE_CONTEXT.md` |
 | `push` | Register plugins and web resources to DEV | After plugin or web resource changes | DEV reflects current source; no pack/import involved |
-| `sync` | Export from DEV, bump version, unpack to XML | After testing changes in DEV | `Package/src/` updated; build version bumped; `DATAVERSE_CONTEXT.md` regenerated |
+| `sync` | Export from DEV, bump version, unpack to XML | After testing changes in DEV | `Solution/src/` updated; build version bumped; `DATAVERSE_CONTEXT.md` regenerated |
 | `deploy` | Pack and import into target environment | After `sync` + commit | Target environment updated with current solution version |
 | `provision` | Create environment by copying from PROD | One-time setup for new environments | Environment URL saved to `.flowline` |
 | `status` | Show environment, auth, and git state | Before running commands; when troubleshooting | Read-only — nothing changes |
@@ -88,7 +88,7 @@ flowline deploy prod               # promote to PROD
 ## Rules
 
 - **Use Flowline, not `pac solution` directly.** Flowline wraps PAC commands with correct sequencing, version bumping, and cleanup.
-- **`sync` requires a clean working directory.** Exits `12` if there are uncommitted changes in `Package/src/`. Commit or stash first.
+- **`sync` requires a clean working directory.** Exits `12` if there are uncommitted changes in `Solution/src/`. Commit or stash first.
 - **`deploy` packs from source, not from a previous export.** If local changes exist that haven't been synced to DEV, deploy would overwrite them. Flowline detects this drift and exits `15`. Run `sync` first.
 - **`--force <specifier>` is required for destructive operations in non-interactive mode.** `--force` always takes a value naming the exact hazard being approved (e.g. `--force dirty`, `--force config`) — a bare `--force` is a parse error, and an unrecognized value fails listing the ones valid for that command. Without it, Flowline exits `17` rather than asking for confirmation — safe for scripted use. See [[03-Command-Reference]] for the per-command `--force` vocabulary.
 - **`status` is always safe to run.** Read-only; use it to verify connectivity and auth before running other commands.
@@ -98,15 +98,16 @@ flowline deploy prod               # promote to PROD
 ```
 .flowline                              ← environment URLs + solution config
 docs/DATAVERSE_CONTEXT.md              ← schema snapshot for AI agents (auto-generated)
-Package/Package.cdsproj                ← solution metadata
-Package/src/                           ← unpacked solution XML (git-diffable)
-Plugins/Plugins.csproj                 ← plugin source, decorated with [Step] attributes
+Solution/<SolutionName>.cdsproj        ← solution metadata
+Solution/src/                          ← unpacked solution XML (git-diffable)
+Plugins/<SolutionName>.Plugins.csproj  ← plugin source, decorated with [Step] attributes
+WebResources/<SolutionName>.WebResources.csproj  ← web resource build project
 WebResources/dist/                     ← web resource files synced to Dataverse by push
 AGENTS.md                              ← scaffolded by flowline clone (this file)
 CLAUDE.md                              ← scaffolded by flowline clone (`@AGENTS.md` import)
 ```
 
-Need a genuine second solution in one repo? Two documented patterns: a separate repo per solution (default), or a nested `solutions/<Name>/` folder inside one repo containing multiple independent, self-contained Flowline projects (each with its own `.flowline`, `Package/`, `Plugins/`, `WebResources/`) — this works via Flowline's existing upward `.flowline` discovery, no code changes required.
+Need a genuine second solution in one repo? Two documented patterns: a separate repo per solution (default), or a nested `solutions/<Name>/` folder inside one repo containing multiple independent, self-contained Flowline projects (each with its own `.flowline`, `Solution/`, `Plugins/`, `WebResources/`) — this works via Flowline's existing upward `.flowline` discovery, no code changes required.
 
 ## AGENTS.md scaffolding
 

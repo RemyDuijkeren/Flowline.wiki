@@ -14,6 +14,10 @@ directly — to capture those changes in source control.
 > Plugins and web resources are **source-driven**: they flow from code into Dataverse via `push`,
 > All the other stuff is **environment-driven**: `sync` captures solution metadata (entities, forms, views, relationships, roles, workflows, etc.) and flows it back into source control. This is a key part of the inner dev loop when working with Dataverse.
 
+`sync` also snapshots the pushed plugin assembly and web resources into `Solution/src`, so those
+binaries land in git alongside the metadata. To keep them out instead — the usual reason teams reach
+for `pac solution pack --map` — see [Why no solution mapping](07-Deploy#why-no-solution-mapping).
+
 ## Usage
 
 ```bash

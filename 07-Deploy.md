@@ -21,8 +21,8 @@ flowline deploy prod
 ```
 
 `deploy` always operates from source control — it packs from the repo, not from DEV. Flowline
-blocks if there are uncommitted changes under `Package/`, `Plugins/Plugins.csproj`, or
-`WebResources/WebResources.csproj` (exit code 12), or if local changes have not been
+blocks if there are uncommitted changes under the package folder (`Solution/`), any plugin project the
+solution file references, or the WebResources project file (exit code 12), or if local changes have not been
 synced to DEV yet (exit code 15 — run `flowline sync` first, or pass `--force drift` to skip the check).
 
 ## What deploy does
@@ -31,7 +31,7 @@ Each step below has its own section further down, with the flag that skips it:
 
 1. **Validate target** — confirms the environment exists and its managed/unmanaged type matches what you're deploying.
 2. **DTAP gate** — the solution must already exist in the nearest predecessor environment, at an equal or higher version. *(`--skip-dtap-check`)*
-3. **Pack** the solution from `Package/src`.
+3. **Pack** the solution from `Solution/src`.
 4. **Solution checker gate** — blocks on any Critical finding. *(`--skip-solution-check`)*
 5. **Pre-deploy backup** of the target environment. *(`--no-backup`)*
 6. **Orphan cleanup (pre-import)** — reports, and for unmanaged solutions also deletes, components no longer in source. *(`--no-delete`)*
@@ -130,7 +130,8 @@ Components blocked by a dependency during pre-import cleanup are retried after t
 ## Artifacts
 
 Packed solution zips are written to `artifacts/`. `deploy` reuses the last packed zip when nothing's
-changed since in `Package/`, `Plugins/Plugins.csproj`, or `WebResources/WebResources.csproj` — so
+changed since in the package folder, the plugin projects, or the WebResources project file — the same
+list that scopes the clean check, so the two can't disagree — so
 promoting through test → uat → prod builds it once — and prints whether it reused or repacked, and
 why, on every run.
 
@@ -169,20 +170,47 @@ flowline deploy uat --path artifacts/ContosoSales_unmanaged.zip
 
 See [[03-Command-Reference#deploy]] for the full option reference.
 
-## Why no solution mapping (`--map`)
+## Why no solution mapping
 
-`pac solution pack` supports a mapping file that swaps in local build output for the DLL/web
-resources sitting in `Package/src`, instead of what `sync` captured from DEV. Flowline doesn't wire
-this up: `Package/src` is what was actually pushed to DEV and exercised there, and mapping at pack
-time would ship a binary nobody tested instead. See
-[[11-Philosophy#1-code-flows-up-configuration-flows-down--dev-is-the-verification-gate]] — deploy
-promotes what was tested, not what was built last.
+`pac solution pack`'s mapping file swaps in local build output at pack time instead of packing what
+`sync` captured from DEV. Flowline doesn't wire it up: `Solution/src` is what was pushed to DEV and
+exercised there, so `deploy` promotes what was tested, not what was built last. The full case is in
+[[11-Philosophy#1-code-flows-up-configuration-flows-down--dev-is-the-verification-gate]].
 
-It also doesn't hold up mechanically — plugin package versioning breaks mapping's file-identity
-lookup, forcing dual map files and build-output post-processing just to keep it working. See
-neronotte's [Your Dataverse solutions deserve better builds](https://dev.to/_neronotte/your-dataverse-solutions-deserve-better-builds-heres-how-3po9)
-and the follow-up [When plugin packages break your mapping files](https://dev.to/_neronotte/when-plugin-packages-break-your-mapping-files-and-how-to-fix-it-joc)
-for the issues you'll hit going down that road.
+### Keeping binaries out of git
+
+If your goal is just to keep binaries out of git — the usual reason teams reach for `--map` — you
+don't need mapping to get it.
+
+Two steps: gitignore the build artifacts, then copy them into `Solution/src` after building. The
+packed zip then carries your locally built output, with no binaries in git.
+
+**1. `.gitignore`:**
+
+```gitignore
+# Plugin assembly (classic)
+Solution/src/PluginAssemblies/**/*.dll
+
+# Plugin package (NuGet)
+Solution/src/pluginpackages/**/*.nupkg
+
+# Web resource content — keep the .data.xml manifests
+Solution/src/WebResources/**
+!Solution/src/WebResources/**/
+!Solution/src/WebResources/**/*.data.xml
+```
+
+**2. Copy build output into `Solution/src` after building, before `flowline deploy`:**
+
+```
+<plugin assembly .dll>   →  Solution/src/PluginAssemblies/<Assembly>/
+<plugin package .nupkg>  →  Solution/src/pluginpackages/<Package>/package/
+WebResources/dist/**     →  Solution/src/WebResources/<prefix>_<Solution>/
+```
+
+`deploy` packs what you copied in. Note this ships what pack time built, not what ran in DEV — the same
+trade `--map` makes — and it only covers *changing existing* components; a brand-new step or web
+resource still needs `push` + `sync` to create its manifest.
 
 ## Further reading
 

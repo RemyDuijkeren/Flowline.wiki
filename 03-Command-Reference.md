@@ -20,7 +20,7 @@ Available on every command:
 
 ## clone
 
-Bootstraps an existing Dataverse solution into a new Git repo. Creates `.flowline`, unpacks the solution XML into `Package/src/`, scaffolds the `Plugins` and `WebResources` projects, writes `AGENTS.md` and `CLAUDE.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
+Bootstraps an existing Dataverse solution into a new Git repo. Creates `.flowline`, unpacks the solution XML into `Solution/src/`, scaffolds the `Plugins` and `WebResources` projects, creates the solution file (`*.slnx`) and wires them up, writes `AGENTS.md` and `CLAUDE.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
 
 ```bash
 flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
@@ -45,7 +45,9 @@ If `prod`'s solution is managed, clone falls through to `uat`, then `test`, then
 
 **Solution file:** a new project gets a `.slnx`. A project that already has a `.sln` keeps it — clone writes the `.cdsproj` entry into whichever solution file is there and never converts one to the other. (`dotnet sln migrate` does that, if you want it.)
 
-**Safe to re-run:** if the solution hasn't been cloned yet, clone fetches it fresh. If it has (`Package.cdsproj` already exists), clone normally skips the fetch — except when you've switched to `--managed` and the local source doesn't have the managed layer yet, in which case it re-syncs `Package/src/` from Dataverse to pick it up, then continues as usual. Re-syncing overwrites `Package/src/` with the current Dataverse state, so commit any local edits there first. Everything else (solution file, `Plugins`/`WebResources` projects, `AGENTS.md`, `CLAUDE.md`) is left alone if already present — remove the specific part you want to recreate and re-run clone.
+**What it scaffolds:** `Solution/ContosoSales.cdsproj` plus `Solution/src/`, `Plugins/ContosoSales.Plugins.csproj`, and `WebResources/ContosoSales.WebResources.csproj`. Folders are the same in every Flowline repo; the project files are named after your solution, so the built assembly is `ContosoSales.Plugins.dll` rather than an anonymous `Plugins.dll`. Clone places what `pac` generates and never renames a project file — for the plugins project it runs `pac plugin init` in a directory named after the solution and then renames only that directory to `Plugins/`. Underscores in the solution name are kept verbatim.
+
+**Safe to re-run:** if the solution hasn't been cloned yet, clone fetches it fresh. If it has (`ContosoSales.cdsproj` already exists under `Solution/`), clone normally skips the fetch — except when you've switched to `--managed` and the local source doesn't have the managed layer yet, in which case it re-syncs `Solution/src/` from Dataverse to pick it up, then continues as usual. Re-syncing overwrites `Solution/src/` with the current Dataverse state, so commit any local edits there first. Everything else (solution file, `Plugins`/`WebResources` projects, `AGENTS.md`, `CLAUDE.md`) is left alone if already present — remove the specific part you want to recreate and re-run clone.
 
 `.flowline` is always re-saved (merging in any new URLs), and `DATAVERSE_CONTEXT.md` is always regenerated from the current solution state.
 
@@ -112,7 +114,7 @@ flowline sync
 | `--managed` | Export and unpack the managed solution in addition to unmanaged |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping (default: `patch`) |
 | `--no-build` | Skip the `dotnet build` validation step after syncing |
-| `-f`, `--force <specifier>` | Approves `dirty` (overwrite uncommitted local `Package/` changes), `config`, or `all` — see [Global flags](#global-flags) |
+| `-f`, `--force <specifier>` | Approves `dirty` (overwrite uncommitted local `Solution/src/` changes), `config`, or `all` — see [Global flags](#global-flags) |
 
 By default, Flowline syncs only the **unmanaged** solution.
 Pass `--managed` once to also export the managed package; the flag is saved to `.flowline` so all
@@ -261,7 +263,7 @@ The line below the grid sums it up: a warning if something's out of order, a nud
 Adds a `.cdsproj` to the project's solution file. `dotnet sln add` refuses a `.cdsproj` — and exits 0 while doing it, so a script can't even tell it failed ([dotnet/sdk#47638](https://github.com/dotnet/sdk/issues/47638)) — so Flowline writes the entry itself.
 
 ```bash
-flowline sln add Package/Package.cdsproj
+flowline sln add Solution/ContosoSales.cdsproj
 ```
 
 | Argument | Description |
@@ -272,9 +274,7 @@ flowline sln add Package/Package.cdsproj
 
 **Runs standalone.** No `.flowline`, no git repo, no PAC login needed — it only edits a local file. That's deliberate: the repos that need it are usually the ones not yet set up for Flowline.
 
-It finds the solution file by walking up from where you're standing, so running it from inside `Package/` works fine. Works with either format and never converts one to the other. With both a `.sln` and a `.slnx` present — what `dotnet sln migrate` leaves behind — it writes to the `.slnx` and tells you to delete the leftover, since a bare `dotnet build` can't choose between them.
-
-**It won't create a solution file.** With no `.sln` or `.slnx` in the current folder or any folder above it, it exits `3` (Not Found) and tells you to run `dotnet new sln` first. Creating one is the SDK's job — Flowline only covers what the SDK can't do.
+It finds the solution file by walking up from where you're standing, so running it from inside `Solution/` works fine.
 
 Re-running is safe: a project already in the solution file is reported and skipped, not duplicated.
 
