@@ -136,10 +136,6 @@ IDE, and everything keeps working — there is no Flowline setting for where the
 > [!TIP]
 > Flowline commands work from any directory inside the project — no need to `cd` back to the root. Flowline walks up from your current directory until it finds `.flowline` and uses that as the project root.
 
-> [!NOTE]
-> Existing projects on the old `solutions/<Name>/` layout need a one-time manual cutover before
-> upgrading. See `docs/folder-structure.md` in the main repo for the exact steps.
-
 ---
 
 ## Provisioning a DEV or TEST environment
