@@ -221,6 +221,14 @@ No PAC auth profile matches the target environment. Create one:
 pac auth create --environment https://yourorg-dev.crm4.dynamics.com --name "Dev"
 ```
 
+### `Session expired for '<user>'`
+
+Your PAC token has expired. Re-authenticate:
+
+```bash
+pac auth create --environment https://yourorg-dev.crm4.dynamics.com
+```
+
 ### `Multiple PAC auth profiles match <url>` (non-interactive)
 
 Multiple profiles are registered for that URL and none is active. Set one as active:
