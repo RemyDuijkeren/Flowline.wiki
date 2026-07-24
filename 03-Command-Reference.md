@@ -249,10 +249,10 @@ Configuration
 ─────────────────────────────────────────────────────────────────────
 — not deployed   ✗ auth failed   ↑ behind   ⚠ ahead   ● uncommitted
 
-Warning: an environment is ahead of an earlier stage — check the grid above.
+! an environment is ahead of an earlier stage — check the grid above.
 ```
 
-The grid shows the project's solution — always exactly one row — with its version across your pipeline, left to right in promotion order (Dev → Repo → Test → UAT → Prod). The arrows show how each stage compares to the one before it: green means caught up, cyan `↑` means behind (normal — just not promoted yet), red `⚠` means ahead (unexpected — usually something deployed out of band). A `—` means not deployed there yet, `✗` means the environment is configured but not authenticated, and `●` flags uncommitted changes in the repo folder. Environments without a configured URL are skipped entirely.
+The grid shows the project's solution — always exactly one row — with its version across your pipeline, left to right in promotion order (Dev → Repo → Test → UAT → Prod). The arrows show how each stage compares to the one before it: green means caught up, cyan `↑` means behind (normal — just not promoted yet), yellow `⚠` means ahead (unexpected — usually something deployed out of band). A `—` means not deployed there yet, red `✗` means the environment is configured but not authenticated, and `●` flags uncommitted changes in the repo folder. Environments without a configured URL are skipped entirely.
 
 The line below the grid sums it up: a warning if something's out of order, a nudge to promote if environments are just behind, or `All environments in sync.` when everything matches.
 
