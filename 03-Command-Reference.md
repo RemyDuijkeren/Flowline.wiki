@@ -72,7 +72,7 @@ flowline push
 | `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Every discovered plugin project must already have output in its `bin/Release` — with nothing to reflect, Flowline can't tell whether a project is a plugin project, and it fails rather than guess. Build first, or drop `--no-build`. No effect in standalone mode (`--pluginFile`/`--webresources`), which doesn't require building. |
 | `--no-publish` | Skip publishing web resources and Form Event Handlers after sync. Useful when pushing several solutions and publishing once at the end. |
 | `--dry-run` | Preview changes without touching Dataverse |
-| `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](05-Push-WebResources#form-event-registration)), `config`, or `all` — see [Global flags](#global-flags) |
+| `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step — or the plugin package that owns it, when the package owns nothing else; see [What push deletes](04-Push-Plugins-and-Custom-APIs#what-push-deletes-with-several-projects)), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](05-Push-WebResources#form-event-registration)), `config`, or `all` — see [Global flags](#global-flags) |
 
 **Plugin packaging:** push supports both the classic `.dll` and NuGet plugin packages (`.nupkg`), auto-detected from the build output. Override via `.flowline`'s `PluginPackageMode` key (`Auto`/`Nupkg`/`Dll`).
 

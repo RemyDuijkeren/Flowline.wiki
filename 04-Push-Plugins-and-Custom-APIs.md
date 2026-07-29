@@ -290,6 +290,15 @@ public class ApproveOrderApi : IPlugin
 }
 ```
 
+Pass `TableCollection` for **entity collection binding** — the API operates on a set of records rather than one:
+
+```csharp
+[CustomApi(TableCollection = "invoice")]
+public class BulkApproveApi : IPlugin { ... }
+```
+
+`Table` and `TableCollection` are mutually exclusive — an API binds to a single record or to a collection, never both. Setting both fails the push.
+
 Optional named properties:
 
 | Property           | Type              | Default            | Description                                                                                                                             |
@@ -439,6 +448,10 @@ That also means the folder and project names are yours. `Plugins/<SolutionName>.
 `push` removes registrations that no longer have source behind them. Assemblies and steps and Custom APIs follow different rules, because the underlying records aren't shaped the same way.
 
 **Assemblies and steps.** A step belongs to its plugin type, and a plugin type belongs to one assembly, so "which project owns this" always has an answer. Anything in the solution that no discovered project produces is an orphan — reported on every push, deleted only with `--force delete-orphans`. `push` accounts for every project it discovered, so a sibling's assembly is never mistaken for an orphan.
+
+Orphan detection runs for every plugin project, `.nupkg` or classic. Custom APIs are the exception even here: an orphan assembly's Custom APIs are deleted with it only when they name one of that assembly's own plugin types as their implementation — a Custom API sharing your publisher prefix but implemented elsewhere is never touched, and the cascade preview lists every Custom API it would delete.
+
+**Orphans left behind by a `.nupkg` project.** An assembly that belongs to a plugin package can't be deleted on its own — Dataverse only removes it with its package. So when every assembly a package owns is an orphan, `--force delete-orphans` deletes the package itself and the assemblies go with it. When the package still owns something else — an assembly in another solution, or one this push just registered — `push` leaves it alone and names the package, because deleting it would take the live assembly too. Remove that package yourself once you're sure.
 
 **Custom APIs are different.** A Custom API *points at* a plugin type as its implementation, rather than belonging to one. It can exist with no implementation at all, and there's no way to ask Dataverse for "the Custom APIs of this assembly" — only for everything under your publisher prefix, which spans every project and every repo that shares that prefix. So `push` deletes a Custom API only when it can prove the API is its own:
 
