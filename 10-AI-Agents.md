@@ -64,7 +64,8 @@ Each command description follows the **what + when + what-changes-after** patter
 
 | Command | What it does | When to run | What changes after |
 |---------|-------------|-------------|-------------------|
-| `clone` | Initialize project from Dataverse | One-time setup per solution | Folder structure, unpacked XML, Plugins and WebResources projects, `AGENTS.md`, `CLAUDE.md`, `DATAVERSE_CONTEXT.md` |
+| `init` | Create publisher + empty unmanaged solution in DEV, then scaffold | One-time setup when the solution does **not** exist in Dataverse yet | Publisher and solution created in DEV; then everything `clone` produces; DEV URL saved to `.flowline` |
+| `clone` | Initialize project from an **existing** Dataverse solution | One-time setup per solution that already exists | Folder structure, unpacked XML, Plugins and WebResources projects, `AGENTS.md`, `CLAUDE.md`, `DATAVERSE_CONTEXT.md` |
 | `push` | Register plugins and web resources to DEV | After plugin or web resource changes | DEV reflects current source; no pack/import involved |
 | `sync` | Export from DEV, bump version, unpack to XML | After testing changes in DEV | `Solution/src/` updated; build version bumped; `DATAVERSE_CONTEXT.md` regenerated |
 | `deploy` | Pack and import into target environment | After `sync` + commit | Target environment updated with current solution version |
@@ -88,6 +89,9 @@ flowline deploy prod               # promote to PROD
 ## Rules
 
 - **Use Flowline, not `pac solution` directly.** Flowline wraps PAC commands with correct sequencing, version bumping, and cleanup.
+- **Pick `init` vs `clone` by whether the solution already exists in Dataverse.** `init` creates one and refuses a unique name that's already taken; `clone` adopts an existing one and never creates. Guessing wrong costs a round-trip, not data.
+- **`init` runs against Sandbox and Developer environments only.** It's an allow-list — Production, Trial, Default and unknown types are all refused with exit `15`. It also never creates a `pac auth` profile; if none matches the target it errors naming `pac auth create`.
+- **`init` never prompts in a non-interactive run.** Pass `<name>`, `--dev <url>`, and `--publisher-prefix <prefix>` — each missing one fails naming the flag rather than hanging on a prompt.
 - **`sync` requires a clean working directory.** Exits `12` if there are uncommitted changes in `Solution/src/`. Commit or stash first.
 - **`deploy` packs from source, not from a previous export.** If local changes exist that haven't been synced to DEV, deploy would overwrite them. Flowline detects this drift and exits `15`. Run `sync` first.
 - **`--force <specifier>` is required for destructive operations in non-interactive mode.** `--force` always takes a value naming the exact hazard being approved (e.g. `--force dirty`, `--force config`) — a bare `--force` is a parse error, and an unrecognized value fails listing the ones valid for that command. Without it, Flowline exits `17` rather than asking for confirmation — safe for scripted use. See [[03-Command-Reference]] for the per-command `--force` vocabulary.
@@ -103,8 +107,8 @@ Solution/src/                          ← unpacked solution XML (git-diffable)
 Plugins/<SolutionName>.Plugins.csproj  ← plugin source, decorated with [Step] attributes
 WebResources/<SolutionName>.WebResources.csproj  ← web resource build project
 WebResources/dist/                     ← web resource files synced to Dataverse by push
-AGENTS.md                              ← scaffolded by flowline clone (this file)
-CLAUDE.md                              ← scaffolded by flowline clone (`@AGENTS.md` import)
+AGENTS.md                              ← scaffolded by flowline clone / init (this file)
+CLAUDE.md                              ← scaffolded by flowline clone / init (`@AGENTS.md` import)
 ```
 
 Need a genuine second solution in one repo? Two documented patterns: a separate repo per solution (default), or a nested `solutions/<Name>/` folder inside one repo containing multiple independent, self-contained Flowline projects (each with its own `.flowline`, `Solution/`, `Plugins/`, `WebResources/`) — this works via Flowline's existing upward `.flowline` discovery, no code changes required.

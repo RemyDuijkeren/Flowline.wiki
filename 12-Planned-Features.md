@@ -35,15 +35,3 @@ environment may be deactivated. Flowline does not currently restore their activa
 
 **Workaround until then:** re-activate manually via the maker portal or Dataverse API after deploying.
 
----
-
-## `flowline init` — create publisher and solution from the CLI
-
-Greenfield setup currently requires visiting the maker portal to create a publisher and solution before `flowline clone` can run. `flowline init` will do both from the CLI:
-
-```bash
-flowline init ContosoSales --prod https://contoso.crm4.dynamics.com --publisher-prefix cs
-```
-
-**Until then:** follow the [Greenfield workflow](01-Getting-Started#greenfield-workflow) in Getting Started — two manual maker portal steps, then `flowline clone`.
-

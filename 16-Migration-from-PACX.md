@@ -54,7 +54,9 @@ Always verify with `--dry-run` first to confirm Flowline's plan matches what PAC
 
 **Phase 2 — Project structure** (when you're ready)
 
-Run `flowline init` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root). From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root). The environment flag is required on this first run — there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
+
+`clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only — it *creates* a new publisher and solution, and would refuse a name that already exists.
 
 The steps below cover Phase 2 in detail. See also [Standalone push (without a Flowline project)](#standalone-push-without-a-flowline-project) in Step 2 if you want to stay in standalone mode longer.
 
@@ -238,8 +240,8 @@ Flowline uses `.flowline` to store environment URLs and solution config. Initial
 # Existing solution
 flowline clone MySolution --prod https://contoso.crm4.dynamics.com --dev https://contoso-dev.crm4.dynamics.com
 
-# New solution
-flowline init MySolution --prod https://contoso.crm4.dynamics.com
+# New solution — creates the publisher and solution in DEV, then scaffolds
+flowline init MySolution --dev https://contoso-dev.crm4.dynamics.com --publisher-prefix cs
 ```
 
 This creates `.flowline`, the solution folder structure, a `Plugins` project, and a `WebResources`

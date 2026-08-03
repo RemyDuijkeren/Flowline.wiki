@@ -2,6 +2,8 @@
 
 PAC CLI gives you the primitives. Flowline gives you the workflow: `clone → push → sync → deploy`, from the inner dev loop to production, in one tool.
 
+Starting from nothing? `flowline init` creates the publisher and an empty unmanaged solution in a DEV environment, then scaffolds the repo around it — no maker portal visit. Already have a solution in Dataverse? `flowline clone` adopts it. Either way you land in the same `push → sync → deploy` loop.
+
 Where PAC CLI already handles it, Flowline wraps — it doesn't re-implement. Where PAC has no answer, Flowline fills the gap.
 
 > Pipelines are buried steel — permits, compressors, years to commission. A flowline goes where the pipeline can't.

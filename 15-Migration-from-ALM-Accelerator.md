@@ -53,6 +53,7 @@ pipeline and manage code-first components separately.
 | Solution version increment | `flowline sync --bump patch` | Auto before export |
 | Early-bound type generation | `flowline generate` | |
 | Bootstrap from existing solution | `flowline clone` | |
+| Create a brand-new publisher + solution | `flowline init` | DEV-only (Sandbox/Developer); ALM Accelerator has no equivalent — it assumes the solution exists |
 | Verify connection | `flowline status` | |
 | Service principal auth (CI/CD) | `pac auth create --kind ServicePrincipal` | |
 | Per-env deployment settings (conn refs, env vars) | **No equivalent** | See [Known gaps](#known-gaps) |

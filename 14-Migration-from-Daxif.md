@@ -66,7 +66,9 @@ Always verify with `--dry-run` first to confirm Flowline's plan matches what Dax
 
 **Phase 2 — Project structure** (when you're ready)
 
-Run `flowline init` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root — no wrapper folder). From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root — no wrapper folder). The environment flag is required on this first run — there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
+
+`clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only — it *creates* a new publisher and solution, and would refuse a name that already exists.
 
 The steps below cover Phase 2 in detail.
 
@@ -397,7 +399,7 @@ Replace with Flowline CLI calls:
 | `SolutionExtract.fsx` | `flowline clone` (first time) / `flowline sync` |
 | `SolutionPack.fsx` | Built into `flowline deploy` |
 | `GenerateCSharpContext.fsx` | `flowline generate` |
-| `SolutionCreateDev.fsx` | `flowline init` (coming v1) |
+| `SolutionCreateDev.fsx` | `flowline init` |
 
 ---
 

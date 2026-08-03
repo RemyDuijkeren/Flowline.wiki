@@ -64,17 +64,7 @@ flowline deploy prod
 
 Use this when starting a brand-new solution — no existing Dataverse solution yet.
 
-Flowline does not yet have a `flowline init` command ([planned](12-Planned-Features#flowline-init--create-publisher-and-solution-from-the-cli)). Until it does, create the publisher and solution manually in the maker portal first, then clone the empty solution.
-
-**Step 1 — Create a publisher**
-
-Go to [make.powerapps.com](https://make.powerapps.com) → your environment → **Solutions → Publishers → New publisher**. Set a display name, name, and prefix (e.g. `Contoso`, `contoso`, prefix `cs`). Skip if a publisher already exists.
-
-**Step 2 — Create an empty solution**
-
-**Solutions → New solution**. Set the display name, select your publisher, and save. Leave the solution empty — Flowline scaffolds the local project structure during `clone`.
-
-**Step 3 — Clone the empty solution and start building**
+`flowline init` creates the publisher (reusing one if `--publisher-prefix` already exists) and an empty unmanaged solution directly via the Dataverse SDK — no maker portal visit needed — then scaffolds the repo the same way `clone` does.
 
 ```bash
 # Create a Git repo
@@ -82,11 +72,8 @@ mkdir contoso-flowline
 cd contoso-flowline
 git init
 
-# Bootstrap — clone works even on an empty solution
-flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
-
-# One-time: get a dev environment to push to (skip if you already have one)
-flowline provision dev
+# Create a publisher (or reuse one) + empty unmanaged solution in DEV, then scaffold the repo
+flowline init ContosoSales --dev https://contoso-dev.crm4.dynamics.com --publisher-prefix cs
 
 # Add plugin classes, web resources, and maker portal components
 # then use the same daily loop
@@ -94,6 +81,12 @@ flowline push
 flowline sync
 git commit -m "feat: initial solution"
 ```
+
+Omit `--dev` for an interactive picker instead of a URL — it lists the Sandbox and Developer environments in your tenant. Omit `--publisher-prefix` in an interactive session and Flowline prompts for it too, listing existing publishers plus a create-new choice. Omit the solution name as well (`flowline init`) and Flowline prompts for that first, before the picker. See [[03-Command-Reference#init]] for the full flag reference.
+
+**Create is Sandbox/Developer-only** — an allow-list, so Production, Trial, Default and unknown environment types are all refused, not just Production. Run it non-interactively (CI, or any run without a TTY) and all three of `<name>`, `--dev` and `--publisher-prefix` are required: each missing one fails naming the flag rather than hanging on a prompt.
+
+Adopting a solution that already exists instead? Run `flowline clone` with no solution name and no environment configured — it prompts through its own environment picker (broader than init's: every type except Default and Teams, since a clone source is usually PROD), then lists that environment's unmanaged solutions to pick from. Clone only adopts; creating a solution stays with `init`.
 
 ---
 

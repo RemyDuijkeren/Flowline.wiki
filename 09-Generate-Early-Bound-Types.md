@@ -8,7 +8,7 @@ discovery so you don't have to maintain a manual filter list.
 
 ## When to run
 
-- After `clone`, to get types before writing any plugin code
+- After `clone` or `init`, to get types before writing any plugin code
 - When entities or Custom APIs change in Dataverse and you want updated classes
 - On a new dev machine after cloning the repo
 
