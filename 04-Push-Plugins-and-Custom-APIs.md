@@ -66,6 +66,15 @@ public class SetNamePostCreatePlugin : IPlugin { ... }
 
 The logical name is lowercase, found in the maker portal under **Table → Properties → Name**.
 
+**Use the early-bound constant instead of a string literal** when the table has a generated type. `flowline generate` emits `EntityLogicalName` as a `const string`, so it is legal in an attribute — typos become compile errors, and Find All References tells you which plugins touch a table:
+
+```csharp
+[Step(SalesOrderDetail.EntityLogicalName)]
+public class OrderLineDeleteGuardPreDeletePlugin : IPlugin { ... }
+```
+
+See [Generate Early-Bound Types](09-Generate-Early-Bound-Types).
+
 **Registering on all tables:** pass `"none"` explicitly:
 
 ```csharp
@@ -298,6 +307,16 @@ public class BulkApproveApi : IPlugin { ... }
 ```
 
 `Table` and `TableCollection` are mutually exclusive — an API binds to a single record or to a collection, never both. Setting both fails the push.
+
+Both take any `const string`, so the early-bound constant works here as well:
+
+```csharp
+[CustomApi(SalesOrder.EntityLogicalName)]
+public class ApproveOrderApi : IPlugin { ... }
+
+[CustomApi(TableCollection = Invoice.EntityLogicalName)]
+public class BulkApproveApi : IPlugin { ... }
+```
 
 Optional named properties:
 
