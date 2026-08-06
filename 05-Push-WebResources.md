@@ -46,13 +46,13 @@ tab, or an IFRAME control — with one extra token identifying it:
 
 ```javascript
 // flowline:onchange account "Account Main" creditlimit
-export function onCreditLimitChange(executionContext) { ... }
+export function onChangeCreditlimit(executionContext) { ... }
 
 // flowline:tabstatechange account "Account Main" Summary
-export function onSummaryTabStateChange(executionContext) { ... }
+export function tabStateChangeSummary(executionContext) { ... }
 
 // flowline:onreadystatecomplete account "Account Main" myFrame
-export function onMyFrameReadyStateComplete(executionContext) { ... }
+export function onReadyStateCompleteMyFrame(executionContext) { ... }
 ```
 
 - `<entity>` — the table's logical name (e.g. `account`).
@@ -64,9 +64,13 @@ export function onMyFrameReadyStateComplete(executionContext) { ... }
   editor's control properties. The form editor always renders `IFRAME_` as a fixed prefix there, so
   you can write just the suffix (`myFrame`) or the full id (`IFRAME_myFrame`) — both resolve to the
   same control.
-- `Function` — optional. Defaults to `onLoad`/`onSave`, `on<Attribute>Change`,
-  `on<TabName>TabStateChange`, or `on<ControlName>ReadyStateComplete`. Name it explicitly to use a
-  different exported function.
+- `Function` — optional. The default is one rule for every directive: **camelCase the directive
+  token, then append the PascalCased scope token** — `onChange<Attribute>`,
+  `tabStateChange<TabName>`, `onReadyStateComplete<ControlName>`, and `onLoad`/`onSave` with nothing
+  appended. For `onchange` only, the attribute's publisher prefix is stripped first, so
+  `new_credit_limit` gives `onChangeCreditLimit` — tab and IFRAME names are maker-assigned
+  form-design names rather than schema names, so nothing is stripped there. Name the function
+  explicitly to use a different exported one.
 - `(param1,param2)` — optional comma-separated parameter list passed to the handler, same as the
   Dataverse form editor's own "Comma separated list of parameters" field.
 - Only **Main** and **Quick Create** forms are supported.
