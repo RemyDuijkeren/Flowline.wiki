@@ -43,8 +43,6 @@ Every `--prod`/`--uat`/`--test`/`--dev` URL you pass is saved to `.flowline`, re
 
 **Clone source:** the solution is unpacked from the first **unmanaged** match among the environments you've configured, checked in `prod` → `uat` → `test` → `dev` order. Clone fails if none of them has an unmanaged copy.
 
-**Solution file:** a new project gets a `.slnx`. A project that already has a `.sln` keeps it — clone writes the `.cdsproj` entry into whichever solution file is there.
-
 **What it scaffolds:** `Solution/ContosoSales.cdsproj` plus `Solution/src/`, `Plugins/ContosoSales.Plugins.csproj`, and `WebResources/ContosoSales.WebResources.csproj`. Folders are the same in every Flowline repo; the project files are named after your solution, so the built assembly is `ContosoSales.Plugins.dll`.
 
 **Safe to re-run:** anything already present (solution file, `Plugins`/`WebResources` projects, `AGENTS.md`, `CLAUDE.md`) is left alone — remove the part you want to recreate and re-run clone. `.flowline` is re-saved with any new URLs merged in, and `DATAVERSE_CONTEXT.md` is regenerated from the current solution state.
