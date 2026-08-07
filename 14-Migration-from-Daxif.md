@@ -33,7 +33,7 @@ early-bound type generation — as a conventional CLI tool with no F# knowledge 
 
 ## Before you start
 
-- [ ] Install PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool` (Windows alternative: `winget install Microsoft.PowerAppsCLI`)
+- [ ] Install PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool`
 - [ ] Install Flowline: `dotnet tool install --global Flowline`
 - [ ] Authenticate: `pac auth create --environment https://your-org.crm4.dynamics.com`
 - [ ] Verify: `flowline status`

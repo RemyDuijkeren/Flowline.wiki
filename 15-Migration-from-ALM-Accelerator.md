@@ -68,7 +68,7 @@ pipeline and manage code-first components separately.
 
 ## Before you start
 
-- [ ] Install PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool` (Windows alternative: `winget install Microsoft.PowerAppsCLI`)
+- [ ] Install PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool`
 - [ ] Install Flowline: `dotnet tool install --global Flowline`
 - [ ] Authenticate to your DEV environment: `pac auth create --environment https://your-dev.crm4.dynamics.com`
 - [ ] Verify: `flowline status`

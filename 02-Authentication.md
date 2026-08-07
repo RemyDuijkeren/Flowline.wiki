@@ -266,8 +266,6 @@ Flowline shows the PAC CLI version and asks you to update:
 
 ```bash
 dotnet tool update --global Microsoft.PowerApps.CLI.Tool
-# or
-winget upgrade Microsoft.PowerAppsCLI
 ```
 
 ---
