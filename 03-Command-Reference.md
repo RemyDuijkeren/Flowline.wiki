@@ -78,10 +78,6 @@ Omit `[name]`, `--dev`, or `--publisher-prefix` in an interactive session and Fl
 
 Need a DEV environment first? Run `flowline provision dev --prod <prod-url>`, or create one in the Power Platform admin center, then re-run `init`.
 
-**Auth.** Flowline switches to an existing `pac auth` profile matching the resolved environment; if none matches, it errors naming the `pac auth create` command to run.
-
-On success, the chosen environment becomes the project's `DEV` role in `.flowline` (`✓ DEV set to <name> (<url>)`). If the scaffold or `dotnet build` fails after the publisher and solution already exist in Dataverse, Flowline prints their identifiers and the environment URL so you can clean up or retry.
-
 ---
 
 ## push
