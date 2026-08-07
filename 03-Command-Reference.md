@@ -12,8 +12,8 @@ Available on every command:
 |---|---|
 | `-h`, `--help` | Show help for the command. Works on every subcommand: `flowline push --help`, `flowline deploy --help`, etc. |
 | `-v`, `--verbose` | Show detailed command output |
-| `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). Each command accepts only the values it actually gates — passing one that doesn't apply fails with an error naming the values that do; `status` gates nothing, so passing `--force` there is always an error. `all` approves everything a command gates. `config` approves a `.flowline` config overwrite and is accepted by every command except `status` and `deploy` (`deploy` never writes `.flowline` — see its own section for its `first-import` hazard instead). See each command's own section for its command-specific hazards. |
-| `--no-cache` | Re-run all pre-flight checks instead of using cached results. Flowline caches tool version probes, environment info, and solution metadata (TTLs: 7 days / 12 hours / 4 hours) so commands start instantly. Use this when the cache is stale but the TTL hasn't expired yet — e.g. you just created a new solution or switched PAC auth profiles. |
+| `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). `all` approves every hazard a command gates. `config` approves a `.flowline` config overwrite. Each command's section lists the hazards it gates. |
+| `--no-cache` | Re-run all pre-flight checks instead of using cached results. Use it when the cache is stale — you just created a solution, or switched PAC auth profiles. |
 | `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking — the switch is not restored afterward. See [[02-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
 
 ---
@@ -26,18 +26,13 @@ Bootstraps an existing Dataverse solution into a new Git repo. Creates `.flowlin
 flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
 ```
 
-**Interactive mode:** run `clone` with no `[solution]` and no environment configured, and it prompts instead of erroring — a tenant-wide environment picker (framed as choosing your DEV/source-of-truth environment, and listing every type except Default and Teams — neither is an ALM environment), then a list of that environment's **unmanaged** solutions to pick from. Managed solutions are hidden, with a count of how many were skipped, and the environment's `Default` solution — the catch-all every unmanaged component lands in — is never listed. Picking one confirms the `.flowline` role to save it under, defaulting to DEV. With a solution name and environment flags fully specified, `clone` runs exactly as documented below — no prompts.
+**Interactive mode:** run `clone` with no `[solution]` and no environment configured, and it prompts — first a tenant-wide environment picker, then that environment's **unmanaged** solutions. Picking one confirms the `.flowline` role to save it under, defaulting to DEV. Pass a solution name and environment flags and clone runs without prompting.
 
-Clone never creates a solution: it adopts what's already in Dataverse, and creating one belongs to [`init`](#init) (which is DEV-only, while a clone source is usually PROD). If the chosen environment has no unmanaged solution, clone stops and points at `init` — exit code `0`, since nothing failed:
-
-```
-→ Nothing to clone in 'Contoso Dev' — no unmanaged solution there.
-Next: Run 'flowline init <name>' to create one in DEV, or re-run 'flowline clone' and pick the environment that holds your solution.
-```
+Clone adopts a solution that already exists in Dataverse. To create one, use [`init`](#init).
 
 | Argument / Option | Description |
 |---|---|
-| `[solution]` | Solution to clone — omit to pick one interactively (clone never creates; use [`init`](#init) for that) |
+| `[solution]` | Solution to clone — omit to pick one interactively |
 | `--prod <url>` | Production environment URL — saved to `.flowline`. Required on first run; omit once set. |
 | `--uat <url>` | UAT environment URL — saved to `.flowline` when provided. Typically set via `flowline provision uat` instead. |
 | `--test <url>` | Test environment URL — saved to `.flowline` when provided. Typically set via `flowline provision test` instead. |
@@ -46,25 +41,22 @@ Next: Run 'flowline init <name>' to create one in DEV, or re-run 'flowline clone
 
 Every `--prod`/`--uat`/`--test`/`--dev` URL you pass is saved to `.flowline`, regardless of which environment the solution actually gets cloned from. So you can use `clone` to register any environment, not just the source. Re-run it later with just the flag for a new one (e.g. `flowline clone ContosoSales --uat https://contoso-uat.crm4.dynamics.com`) to add it without repeating the rest of the setup.
 
-**Clone source:** the solution is unpacked from the first **unmanaged** match among the environments you've configured, checked in `prod` → `uat` → `test` → `dev` order — it doesn't always come from `prod`.
+**Clone source:** the solution is unpacked from the first **unmanaged** match among the environments you've configured, checked in `prod` → `uat` → `test` → `dev` order. Clone fails if none of them has an unmanaged copy.
 
-This mirrors Flowline's promotion ladder in reverse: PROD is the canonical baseline, so its solution state is preferred; UAT is checked next as the highest-fidelity environment below it, ahead of Test/Dev, which are short-lived and more likely to have diverged.
+**Solution file:** a new project gets a `.slnx`. A project that already has a `.sln` keeps it — clone writes the `.cdsproj` entry into whichever solution file is there.
 
-If `prod`'s solution is managed, clone falls through to `uat`, then `test`, then `dev`; it fails if none of the configured environments has an unmanaged copy.
+**What it scaffolds:** `Solution/ContosoSales.cdsproj` plus `Solution/src/`, `Plugins/ContosoSales.Plugins.csproj`, and `WebResources/ContosoSales.WebResources.csproj`. Folders are the same in every Flowline repo; the project files are named after your solution, so the built assembly is `ContosoSales.Plugins.dll`.
 
-**Solution file:** a new project gets a `.slnx`. A project that already has a `.sln` keeps it — clone writes the `.cdsproj` entry into whichever solution file is there and never converts one to the other. (`dotnet sln migrate` does that, if you want it.)
+**Safe to re-run:** anything already present (solution file, `Plugins`/`WebResources` projects, `AGENTS.md`, `CLAUDE.md`) is left alone — remove the part you want to recreate and re-run clone. `.flowline` is re-saved with any new URLs merged in, and `DATAVERSE_CONTEXT.md` is regenerated from the current solution state.
 
-**What it scaffolds:** `Solution/ContosoSales.cdsproj` plus `Solution/src/`, `Plugins/ContosoSales.Plugins.csproj`, and `WebResources/ContosoSales.WebResources.csproj`. Folders are the same in every Flowline repo; the project files are named after your solution, so the built assembly is `ContosoSales.Plugins.dll` rather than an anonymous `Plugins.dll`. Clone places what `pac` generates and never renames a project file — for the plugins project it runs `pac plugin init` in a directory named after the solution and then renames only that directory to `Plugins/`. Underscores in the solution name are kept verbatim.
-
-**Safe to re-run:** if the solution hasn't been cloned yet, clone fetches it fresh. If it has (`ContosoSales.cdsproj` already exists under `Solution/`), clone normally skips the fetch — except when you've switched to `--managed` and the local source doesn't have the managed layer yet, in which case it re-syncs `Solution/src/` from Dataverse to pick it up, then continues as usual. Re-syncing overwrites `Solution/src/` with the current Dataverse state, so commit any local edits there first. Everything else (solution file, `Plugins`/`WebResources` projects, `AGENTS.md`, `CLAUDE.md`) is left alone if already present — remove the specific part you want to recreate and re-run clone.
-
-`.flowline` is always re-saved (merging in any new URLs), and `DATAVERSE_CONTEXT.md` is always regenerated from the current solution state.
+> [!WARNING]
+> Switching an already-cloned project to `--managed` re-syncs `Solution/src/` from Dataverse, overwriting it. Commit local edits there first.
 
 ---
 
 ## init
 
-Creates a new publisher (or reuses an existing one) and an empty **unmanaged** solution in a DEV environment via the Dataverse SDK, then runs the same scaffold `clone` does — `.flowline`, `Solution/<name>.cdsproj` + `Solution/src/`, `Plugins`/`WebResources` projects, `AGENTS.md`/`CLAUDE.md`, and the initial `DATAVERSE_CONTEXT.md`. It's the only command that creates a solution — `clone` adopts existing ones and never offers to create.
+Creates a new publisher (or reuses an existing one) and an empty **unmanaged** solution in a DEV environment, then runs the same scaffold `clone` does — `.flowline`, `Solution/<name>.cdsproj` + `Solution/src/`, `Plugins`/`WebResources` projects, `AGENTS.md`/`CLAUDE.md`, and the initial `DATAVERSE_CONTEXT.md`. Use it for a greenfield solution; use [`clone`](#clone) for one that already exists.
 
 ```bash
 flowline init ContosoSales --dev https://contoso-dev.crm4.dynamics.com --publisher-prefix cs
@@ -72,29 +64,25 @@ flowline init ContosoSales --dev https://contoso-dev.crm4.dynamics.com --publish
 
 | Argument / Option | Description |
 |---|---|
-| `[name]` | Solution **unique name** — matches `clone [solution]`'s positional. `[A-Za-z0-9_]` only, starts with a letter or underscore, at most 65 characters, and not a C# keyword (it becomes the plugin namespace). Checked, and refused, before anything is created in Dataverse — as is a name that already exists in the target environment. Omit it and Flowline prompts for it (before the environment picker); with no TTY, omitting it fails naming the argument. |
-| `--dev <url>` | Target DEV environment. Omit for a tenant-wide interactive picker, which lists only the Sandbox and Developer environments in your tenant — the ones create is allowed to run against. With no TTY, omitting it fails naming the flag. |
+| `[name]` | Solution **unique name**. `[A-Za-z0-9_]` only, starts with a letter or underscore, at most 65 characters, and not a C# keyword (it becomes the plugin namespace). |
+| `--dev <url>` | Target DEV environment. Omit for a tenant-wide picker listing the Sandbox and Developer environments in your tenant. |
 | `--display-name <text>` | Solution friendly name, at most 256 characters. Defaults to a humanized form of `<name>` (`DWE_Base` → `DWE Base`). |
-| `--publisher-prefix <prefix>` | Reuses the existing publisher whose customization prefix matches, or creates one. Required — prompted interactively (existing publishers plus a create-new choice), or fails naming the flag with no TTY. 2–8 alphanumeric characters, starts with a letter, and must not start with `mscrm` (reserved by Dataverse). |
-| `--publisher-name <text>` | Friendly name for a **newly created** publisher. Defaults to the prefix. Ignored when the prefix matches an existing publisher — that publisher's name is left untouched. |
+| `--publisher-prefix <prefix>` | Reuses the existing publisher whose customization prefix matches, or creates one. 2–8 alphanumeric characters, starts with a letter, and must not start with `mscrm` (reserved by Dataverse). |
+| `--publisher-name <text>` | Friendly name for a **newly created** publisher. Defaults to the prefix. Ignored when the prefix matches an existing publisher. |
 
-Long flag names only — no short aliases (`-pp`/`-pn`).
+Omit `[name]`, `--dev`, or `--publisher-prefix` in an interactive session and Flowline prompts for each in turn; with no TTY it fails naming the missing one. Long flag names only — no short aliases.
 
-**DEV-only.** Create runs against **Sandbox and Developer environments only** — it's an allow-list, not a Production ban, so a Production, Trial, Default, Teams, or unknown-type environment is refused the same way:
+**DEV-only.** `init` runs against **Sandbox and Developer environments only**:
 
 ```
 'Contoso Prod' (Production) isn't a Sandbox or Developer environment — create only runs against DEV-type environments.
 ```
 
-The check reads the target's actual Dataverse environment type, not the `.flowline` role (which doesn't exist yet on a fresh project), so it applies identically whether the environment came from `--dev` or the interactive picker.
+Need a DEV environment first? Run `flowline provision dev --prod <prod-url>`, or create one in the Power Platform admin center, then re-run `init`.
 
-Picking **`+ Create new environment for DEV role`** in the picker doesn't create anything — `init` can't provision environments. It prints the way forward (`flowline provision dev --prod <prod-url>`, or create one in the Power Platform admin center) and exits `0` so you can re-run `init` afterwards.
+**Auth.** Flowline switches to an existing `pac auth` profile matching the resolved environment; if none matches, it errors naming the `pac auth create` command to run.
 
-**Auth.** Flowline never creates a `pac auth` profile and never launches an interactive login. It switches to an existing profile matching the resolved environment; if none matches, it errors naming the `pac auth create` command to run.
-
-**Order of checks.** The name is validated, and a bad one refused, before the environment picker is shown; the publisher prefix is required before Flowline connects to Dataverse. So the cheap refusals land before any round-trip or picker time is spent. The solution name is also checked against the target environment for a collision before anything is written — `init` never adopts or overwrites an existing solution.
-
-On success, the chosen environment becomes the project's `DEV` role in `.flowline`, confirmed with a line naming it (`✓ DEV set to <name> (<url>)`). If scaffold or `dotnet build` fails *after* the publisher and solution already exist in Dataverse, Flowline prints the created publisher and solution identifiers and the environment URL so you can clean up or retry, rather than discarding them silently.
+On success, the chosen environment becomes the project's `DEV` role in `.flowline` (`✓ DEV set to <name> (<url>)`). If the scaffold or `dotnet build` fails after the publisher and solution already exist in Dataverse, Flowline prints their identifiers and the environment URL so you can clean up or retry.
 
 ---
 

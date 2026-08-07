@@ -99,8 +99,9 @@ Either way, push refuses to run when `dist/` is missing or empty — an empty fo
 
 ## Writing scripts
 
-You can write scripts in **TypeScript** or plain **JavaScript** — whichever you prefer. The scaffold
-uses TypeScript by default, but Rollup handles `.js` files identically. Mix and match freely.
+You can write scripts in **TypeScript** or plain **JavaScript** — whichever you prefer. Rollup handles
+both identically, so mix and match freely. `clone` scaffolds one starter of each — `src/example.ts`
+and `src/example-js.js` — rename whichever suits you and delete the other.
 
 ### ES modules
 
@@ -161,6 +162,11 @@ src/contact.ts          →  dist/contact.js
 
 Files in `src/modules/` are shared code — they are imported by entry points but not compiled as
 standalone files.
+
+Both the output filename and the IIFE global come from the entry point's stem, so two entry points
+may not share one: `src/account.ts` and `src/account.js` would both build to `dist/account.js` and
+overwrite each other. That is also why the scaffold's JavaScript starter is named `example-js.js`
+rather than `example.js`.
 
 ### Shared code
 
