@@ -91,7 +91,7 @@ flowline push
 | Argument / Option | Description |
 |---|---|
 | `[solution]` | Solution to push — required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
-| `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `formevents`, `plugins`, or `assemblyonly`. Can be specified multiple times. |
+| `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `plugins`, or `assemblyonly`. Can be specified multiple times. `webresources` covers Form Event Handler registration too. |
 | `-p`, `--pluginFile <path>` | Prebuilt plugin assembly (`.dll`) or plugin package (`.nupkg`) — for standalone use |
 | `-w`, `--webresources <path>` | Web resource folder — for standalone use |
 | `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override or in standalone mode. |
@@ -169,6 +169,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | `<target>` | Target environment: `prod`, `uat`, `test`, `dev`, or a URL |
 | `--path <zip>` | Import this pre-built solution zip instead of packing from source |
 | `--skip-dtap-check` | Skip DTAP promotion checks (existence and version) |
+| `--skip-component-check` | Skip the missing-component gate that checks the target before importing |
 | `--skip-solution-check` | Skip the solution checker gate |
 | `--no-backup` | Skip the pre-deploy environment backup |
 | `--no-delete` | Report orphan components without deleting them |
@@ -176,8 +177,9 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 
 By default, `deploy` imports the **unmanaged** solution — managed/unmanaged mode is configured via
 `clone --managed`/`sync --managed`, not a `deploy` flag. `deploy` enforces promotion order (DTAP
-gate), confirms before a solution's first import to a target, runs the solution checker, takes a
-pre-deploy backup, and cleans up orphaned components. See [[07-Deploy]] for details on all of that.
+gate), confirms before a solution's first import to a target, checks the target for components the
+solution needs and it lacks, runs the solution checker, takes a pre-deploy backup, and cleans up
+orphaned components. See [[07-Deploy]] for details on all of that.
 
 When `--path` is omitted, repeated deploys of unchanged source reuse the last packed artifact instead
 of repacking (build once, promote through test/uat/prod); pass `--path` explicitly for CI pipelines

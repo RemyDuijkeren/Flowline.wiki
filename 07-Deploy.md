@@ -32,11 +32,15 @@ Each step below has its own section further down, with the flag that skips it:
 1. **Validate target** — confirms the environment exists and its managed/unmanaged type matches what you're deploying.
 2. **DTAP gate** — the solution must already exist in the nearest predecessor environment, at an equal or higher version. *(`--skip-dtap-check`)*
 3. **Pack** the solution from `Solution/src`.
-4. **Solution checker gate** — blocks on any Critical finding. *(`--skip-solution-check`)*
-5. **Pre-deploy backup** of the target environment. *(`--no-backup`)*
-6. **Orphan cleanup (pre-import)** — reports, and for unmanaged solutions also deletes, components no longer in source. *(`--no-delete`)*
-7. **Import** — as a Dataverse Upgrade if the managed solution already exists in the target, otherwise a plain import. Plugin steps and workflows are always activated on import; unmanaged imports also publish all customization changes (see [Managed vs unmanaged](#managed-vs-unmanaged)).
-8. **Orphan cleanup (post-import)** — retries anything deferred by a dependency in step 6.
+4. **Missing-component gate** — asks the target which components the packed solution needs and it doesn't have, and stops before anything is written. *(`--skip-component-check`)*
+5. **Solution checker gate** — blocks on any Critical finding. *(`--skip-solution-check`)*
+6. **Pre-deploy backup** of the target environment. *(`--no-backup`)*
+7. **Orphan cleanup (pre-import)** — reports, and for unmanaged solutions also deletes, components no longer in source. *(`--no-delete`)*
+8. **Import** — as a Dataverse Upgrade if the managed solution already exists in the target, otherwise a plain import. Plugin steps and workflows are always activated on import; unmanaged imports also publish all customization changes (see [Managed vs unmanaged](#managed-vs-unmanaged)).
+9. **Orphan cleanup (post-import)** — retries anything deferred by a dependency in step 7.
+
+The missing-component gate runs ahead of the solution checker and the backup deliberately: it takes
+seconds and writes nothing, so a deploy that was never going to import stops before the slow work.
 
 ## Managed vs unmanaged
 
@@ -78,6 +82,34 @@ flowline deploy prod --skip-dtap-check   # bypass existence and version checks
 ```
 
 A notice prints when the gate is skipped, identifying which predecessor was bypassed.
+
+## Missing-component gate
+
+An import fails when the solution references something the target doesn't have — a table, a field, a
+form, a first-party app. Dataverse reports that failure part-way through the import, and it stops at
+the *first* unresolvable dependency, so you fix one, re-sync, re-import, and get told about the next.
+
+Before importing, `deploy` hands the packed solution to the target and asks which of the components
+it requires are absent there. Every one of them comes back in a single pass, so a chain of failed
+imports collapses into one report. The check is read-only and takes seconds.
+
+When something is missing, the deploy stops before anything is written. The terminal names the first
+five components — each with the solution that owns it — and points at the full report written beside
+the packed artifact. A clean run removes a report left by an earlier blocked run, so the file's
+presence always describes the latest attempt.
+
+The owning solution is what tells you which fix applies. A component from one of your own solutions
+usually means removing the dependency in DEV and running `sync`; a component owned by a first-party
+Dynamics 365 app usually means installing that app in the target. The failure names both routes
+rather than guessing.
+
+A check that can't run at all — no privileges, no connection — is reported differently from one that
+ran and found components missing, with its own exit code, so a permissions problem never reads as a
+broken solution.
+
+```bash
+flowline deploy prod --skip-component-check   # bypass the missing-component gate
+```
 
 ## Solution checker gate
 
@@ -165,6 +197,7 @@ flowline deploy uat --path artifacts/ContosoSales_unmanaged.zip
 | `--path <zip>` | Import this pre-built solution zip instead of packing from source |
 | `--no-delete` | Print the orphan report without executing deletions |
 | `--skip-dtap-check` | Skip existence and version promotion checks |
+| `--skip-component-check` | Skip the missing-component gate |
 | `--skip-solution-check` | Skip the solution checker gate |
 | `--no-backup` | Skip the pre-deploy environment backup |
 
