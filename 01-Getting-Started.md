@@ -10,7 +10,7 @@ officially tested — if you hit a platform-specific issue, please [open an issu
 - [PAC CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction): `dotnet tool install --global Microsoft.PowerApps.CLI.Tool`
 
 > [!WARNING]
-> Don't install PAC CLIusing winget on Windows, that wil install an old version.
+> Don't install PAC CLI using winget on Windows, that wil install an old version.
 
 ## Install Flowline
 
