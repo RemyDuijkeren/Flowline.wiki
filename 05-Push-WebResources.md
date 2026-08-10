@@ -110,6 +110,46 @@ export function onLoad(executionContext) { ... }
 `flowline deploy`, any resource listed in a `// flowline:depends` annotation is protected from
 orphan cleanup — it will not be deleted even if it is absent from your local solution.
 
+### Referencing a resource another solution owns
+
+Flowline will not push a web resource that a different solution already owns. If a local file's
+logical name matches a resource owned elsewhere, the push fails before anything is written:
+
+```
+✗ 'lib/validation.js': 'dh_/lib/validation.js' is already owned by 'ContosoCore' —
+  cross-solution co-management isn't supported. Reference it with // flowline:depends instead.
+```
+
+Two solutions maintaining the same resource means whichever deployed last wins, silently. Rather than
+let that happen, Flowline stops. A resource owned by a **managed** solution is refused for a related
+reason: writing to it would create an unmanaged layer over the vendor's component.
+
+To depend on a shared resource without owning it, declare it and keep the file out of your web
+resource folder:
+
+```javascript
+// flowline:depends dh_/lib/validation.js
+
+export function onLoad(executionContext) { ... }
+```
+
+If the file *is* still in your folder, the annotation is enough to keep the push working — the file is
+skipped rather than pushed — but Flowline warns, because the file is doing nothing there:
+
+```
+! 'dh_/lib/validation.js' is owned by 'ContosoCore' — not pushed.
+  The dependency's declared, so the file isn't needed in WebResources/dist/. Remove it.
+```
+
+Use a **fully qualified** name when the target lives in another solution. A bare filename is resolved
+by matching against resources Flowline can see, so a name that matches more than one candidate is
+rejected with a message asking you to qualify it — and a name Flowline cannot see at all is written to
+the dependency as typed, which the maker portal will not resolve.
+
+A resource that exists in Dataverse but belongs to no other solution is not affected by any of this —
+it is adopted into your solution as before. That is the normal case when adopting a solution that was
+built outside Flowline.
+
 ### Syntax
 
 - One logical name per line: `// flowline:depends <webresource-logical-name>`.
