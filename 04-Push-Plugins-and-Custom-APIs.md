@@ -121,11 +121,16 @@ Register snapshots of the record before and after the operation.
 
 **Availability by message and stage:**
 
-|        | PreImage      | PostImage          |
-|--------|---------------|--------------------|
-| Create | Not available | PostOperation only |
-| Update | Any stage     | PostOperation only |
-| Delete | Any stage     | Not available      |
+|                  | PreImage      | PostImage          |
+|------------------|---------------|--------------------|
+| `Create`         | Not available | PostOperation only |
+| `CreateMultiple` | Not available | PostOperation only |
+| `Update`         | Any stage     | PostOperation only |
+| `UpdateMultiple` | Any stage     | PostOperation only |
+| `Delete`         | Any stage     | Not available      |
+
+`Assign`, `DeliverIncoming`, `DeliverPromote`, `Merge`, `Route`, `Send`, and `SetState` also support
+images. Any other message is an error.
 
 Violations are errors — Flowline throws during `flowline push`.
 
