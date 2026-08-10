@@ -22,6 +22,7 @@ for `pac solution pack --map` — see [Why no solution mapping](07-Deploy#why-no
 
 ```bash
 flowline sync                  # sync the solution configured in .flowline
+flowline pull                  # alias for sync
 ```
 
 After sync completes, Flowline prints a human-readable summary of what changed — entities and

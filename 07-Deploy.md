@@ -39,9 +39,6 @@ Each step below has its own section further down, with the flag that skips it:
 8. **Import** — as a Dataverse Upgrade if the managed solution already exists in the target, otherwise a plain import. Plugin steps and workflows are always activated on import; unmanaged imports also publish all customization changes (see [Managed vs unmanaged](#managed-vs-unmanaged)).
 9. **Orphan cleanup (post-import)** — retries anything deferred by a dependency in step 7.
 
-The missing-component gate runs ahead of the solution checker and the backup deliberately: it takes
-seconds and writes nothing, so a deploy that was never going to import stops before the slow work.
-
 ## Managed vs unmanaged
 
 By default, `deploy` imports the **unmanaged** solution. Managed/unmanaged mode is configured
@@ -85,27 +82,19 @@ A notice prints when the gate is skipped, identifying which predecessor was bypa
 
 ## Missing-component gate
 
-An import fails when the solution references something the target doesn't have — a table, a field, a
-form, a first-party app. Dataverse reports that failure part-way through the import, and it stops at
-the *first* unresolvable dependency, so you fix one, re-sync, re-import, and get told about the next.
+Before importing, `deploy` asks the target which components the solution needs but doesn't have there
+yet — a table, a field, a form, a first-party app. You get the complete list up front, instead of
+one dependency per failed import.
 
-Before importing, `deploy` hands the packed solution to the target and asks which of the components
-it requires are absent there. Every one of them comes back in a single pass, so a chain of failed
-imports collapses into one report. The check is read-only and takes seconds.
+If anything is missing, deploy stops and names the first five components, each with the solution that
+owns it, plus the path to the full report next to the packed artifact.
 
-When something is missing, the deploy stops before anything is written. The terminal names the first
-five components — each with the solution that owns it — and points at the full report written beside
-the packed artifact. A clean run removes a report left by an earlier blocked run, so the file's
-presence always describes the latest attempt.
+The owner tells you which fix applies: a component from one of your own solutions usually means
+removing the dependency in DEV and running `sync`; one owned by a first-party Dynamics 365 app
+usually means installing that app in the target.
 
-The owning solution is what tells you which fix applies. A component from one of your own solutions
-usually means removing the dependency in DEV and running `sync`; a component owned by a first-party
-Dynamics 365 app usually means installing that app in the target. The failure names both routes
-rather than guessing.
-
-A check that can't run at all — no privileges, no connection — is reported differently from one that
-ran and found components missing, with its own exit code, so a permissions problem never reads as a
-broken solution.
+A check that can't run at all — no privileges, no connection — gets its own exit code, so a
+permissions problem never reads as a broken solution.
 
 ```bash
 flowline deploy prod --skip-component-check   # bypass the missing-component gate

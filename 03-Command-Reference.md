@@ -129,6 +129,8 @@ Standalone rules:
 
 Pulls the current solution state from DEV and unpacks it into the repo. Run this after making changes in the maker portal to capture them in source control.
 
+Alias: `flowline pull`
+
 Full guide: [[06-Sync]]
 
 ```bash
