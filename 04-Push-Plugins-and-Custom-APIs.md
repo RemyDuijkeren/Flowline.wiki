@@ -449,7 +449,6 @@ Other tools run a separate sync pass per type — each pass deletes registration
 This also means:
 - No separate early-bound types project — generated classes live directly in `Plugins/`.
 - No ILMerge — external references are resolved normally by the build.
-- Fewer projects, less cognitive overhead, simpler pipeline.
 
 Microsoft's best practices [recommend consolidating plug-ins and custom workflow activities into a single assembly](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/best-practices/business-logic/optimize-assembly-development#consolidate-plug-ins-or-custom-workflow-activities-into-a-single-assembly).
 

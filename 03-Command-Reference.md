@@ -218,7 +218,7 @@ The resulting environment URL is saved to `.flowline`, same as `--dev`/`--test`/
 
 ## generate
 
-Generates early-bound C# entity types via `pac modelbuilder build` with opinionated defaults. Output lands in `Plugins/Models/` — no separate assembly, no ILMerge. Running `generate` again fully replaces the folder.
+Generates early-bound C# entity types via `pac modelbuilder build` with opinionated defaults. Output lands in `Plugins/Models/`, with no separate assembly and no ILMerge. Running `generate` again fully replaces the folder.
 
 Full guide: [[09-Generate-Early-Bound-Types]]
 

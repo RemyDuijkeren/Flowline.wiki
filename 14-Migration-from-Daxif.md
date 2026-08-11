@@ -76,7 +76,7 @@ The steps below cover Phase 2 in detail.
 
 ## Step 1 — Replace plugin registration
 
-This is the most significant migration task. Daxif requires plugins to inherit from its `Plugin` base
+This is the biggest task in the migration. Daxif requires plugins to inherit from its `Plugin` base
 class and declare steps in the constructor via a fluent API. Flowline uses attributes and detects any
 class that implements `IPlugin` — directly or through a base class — anywhere in its inheritance chain.
 Your own `PluginBase : IPlugin` works fine; Flowline will pick it up.

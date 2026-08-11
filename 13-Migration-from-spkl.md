@@ -48,7 +48,7 @@ Running everything in one pass is possible, but splitting the migration into two
 
 **Phase 1 — Standalone** (no project restructuring required)
 
-Replace spkl for plugin registration, web resource sync, and type generation using Flowline's standalone mode. No `.flowline` config, no folder restructuring — Flowline reads your existing build output directly. Run these from a folder that does **not** contain a `.flowline` file.
+Replace spkl for plugin registration, web resource sync, and type generation using Flowline's standalone mode. Flowline reads your existing build output directly, so you need no `.flowline` config and no folder restructuring. Run these from a folder that does **not** contain a `.flowline` file.
 
 ```bash
 # Plugins only

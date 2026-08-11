@@ -1,6 +1,6 @@
 # Authentication
 
-Flowline delegates all auth to PAC CLI — no credentials stored in Flowline config files, ever.
+Flowline delegates all auth to PAC CLI and never stores credentials in its own config files.
 Set up a PAC auth profile once and Flowline picks it up automatically from then on.
 
 Don't have PAC CLI yet? → [Install Power Platform CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction)
@@ -58,7 +58,7 @@ pac auth create \
   --environment $ENV_URL
 ```
 
-After that, any Flowline command just works — no extra config needed.
+After that, any Flowline command just works without extra config.
 
 Replace the placeholder values with yours. The one called `CLIENT_SECRET` — keep that a secret ;-).
 
