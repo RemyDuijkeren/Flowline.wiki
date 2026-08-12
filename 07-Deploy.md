@@ -143,8 +143,12 @@ flowline deploy test --no-delete   # print the orphan report without deleting an
 already installed as part of a managed solution reject ad-hoc delete calls; only Dataverse's own
 Upgrade/uninstall path can remove them. When the target already has the solution, that Upgrade runs
 as part of the import (see [Managed vs unmanaged](#managed-vs-unmanaged)) and the report is a preview
-of what it's about to remove. On a first-time managed install, there's no Upgrade yet, so flagged
-components wait for a later redeploy to actually clear.
+of what it's about to remove. Every entry reads `removed by the managed upgrade`, and the AUTO/MANUAL
+split disappears — the Upgrade removes both, so there's no Maker Portal step to hand out — while the
+Prio tiers stay, since they still say which orphans are about to break the deploy. Components another
+solution owns (Field Service tables and columns, for example) only lose their membership in your
+solution; the component itself stays installed. On a first-time managed install, there's no Upgrade
+yet, so flagged components wait for a later redeploy to actually clear.
 
 Components blocked by a dependency during pre-import cleanup are retried after the import completes; failures there are non-blocking and appear as warnings.
 
