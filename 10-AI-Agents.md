@@ -42,7 +42,7 @@ Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10
 | 13 | BuildFailed | `dotnet build` or PAC pack failed | Fix errors in `Plugins/` and retry |
 | 14 | VersionConflict | Target environment has a newer solution version | Add the `--force <specifier>` the error names |
 | 15 | ValidationFailed | Drift detected, missing dependencies, invalid `--force` value, or schema mismatch | Run `flowline sync` first; check error output — an invalid `--force` value lists the ones that are valid for that command |
-| 16 | Timeout | PAC CLI 60-minute limit exceeded | Retry; check environment health |
+| 16 | Timeout | A Dataverse request got no response, or the PAC CLI 60-minute limit was exceeded | Re-run the same command — the write may already have landed, and the reconciling commands converge on a re-run; check environment health if it repeats |
 | 17 | ForceRequired | Destructive operation requires explicit confirmation | Add the `--force <specifier>` the message names, e.g. `--force config`, `--force recreate-assembly` |
 | 18 | PartialSuccess | Deploy completed but orphan cleanup failed for some components | Check output for items to remove manually via maker portal |
 | 19 | Inconclusive | `drift` couldn't run to completion (empty-input guard skipped the comparison) | Not a pass/fail signal — investigate the printed reason before trusting the result |
