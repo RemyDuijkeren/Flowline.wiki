@@ -18,6 +18,14 @@ officially tested — if you hit a platform-specific issue, please [open an issu
 dotnet tool install --global Flowline
 ```
 
+## Update Flowline
+
+```bash
+dotnet tool update --global Flowline
+```
+
+Flowline checks NuGet for a newer release as part of its setup check and prints a one-line notice when you're behind — at most once a day, and only when you're at a terminal. Unattended runs (CI, agents) never see it and never make the call. Flowline never updates itself; it names the command and leaves the decision to you.
+
 ## Authenticate
 
 Authenticate PAC CLI against your Dataverse environment before using Flowline:
