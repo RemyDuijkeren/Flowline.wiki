@@ -17,17 +17,19 @@ flowline scaffold webresources
 cd WebResources && npm install && npm run build
 ```
 
-Run inside a Flowline project it names the project after your solution and registers it in the
-solution file, exactly as `clone` would. Run anywhere else it writes `WebResources/` alone under a
-generic `WebResources.csproj`, and you push its output standalone:
+Run it anywhere in a repo that has a solution file and the project is named after that file and added
+to it, exactly as `clone` would — the search walks up as far as the repo root, while the project
+itself lands where you are standing. Run it in a loose folder and it writes `WebResources/` alone
+under a generic `WebResources.csproj`, warns that it isn't in any solution file, and you push its
+output standalone:
 
 ```bash
 pac auth create --environment <url>          # if you haven't
 flowline push <solution> --webresources ./WebResources/dist --dev <url>
 ```
 
-Full behaviour — both modes, and what it refuses to write over — in
-[[03-Command-Reference#scaffold]].
+`--output` picks the folder to scaffold into; `--name` names the project folder and its `.csproj`.
+Full behaviour, including what it refuses to write over, in [[03-Command-Reference#scaffold]].
 
 ---
 

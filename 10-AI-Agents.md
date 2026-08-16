@@ -46,7 +46,7 @@ Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10
 | 17 | ForceRequired | Destructive operation requires explicit confirmation | Add the `--force <specifier>` the message names, e.g. `--force config`, `--force recreate-assembly` |
 | 18 | PartialSuccess | Deploy completed but orphan cleanup failed for some components | Check output for items to remove manually via maker portal |
 | 19 | Inconclusive | `drift` couldn't run to completion (empty-input guard skipped the comparison) | Not a pass/fail signal — investigate the printed reason before trusting the result |
-| 20 | WriteTargetOccupied | A file already occupies a path the command would write to — `scaffold` meeting an existing template file is the usual case | Distinct from 11: nothing is missing or malformed, something valid is in the way. Move the named file aside, or run the command somewhere else |
+| 20 | WriteTargetOccupied | A file already occupies a path the command would write to — `scaffold` meeting an existing template file, or `--output` pointing at a file rather than a folder | Distinct from 11: nothing is missing or malformed, something valid is in the way. Move the named file aside, or run the command somewhere else |
 | 130 | Cancelled | Ctrl+C / SIGINT, or `deploy`'s first-import confirmation declined interactively | For the confirmation case: re-run with `--force first-import` to proceed non-interactively |
 
 Codes 2 and 5 are intentionally unused.
@@ -76,9 +76,9 @@ Each command description follows the **what + when + what-changes-after** patter
 | `provision` | Create environment by copying from PROD | One-time setup for new environments | Environment URL saved to `.flowline` |
 | `generate` | Generate early-bound C# types from solution | After adding or modifying entities or custom APIs | `Plugins/Models/` overwritten with generated `.cs` files |
 | `drift` | Report what `deploy`'s orphan cleanup would delete | Before `deploy`, or as a standalone check on `prod`/`test` | Read-only — nothing changes |
-| `scaffold` | Write a project template (`webresources`) into the current folder | Adding web resources to a repo that has none | `WebResources/` project written; nothing else touched. No Dataverse call |
+| `scaffold` | Write a project template (`webresources`) into the current folder | Adding web resources to a repo that has none | `WebResources/` project written where you are standing, and added to the nearest solution file (searched upward to the `.flowline`/`.git` root) when there is one. `--output` moves the folder, `--name` names it. No Dataverse call |
 | `status` | Show environment, auth, and git state | Before running commands; when troubleshooting | Read-only — nothing changes |
-| `sln add` | Add a `.cdsproj` to the solution file | A repo assembled by hand or migrated off another tool | Solution file updated. No Dataverse call |
+| `sln add` | Add a `.cdsproj` to the solution file | A repo assembled by hand or migrated off another tool | Solution file updated — found by searching upward to the `.flowline`/`.git` root, same rule as `scaffold`. No Dataverse call |
 
 ## Daily dev loop
 

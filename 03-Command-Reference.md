@@ -273,24 +273,32 @@ Exit codes: `0` when the comparison ran and found nothing, `15` (Validation Fail
 
 ## scaffold
 
-Writes a project template into the current folder. Aliased `new`.
+Writes a project template into a folder. Aliased `new`.
 
 ```bash
 flowline scaffold webresources
 flowline new webresources
+flowline scaffold webresources --output ./ContosoSales --name Scripts
 ```
 
 | Argument | Description |
 |---|---|
 | `<part>` | What to scaffold. Only `webresources` today. |
 
-No Dataverse call, no authentication, no network — it only writes local files.
+| Option | Description |
+|---|---|
+| `-o, --output <PATH>` | Scaffold into this folder instead of the current one. Created when missing. |
+| `-n, --name <NAME>` | Name the project folder and its `.csproj`. Default: `WebResources`. |
 
-### Two modes
+No Dataverse call, no authentication, no network. It only writes local files.
 
-**Inside a Flowline project** — a `.flowline` found by walking upward from where you're standing — it writes the same WebResources project `clone` and `init` produce: named after your solution and registered in the solution file.
+### What it does
 
-**Outside one** it writes `WebResources/` under a generic `WebResources.csproj`, and nothing else. From there:
+The command looks for a solution file (`.sln` or `.slnx`), and that one fact decides the rest.
+
+**Found** — the project is named after it and added to it, the same result `clone` and `init` produce. `Contoso.slnx` gives you `WebResources/Contoso.WebResources.csproj`.
+
+**Not found** — it writes `WebResources/` under a generic `WebResources.csproj`, and warns that it isn't in any solution file. From there:
 
 ```bash
 cd WebResources && npm install && npm run build
@@ -298,9 +306,41 @@ pac auth create --environment <url>          # if you haven't
 flowline push <solution> --webresources ./WebResources/dist --dev <url>
 ```
 
-The command prints which mode it resolved before writing anything.
+Either way the run says which it was, without `--verbose`, because that is the difference between a project `push` can find and a folder it cannot.
 
-Re-running is safe: an existing WebResources project is reported and skipped, at exit 0. If template-named files are sitting there without a project claiming them, the run stops and names them rather than overwriting.
+### Where things land
+
+**The project is written where you are standing.** `scaffold` never moves files somewhere you didn't point it.
+
+**The solution file is searched for upward**, stopping at the **project root**: the nearest folder holding a `.flowline` or a `.git`. That folder is searched too, and nothing above it is, because a solution file above your repo root belongs to different work. Same rule as [`sln add`](#sln-add).
+
+The two are independent, so `cd Plugins && flowline scaffold webresources` writes `Plugins/WebResources/` and adds `Plugins/WebResources/Contoso.WebResources.csproj` to the repo root's solution file. The project sits where you asked for it, and the solution file still knows about it.
+
+**Stand-alone use has no repo and no `.flowline`**, so there is nothing to bound the search and none is made: only the folder you are in is examined. A loose folder can never write itself into an unrelated solution file several levels up.
+
+`.flowline` is used only as a marker on disk here. Nothing inside it is read, and a repo with a solution file and no `.flowline` works the same way.
+
+### `--output` and `--name`
+
+`--output` is simply "the folder I'm standing in" — the project is written there, and the solution-file search starts there:
+
+```bash
+flowline scaffold webresources --output ../ContosoSales
+```
+
+`--name` names the folder and the project file together, for a repo that wants something other than `WebResources/`:
+
+```bash
+flowline scaffold webresources --name Scripts     # Scripts/Scripts.csproj
+```
+
+`--name` addresses its own project: a `WebResources/` folder sitting there that no solution file records does not block it.
+
+Three things are refused. A name ending in `Test` or `Tests`, because Flowline reads a project named that way as a test project and would skip its web resources on every push. A path rather than a plain name, because that is what `--output` is for. And a second WebResources project in a solution file that already records one: Flowline allows exactly one per project, so the other would be silently never pushed.
+
+`--name` in a folder that has **no** solution file is a corner worth knowing about: nothing records the name, so a later `clone`, `init`, or `scaffold` in that folder won't find the project and will write a second one at `WebResources/`. Nothing is overwritten, but the first folder is left orphaned. Use `--name` in a repo that already has a solution file, where the project goes into it and is found normally.
+
+Re-running is safe: an existing WebResources project is reported and skipped, at exit 0. With a solution file that includes a project moved or renamed anywhere the solution file records it; without one, only a project at the target path itself. If template-named files are sitting there without a project claiming them, the run stops and names them rather than overwriting.
 
 ---
 
@@ -363,6 +403,6 @@ flowline sln add Solution/ContosoSales.cdsproj
 
 **Runs standalone.** No `.flowline`, no git repo, no PAC login needed — it only edits a local file. That's deliberate: the repos that need it are usually the ones not yet set up for Flowline.
 
-It finds the solution file by walking up from where you're standing, so running it from inside `Solution/` works fine.
+It finds the solution file by walking up from where you're standing, so running it from inside `Solution/` works fine. The search stops at the **project root** — the nearest folder holding a `.flowline` or a `.git` — and never climbs past it. With neither marker anywhere there is nothing to bound the search, so only the folder you're in is examined and an unrelated solution file further up can never be rewritten. Same rule as [`scaffold`](#scaffold).
 
 Re-running is safe: a project already in the solution file is reported and skipped, not duplicated.
