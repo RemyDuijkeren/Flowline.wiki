@@ -152,6 +152,47 @@ yet, so flagged components wait for a later redeploy to actually clear.
 
 Components blocked by a dependency during pre-import cleanup are retried after the import completes; failures there are non-blocking and appear as warnings.
 
+### Where each orphan came from
+
+Detecting an orphan tells you a component is in the environment and not in your source. It doesn't
+tell you *why* — deliberately removed, or never yours in the first place. Every orphan in the report
+now carries a verdict for that, read straight from your repository's history:
+
+| Verdict | Reads as | Means |
+|---|---|---|
+| Removed | `Removed by <author> on <date> — "<commit subject>"` | Someone took it out of source, and that commit says why |
+| Never in source | `Never in source — this repo never declared it.` | No commit here ever declared it. Made in the Maker Portal, or it predates your clone |
+| Unresolved | `Couldn't check history for this component.` | The lookup couldn't answer. **Not** the same as "never in source" — don't read it that way |
+
+The commit subject is the point. Removing a workflow is reversible from source; removing a column
+destroys the data in it, so that decision needs the reason behind the removal, not just the fact of
+one. Nothing about what Flowline deletes changed — the report gained a fact you were previously
+supplying from memory.
+
+**What can be answered today.** Components with a file or folder of their own answer fully: web
+resources, security roles, copilots, and custom APIs. Columns and connection references are declared
+inline inside a shared file, so they answer "removed" (with the commit) or "unresolved", but never
+"never in source" — a text search can prove a declaration was taken out, not that it never existed.
+Workflows, plugin assemblies, plugin steps, custom API request parameters and response properties,
+and table roots have no verified source mapping yet and always read unresolved.
+
+For a column, only its removal from the table's own `Entity.xml` counts. Dropping it from a form or a
+view means it's used less, not that it's gone from source, and those never surface as the reason.
+
+**What "never in source" assumes.** It assumes the history in front of it is the history that happened.
+A component that was added *and* removed inside a single branch that was later squash-merged leaves no
+trace in the merged history — the net diff is empty — so it reads as never in source even though it was
+genuinely declared and deliberately removed. Same for an interactive rebase that collapsed those commits
+away. If your team squash-merges, treat "never in source" as "not in this branch's recorded history"
+rather than proof nobody ever declared it. The removed and unresolved verdicts are unaffected.
+
+**When nothing can be answered.** A shallow or partial checkout — a CI clone with `--depth` or
+`filter: tree:0` — can't see the history, so every verdict reads unresolved and no history query is
+issued at all. `deploy --path <zip>` says up front how far its verdicts can be trusted: a build
+packed from this checkout compares exactly, a supplied artifact matches its solution version against
+your history and warns that a version match isn't proof, and a supplied artifact with no project
+source around it skips the lookup and says so.
+
 ## Artifacts
 
 Packed solution zips are written to `artifacts/`. `deploy` reuses the last packed zip when nothing's
