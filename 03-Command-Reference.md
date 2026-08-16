@@ -246,6 +246,31 @@ flowline generate ContosoSales --dev https://contoso.crm4.dynamics.com --namespa
 
 ---
 
+## drift
+
+A preview command: it shows what a `deploy` to the target would delete as orphans, without actually deploying. Compares committed source against a live environment and reports components that are present there but not declared in source — i.e. exactly the components `deploy`'s orphan cleanup would remove if you deployed now. Read-only — never deletes or modifies anything itself.
+
+```bash
+flowline drift prod
+flowline drift dev
+flowline drift test
+flowline drift https://contoso-test.crm4.dynamics.com/
+```
+
+| Argument / Option | Description |
+|---|---|
+| `<target>` | Environment to compare against: `prod`, `uat`, `test`, `dev`, or a URL |
+
+Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
+
+Every reported orphan carries a verdict read from your repository's history: removed from source (naming the commit, its author, and its subject), never in source, or unresolved when the lookup couldn't answer. See [Where each orphan came from](https://github.com/RemyDuijkeren/Flowline/wiki/07-Deploy#where-each-orphan-came-from) for which component types can answer today and where the verdict misleads.
+
+Exit codes: `0` when the comparison ran and found nothing, `15` (Validation Failed) when drift is found, `19` (Inconclusive) when the comparison couldn't run at all (e.g. the solution has no components locally or in the target — investigate the printed reason before trusting the result), or the same connection/config codes `deploy` uses.
+
+**Current scope:** this is the first, narrower half of drift detection — it only detects components present in the target but not declared in your committed source (created directly there, or added since your last `sync`), which is the orphan-deletion direction. It does not yet detect the opposite — something your source declares that was deleted directly in the target. Extending `drift` to cover that direction too is a planned future improvement.
+
+---
+
 ## scaffold
 
 Writes a project template into the current folder. Aliased `new`.
@@ -341,28 +366,3 @@ flowline sln add Solution/ContosoSales.cdsproj
 It finds the solution file by walking up from where you're standing, so running it from inside `Solution/` works fine.
 
 Re-running is safe: a project already in the solution file is reported and skipped, not duplicated.
-
----
-
-## drift
-
-A preview command: it shows what a `deploy` to the target would delete as orphans, without actually deploying. Compares committed source against a live environment and reports components that are present there but not declared in source — i.e. exactly the components `deploy`'s orphan cleanup would remove if you deployed now. Read-only — never deletes or modifies anything itself.
-
-```bash
-flowline drift prod
-flowline drift dev
-flowline drift test
-flowline drift https://contoso-test.crm4.dynamics.com/
-```
-
-| Argument / Option | Description |
-|---|---|
-| `<target>` | Environment to compare against: `prod`, `uat`, `test`, `dev`, or a URL |
-
-Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
-
-Every reported orphan carries a verdict read from your repository's history: removed from source (naming the commit, its author, and its subject), never in source, or unresolved when the lookup couldn't answer. See [Where each orphan came from](https://github.com/RemyDuijkeren/Flowline/wiki/07-Deploy#where-each-orphan-came-from) for which component types can answer today and where the verdict misleads.
-
-Exit codes: `0` when the comparison ran and found nothing, `15` (Validation Failed) when drift is found, `19` (Inconclusive) when the comparison couldn't run at all (e.g. the solution has no components locally or in the target — investigate the printed reason before trusting the result), or the same connection/config codes `deploy` uses.
-
-**Current scope:** this is the first, narrower half of drift detection — it only detects components present in the target but not declared in your committed source (created directly there, or added since your last `sync`), which is the orphan-deletion direction. It does not yet detect the opposite — something your source declares that was deleted directly in the target. Extending `drift` to cover that direction too is a planned future improvement.

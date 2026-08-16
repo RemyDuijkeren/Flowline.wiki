@@ -75,10 +75,10 @@ Each command description follows the **what + when + what-changes-after** patter
 | `deploy` | Pack and import into target environment | After `sync` + commit | Target environment updated with current solution version |
 | `provision` | Create environment by copying from PROD | One-time setup for new environments | Environment URL saved to `.flowline` |
 | `generate` | Generate early-bound C# types from solution | After adding or modifying entities or custom APIs | `Plugins/Models/` overwritten with generated `.cs` files |
+| `drift` | Report what `deploy`'s orphan cleanup would delete | Before `deploy`, or as a standalone check on `prod`/`test` | Read-only — nothing changes |
 | `scaffold` | Write a project template (`webresources`) into the current folder | Adding web resources to a repo that has none | `WebResources/` project written; nothing else touched. No Dataverse call |
 | `status` | Show environment, auth, and git state | Before running commands; when troubleshooting | Read-only — nothing changes |
 | `sln add` | Add a `.cdsproj` to the solution file | A repo assembled by hand or migrated off another tool | Solution file updated. No Dataverse call |
-| `drift` | Report what `deploy`'s orphan cleanup would delete | Before `deploy`, or as a standalone check on `prod`/`test` | Read-only — nothing changes |
 
 ## Daily dev loop
 
