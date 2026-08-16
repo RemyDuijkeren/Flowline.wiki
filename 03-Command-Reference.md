@@ -246,6 +246,39 @@ flowline generate ContosoSales --dev https://contoso.crm4.dynamics.com --namespa
 
 ---
 
+## scaffold
+
+Writes a project template into the current folder. Aliased `new`.
+
+```bash
+flowline scaffold webresources
+flowline new webresources
+```
+
+| Argument | Description |
+|---|---|
+| `<part>` | What to scaffold. Only `webresources` today. |
+
+No Dataverse call, no authentication, no network — it only writes local files.
+
+### Two modes
+
+**Inside a Flowline project** — a `.flowline` found by walking upward from where you're standing — it writes the same WebResources project `clone` and `init` produce: named after your solution and registered in the solution file.
+
+**Outside one** it writes `WebResources/` under a generic `WebResources.csproj`, and nothing else. From there:
+
+```bash
+cd WebResources && npm install && npm run build
+pac auth create --environment <url>          # if you haven't
+flowline push <solution> --webresources ./WebResources/dist --dev <url>
+```
+
+The command prints which mode it resolved before writing anything.
+
+Re-running is safe: an existing WebResources project is reported and skipped, at exit 0. If template-named files are sitting there without a project claiming them, the run stops and names them rather than overwriting.
+
+---
+
 ## status
 
 Shows DTAP status, environment info, Flowline version, .NET SDK, PAC CLI, and Git versions, plus authentication status.
@@ -311,49 +344,6 @@ Re-running is safe: a project already in the solution file is reported and skipp
 
 ---
 
-## scaffold
-
-Writes a project template into the current folder. Aliased `new`.
-
-```bash
-flowline scaffold webresources
-flowline new webresources
-```
-
-| Argument | Description |
-|---|---|
-| `<part>` | What to scaffold. Only `webresources` today; anything else is refused with the accepted values named. |
-
-**Reaches nothing.** No Dataverse call, no authentication, no network — not even the update check. A folder that isn't a project yet shouldn't need a PAC install or a git repo just to get a build setup.
-
-Until now the WebResources project template only arrived as a side effect of `clone` or `init`, both of which connect to Dataverse to bring a whole solution into a repo. If you wanted the template itself — working outside project mode, or adding web resources to a plugin-only repo migrated off spkl — you were copying files out of the Flowline repository by hand.
-
-### Two modes
-
-It says which one it resolved before writing anything. Worth reading: the project marker is found by walking *upward*, so a run from a subdirectory lands in project mode even when the folder in front of you looks empty.
-
-**Outside a Flowline project** it writes `WebResources/` alone, under a generic `WebResources.csproj`, and touches nothing else — no solution file, no `.flowline`. Then it names what comes next:
-
-```bash
-cd WebResources && npm install && npm run build
-pac auth create --environment <url>          # if you haven't
-flowline push <solution> --webresources ./WebResources/dist --dev <url>
-```
-
-That authentication line is not boilerplate. `push` resolves a PAC profile for the target environment and fails when none matches, whatever `--dev` says — and it needs a Dataverse solution to push into, which a bare folder doesn't have.
-
-**Inside a Flowline project** it runs the same scaffold step `clone` and `init` use, so the result is indistinguishable from one they produced: the project is named after your configured solution and registered in the solution file. Still no Dataverse call.
-
-A `.flowline` with no solution file beside it fails rather than falling back to standalone. Half a project is a broken project, and writing a generically-named project into one would be the wrong repair — run `clone` to finish setting it up.
-
-### Nothing is written over
-
-Re-running is safe: a WebResources project already there is reported and skipped, at exit 0.
-
-A folder holding template-named files that no project file claims — someone else's `package.json`, a half-finished experiment — is refused by name rather than overwritten. There's no flag to overrule that: the template writer replaces files rather than merging them, and the command's whole job is to create something that isn't there yet.
-
----
-
 ## drift
 
 A preview command: it shows what a `deploy` to the target would delete as orphans, without actually deploying. Compares committed source against a live environment and reports components that are present there but not declared in source — i.e. exactly the components `deploy`'s orphan cleanup would remove if you deployed now. Read-only — never deletes or modifies anything itself.
@@ -371,7 +361,7 @@ flowline drift https://contoso-test.crm4.dynamics.com/
 
 Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
 
-Every reported orphan carries a verdict saying where it came from: removed from source (naming the commit, its author, and its subject as the stated reason), never in source, or unresolved when the lookup couldn't answer. Unresolved never means never-in-source. See [Where each orphan came from](https://github.com/RemyDuijkeren/Flowline/wiki/07-Deploy#where-each-orphan-came-from) for which component types can answer today, and what a shallow CI checkout can't. The verdict is reported only — it changes nothing about what gets deleted, and nothing about the exit code.
+Every reported orphan carries a verdict read from your repository's history: removed from source (naming the commit, its author, and its subject), never in source, or unresolved when the lookup couldn't answer. See [Where each orphan came from](https://github.com/RemyDuijkeren/Flowline/wiki/07-Deploy#where-each-orphan-came-from) for which component types can answer today and where the verdict misleads.
 
 Exit codes: `0` when the comparison ran and found nothing, `15` (Validation Failed) when drift is found, `19` (Inconclusive) when the comparison couldn't run at all (e.g. the solution has no components locally or in the target — investigate the printed reason before trusting the result), or the same connection/config codes `deploy` uses.
 
