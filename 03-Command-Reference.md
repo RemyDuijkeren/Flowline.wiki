@@ -120,8 +120,9 @@ flowline push ContosoSales --pluginFile ./bin/Release/MyPlugins.dll --webresourc
 Standalone rules:
 - `--pluginFile` must point to an already-built assembly (`.dll`) or plugin package (`.nupkg`).
 - `--webresources` points at the folder whose files should be synced.
-- If `.flowline` exists in the current folder, standalone mode stops — project mode and standalone mode cannot be mixed.
+- Standalone mode stops anywhere inside a Flowline project, not only at its root: a `.flowline` governs every folder beneath it, so running from a subfolder is still project mode. Project mode and standalone mode cannot be mixed. Another folder in the same repository, outside any project, is fine.
 - The target solution must be unmanaged.
+- `--force` is validated here exactly as in project mode: an unrecognised specifier stops the run and lists the valid ones.
 
 ---
 
@@ -169,7 +170,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | Argument / Option | Description |
 |---|---|
 | `<target>` | Target environment: `prod`, `uat`, `test`, `dev`, or a URL |
-| `--path <zip>` | Import this pre-built solution zip instead of packing from source |
+| `--path <zip>` | Import this pre-built solution zip instead of packing from source. Outside a Flowline project this also selects [standalone mode](#standalone-deploy-and-drift) |
 | `--skip-dtap-check` | Skip DTAP promotion checks (existence and version) |
 | `--skip-component-check` | Skip the missing-component gate that checks the target before importing |
 | `--skip-solution-check` | Skip the solution checker gate |
@@ -187,6 +188,33 @@ When `--path` is omitted, repeated deploys of unchanged source reuse the last pa
 of repacking (build once, promote through test/uat/prod); pass `--path` explicitly for CI pipelines
 that promote across separate jobs/runners. See [[07-Deploy#artifacts]] for details. Pass `--no-cache`
 to bust this reuse cache and force a fresh pack even when the source commit hasn't changed.
+
+### Standalone deploy and drift
+
+`deploy` and `drift` also run outside a Flowline project, against a solution zip packed elsewhere:
+
+```bash
+flowline deploy https://contoso-uat.crm4.dynamics.com --path ./ContosoSales_1_0_0_0.zip
+flowline drift  https://contoso-uat.crm4.dynamics.com --path ./ContosoSales_1_0_0_0.zip
+```
+
+This is for the CI job that downloaded a build artifact and nothing else: it needs no `.flowline`, no
+Git repo and no checkout.
+
+Standalone rules:
+- It activates when `--path` is set **and** no Flowline project is found. Inside a project, `--path`
+  behaves exactly as it always has, and the same subtree rule as `push` applies: a `.flowline`
+  governs every folder beneath it.
+- The solution unique name and managed flag come from `solution.xml` inside the zip, never from
+  config. A zip whose manifest has no unique name is rejected before any Dataverse call.
+- Setup checks `pac` only. The Git, Git repo and .NET checks do not run, and neither does the DTAP
+  gate, since there is no config to order the environments by.
+- Give the target as a full URL. A role keyword like `prod` has no config to resolve it against and
+  is rejected.
+- Everything else behaves as in project mode: `--no-delete`, `--dry-run`, `--force` and the skip
+  flags keep their meaning, and orphan cleanup deletes and reports exactly what it otherwise would.
+  Orphan verdicts read as unresolved, since a downloaded artifact carries no history to resolve
+  them against.
 
 ---
 
@@ -234,7 +262,7 @@ flowline generate --namespace Contoso.Plugins.Models --extra-tables account,cont
 | `--extra-tables <tables>` | Comma-separated extra tables to include that are not in the solution |
 | `--dev <url>` | Dev environment URL — read from `.flowline`. Only needed to override or in standalone mode. |
 | `-o`, `--output <path>` | Output folder (required outside a Flowline project) |
-| `--generator {pac\|xrmcontext3\|xrmcontext}` | Generator to use — `pac` (default) uses `pac modelbuilder build`; `xrmcontext3` uses [Delegate.XrmContext](https://github.com/delegateas/XrmContext) v3 F# exe (Windows only, bridge); `xrmcontext` uses [XrmContext](https://www.nuget.org/packages/XrmContext) v4 dotnet tool (cross-platform). Saved to `.flowline`. |
+| `--generator {pac\|xrmcontext3\|xrmcontext\|ebg}` | Generator to use — `pac` (default) uses `pac modelbuilder build`; `xrmcontext3` uses [Delegate.XrmContext](https://github.com/delegateas/XrmContext) v3 F# exe (Windows only, bridge); `xrmcontext` uses [XrmContext](https://www.nuget.org/packages/XrmContext) v4 dotnet tool (cross-platform); `ebg` runs [Early Bound Generator V2](https://github.com/daryllabar/DLaB.Xrm.XrmToolBoxTools) in-process, with no PAC CLI call and no second sign-in. Saved to `.flowline`. |
 
 ### Standalone generate
 
@@ -260,6 +288,7 @@ flowline drift https://contoso-test.crm4.dynamics.com/
 | Argument / Option | Description |
 |---|---|
 | `<target>` | Environment to compare against: `prod`, `uat`, `test`, `dev`, or a URL |
+| `--path <zip>` | Compare this pre-built solution zip against the target instead of your checkout. Outside a Flowline project this also selects [standalone mode](#standalone-deploy-and-drift) |
 
 Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
 
@@ -288,7 +317,7 @@ flowline scaffold webresources --output ./ContosoSales --name Scripts
 | Option | Description |
 |---|---|
 | `-o, --output <PATH>` | Scaffold into this folder instead of the current one. Created when missing. |
-| `-n, --name <NAME>` | Name the project folder and its `.csproj`. Default: `WebResources`. |
+| `--name <NAME>` | Name the project folder and its `.csproj`. Default: `WebResources`. |
 
 No Dataverse call, no authentication, no network. It only writes local files.
 

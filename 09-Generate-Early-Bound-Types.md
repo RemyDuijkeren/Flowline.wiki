@@ -94,10 +94,28 @@ Flowline supports multiple generators via `--generator`. The value is saved to `
 | `pac` _(default)_ | `pac modelbuilder build` | Microsoft-style (lowercase filenames, `OptionSetValue`) | Cross-platform |
 | `xrmcontext` | [XrmContext v4](https://www.nuget.org/packages/XrmContext) dotnet tool | Modern C# — typed enums, `ServiceContext`, PascalCase | Cross-platform |
 | `xrmcontext3` | Delegate.XrmContext v3 F# exe | Same quality as `xrmcontext` but Windows-only | Windows only |
+| `ebg` | [Early Bound Generator V2](https://github.com/daryllabar/DLaB.Xrm.XrmToolBoxTools) in-process | PascalCase, typed enums, `ServiceContext`, one file per entity | Cross-platform |
 
 ```bash
 flowline generate --generator xrmcontext
 ```
+
+**`ebg`** runs Daryl LaBar's Early Bound Generator inside Flowline. It drives Microsoft's
+`ModelBuilderLib`, the same engine behind `pac modelbuilder build`, with DLaB's naming and
+filtering providers swapped in. Nothing is shelled out, PAC CLI is not called, and no DLLs are
+copied into your PAC installation the way EBG's own command-line instructions describe.
+
+```bash
+flowline generate --generator ebg
+```
+
+Flowline sets the namespace, output folder, service context name and the entity and message
+filters from what your solution actually contains. EBG's other settings keep their defaults.
+To reach them, put a `builderSettings.json` at your project root: Flowline seeds its settings
+file from yours, then overwrites only the keys it derives. Anything else you set is kept.
+
+Authentication needs nothing extra. `ebg` reuses the Dataverse connection Flowline already
+opened, so there is no second sign-in and no service principal flags.
 
 **`xrmcontext` auth**: Flowline picks up your PAC auth profile automatically. Personal account profiles
 open a browser once — the token is cached for subsequent runs. Service principal profiles require
