@@ -38,6 +38,7 @@ Each step below has its own section further down, with the flag that skips it:
 7. **Orphan cleanup (pre-import)** — reports, and for unmanaged solutions also deletes, components no longer in source. *(`--no-delete`)*
 8. **Import** — as a Dataverse Upgrade if the managed solution already exists in the target, otherwise a plain import. Plugin steps and workflows are always activated on import; unmanaged imports also publish all customization changes (see [Managed vs unmanaged](#managed-vs-unmanaged)).
 9. **Orphan cleanup (post-import)** — retries anything deferred by a dependency in step 7.
+10. **Package assembly check (post-import)** — verifies every plugin-bearing assembly in each imported plug-in package actually got registered in the target, and reports what didn't. *(no skip flag)*
 
 ## Managed vs unmanaged
 
@@ -152,6 +153,24 @@ yet, so flagged components wait for a later redeploy to actually clear.
 
 Components blocked by a dependency during pre-import cleanup are retried after the import completes; failures there are non-blocking and appear as warnings.
 
+### Plug-in packages and their assemblies
+
+An assembly registered under a plug-in package cannot be deleted on its own, so orphan cleanup deletes
+the whole package instead. That is correct when the imported solution no longer carries the package at
+all, and destructive when it still does. Cleanup therefore reads the imported package's content, not
+just `Solution.xml`, before treating a package-owned assembly as an orphan:
+
+- An assembly whose DLL the imported package still carries is not an orphan, whatever the manifest
+  says. Its plugin types are protected with it. Its steps are not: a step missing from source was
+  removed on purpose, and an assembly that stays registered but runs nothing is the intended result.
+- A package carrying any such assembly is never deleted, even when a sibling assembly under it is
+  genuinely orphaned. That sibling's plugin types, steps and Custom APIs are still deleted, so the
+  removed logic stops running while the assembly itself remains as inert storage.
+- A package the imported solution no longer carries at all is deleted exactly as before.
+- If the content cannot be verified, whether a Dataverse lookup faults or a package directory in the
+  imported solution cannot be read, no plug-in package is deleted that run. A warning names what could
+  not be read, and the next deploy retries.
+
 ### Where each orphan came from
 
 Every orphan in the report carries a verdict read from your repository's history, saying whether it
@@ -176,6 +195,44 @@ properties, and table roots always read `unresolved`.
 no trace in the merged history, so it reads `never in source`. And a shallow or partial CI checkout
 (`--depth`, `filter: tree:0`) has no history to read, so everything reads `unresolved`. `deploy
 --path <zip>` says up front how far its verdicts can be trusted.
+
+## Package assembly check
+
+A Dataverse plug-in package (the `.nupkg`-based registration model) registers every plugin-bearing
+assembly it contains when the package is created — but not when an existing package is updated. Add a
+plugin project to a `.nupkg` build that's already in the target, and the new assembly's content lands
+in the package with no `pluginassembly` record behind it. It never runs, and the import still reports
+success.
+
+After every import, `deploy` reflects each imported plug-in package's content and compares it against
+what the target actually has registered under that package. Anything present in the content with no
+matching registration, or registered with no plugin types, is named — assembly, version, package —
+and `deploy` exits `AssemblyNotRegistered` (`21`) instead of a clean `0`. A check that couldn't inspect
+a package (a locked directory, a Dataverse query fault) exits `Inconclusive` (`19`) instead of a false
+clean pass.
+
+`deploy` only reports this; it never repairs the target. The fix is manual, per target:
+
+> Create the `pluginassembly` record under that package in the target, with `isolationmode` sandbox
+> and the assembly's own version, culture and public key token, then deploy again so the content write
+> populates its plugin types.
+
+Through the Plugin Registration Tool, the maker portal, or a Web API call. Do this once per target —
+it does not travel with the next promotion, and the same finding and the same non-zero exit repeat on
+every later deploy of that solution until the record exists.
+
+`flowline push` compensates for the same gap on the environment it writes to directly: when Dataverse
+doesn't auto-register a newly added package assembly, `push` creates the record itself and warns that
+the fix is local to that one environment.
+
+A solution carrying no plug-in package produces no output from this check. There's no flag to skip it
+— it's read-only and cheap, and `AssemblyNotRegistered` already means "completed but incomplete."
+
+**Scope of what's confirmed.** This gap is measured against three unmanaged solution imports, into two
+Sandbox environments, in one tenant, on 2026-08-17. Managed imports, and importing into an environment
+that has never held the package, are not measured — the check still runs and still reports honestly
+either way, but what to *expect* there isn't established. Tracked upstream as
+[microsoft/powerplatform-build-tools#1465](https://github.com/microsoft/powerplatform-build-tools/issues/1465).
 
 ## Artifacts
 
@@ -207,12 +264,27 @@ If each DTAP stage runs on its own CI job, pass the artifact explicitly instead 
 flowline deploy uat --path artifacts/ContosoSales_unmanaged.zip
 ```
 
+That job still needs the repository checked out, because `uat` is a role keyword `deploy` resolves
+through `.flowline`. A job that only downloaded the artifact has neither, and can name the
+environment directly instead:
+
+```bash
+flowline deploy https://contoso-uat.crm4.dynamics.com --path ContosoSales_unmanaged.zip
+```
+
+Given a full URL and no project to find, `deploy` runs standalone: it reads the solution's identity
+from `solution.xml` inside the zip, checks `pac` alone, and skips the Git, Git repo, .NET and DTAP
+checks that only mean something in a checkout. Orphan cleanup still runs exactly as it does in
+project mode. See [[03-Command-Reference#standalone-deploy-and-drift]] for the full rules, and note
+that orphan verdicts read as unresolved on this route, since a downloaded artifact carries no
+history to resolve them against.
+
 ## Options
 
 | Option | Description |
 |---|---|
 | `<target>` | `prod`, `uat`, `test`, `dev`, or a direct environment URL |
-| `--path <zip>` | Import this pre-built solution zip instead of packing from source |
+| `--path <zip>` | Import this pre-built solution zip instead of packing from source. Outside a Flowline project this also selects standalone mode, see above |
 | `--no-delete` | Print the orphan report without executing deletions |
 | `--skip-dtap-check` | Skip existence and version promotion checks |
 | `--skip-component-check` | Skip the missing-component gate |

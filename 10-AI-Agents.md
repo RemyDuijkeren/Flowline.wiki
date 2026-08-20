@@ -28,7 +28,7 @@ Ships five skills. Each carries its own trigger conditions, so the agent loads t
 
 Exit codes are a stable public API — they are stable across versions. Renumbering would be a breaking change and requires a release note.
 
-Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10–17 are Flowline-specific.
+Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10–21 are Flowline-specific.
 
 | Code | Name | Meaning | Corrective action |
 |------|------|---------|-------------------|
@@ -44,9 +44,10 @@ Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10
 | 15 | ValidationFailed | Drift detected, missing dependencies, invalid `--force` value, or schema mismatch | Run `flowline sync` first; check error output — an invalid `--force` value lists the ones that are valid for that command |
 | 16 | Timeout | A Dataverse request got no response, or the PAC CLI 60-minute limit was exceeded | Re-run the same command — the write may already have landed, and the reconciling commands converge on a re-run; check environment health if it repeats |
 | 17 | ForceRequired | Destructive operation requires explicit confirmation | Add the `--force <specifier>` the message names, e.g. `--force config`, `--force recreate-assembly` |
-| 18 | PartialSuccess | Deploy completed but orphan cleanup failed for some components | Check output for items to remove manually via maker portal |
-| 19 | Inconclusive | `drift` couldn't run to completion (empty-input guard skipped the comparison) | Not a pass/fail signal — investigate the printed reason before trusting the result |
+| 18 | PartialSuccess | Deploy completed but orphan cleanup failed for some components | Remove the named items manually via maker portal |
+| 19 | Inconclusive | A check couldn't run to completion — `drift`'s empty-input guard skipped the comparison, or a deploy verification step couldn't finish (e.g. a locked directory or a Dataverse query fault) | Not a pass/fail signal — investigate the printed reason before trusting the result |
 | 20 | WriteTargetOccupied | A file already occupies a path the command would write to — `scaffold` meeting an existing template file, or `--output` pointing at a file rather than a folder | Distinct from 11: nothing is missing or malformed, something valid is in the way. Move the named file aside, or run the command somewhere else |
+| 21 | AssemblyNotRegistered | Deploy completed but a plug-in package holds an assembly with no registration in the target, or one registered with no plugin types | Create the `pluginassembly` record under that package (sandbox isolation, matching version/culture/public key token), then deploy again so the content write populates its plugin types — this repeats every deploy until that record exists |
 | 130 | Cancelled | Ctrl+C / SIGINT, or `deploy`'s first-import confirmation declined interactively | For the confirmation case: re-run with `--force first-import` to proceed non-interactively |
 
 Codes 2 and 5 are intentionally unused.

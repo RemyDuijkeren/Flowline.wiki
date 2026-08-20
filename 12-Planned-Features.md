@@ -35,3 +35,22 @@ environment may be deactivated. Flowline does not currently restore their activa
 
 **Workaround until then:** re-activate manually via the maker portal or Dataverse API after deploying.
 
+---
+
+## Repairing plug-in package assemblies from `deploy`
+
+Dataverse doesn't register an assembly added to an existing plug-in package on import — only on
+create. `deploy`'s post-import check (see [[07-Deploy#package-assembly-check]]) reports this today;
+it doesn't fix it. The fix itself is a manual, per-target step: hand-create the `pluginassembly`
+record, then deploy again.
+
+Creating that record and re-writing the package content from `deploy` directly is the natural next
+step if Microsoft doesn't fix the platform first. It needs `deploy` to write `pluginpackage` content
+outside the normal import, which is a step change from what the command does today — it's deferred
+rather than built alongside the check.
+
+**Until then:** apply the remedy `deploy`'s finding names, by hand, in every target that reports it.
+
+Revisit once [microsoft/powerplatform-build-tools#1465](https://github.com/microsoft/powerplatform-build-tools/issues/1465)
+is answered, or after this is hit in a client production environment.
+

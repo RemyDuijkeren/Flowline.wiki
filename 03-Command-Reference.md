@@ -189,6 +189,12 @@ of repacking (build once, promote through test/uat/prod); pass `--path` explicit
 that promote across separate jobs/runners. See [[07-Deploy#artifacts]] for details. Pass `--no-cache`
 to bust this reuse cache and force a fresh pack even when the source commit hasn't changed.
 
+After import, `deploy` also verifies that every plugin-bearing assembly in each imported plug-in
+package actually got registered in the target — see [[07-Deploy#package-assembly-check]]. This check
+has its own exit code, `21` (AssemblyNotRegistered), separate from orphan cleanup's `18`
+(PartialSuccess); a check that couldn't inspect a package exits `19` (Inconclusive) instead of a false
+clean pass. No flag skips it.
+
 ### Standalone deploy and drift
 
 `deploy` and `drift` also run outside a Flowline project, against a solution zip packed elsewhere:
