@@ -7,14 +7,14 @@ Don't have PAC CLI yet? → [Install Power Platform CLI](https://learn.microsoft
 
 ---
 
-## Developer setup — one command
+## Developer setup in one command
 
 ```bash
 pac auth create --environment https://yourorg-dev.crm4.dynamics.com
 ```
 
 Done. A browser opens, you sign in, and Flowline can connect to that environment from now on.
-Tokens are cached and refreshed automatically — you won't be asked to sign in again.
+Tokens are cached and refreshed automatically, so you won't be asked to sign in again.
 
 ---
 
@@ -45,7 +45,7 @@ For the full PAC auth reference → [pac auth commands](https://learn.microsoft.
 
 ---
 
-## CI/CD — service principal
+## CI/CD with a service principal
 
 Add PAC CLI to your pipeline image, then authenticate with a service principal before running
 any Flowline command:
@@ -60,7 +60,7 @@ pac auth create \
 
 After that, any Flowline command just works without extra config.
 
-Replace the placeholder values with yours. The one called `CLIENT_SECRET` — keep that a secret ;-).
+Replace the placeholder values with yours. The one called `CLIENT_SECRET` is a secret, so keep it that way ;-).
 
 ```yaml
 # GitHub Actions
@@ -102,7 +102,7 @@ Replace the placeholder values with yours. The one called `CLIENT_SECRET` — ke
 
 ### Run via dnx (no install step)
 
-Both PAC CLI and Flowline are .NET tools, so on a runner with .NET 10 already present, [`dnx`](https://learn.microsoft.com/en-us/power-platform/developer/howto/dnx-cli) can run either one on demand — no `dotnet tool install` step, no tool cache to restore. For CI images that are rebuilt or torn down every run, that's one less thing to set up and keep up to date.
+Both PAC CLI and Flowline are .NET tools, so on a runner with .NET 10 already present, [`dnx`](https://learn.microsoft.com/en-us/power-platform/developer/howto/dnx-cli) can run either one on demand: no `dotnet tool install` step, no tool cache to restore. For CI images that are rebuilt or torn down every run, that's one less thing to set up and keep up to date.
 
 ```bash
 dnx microsoft.powerapps.cli.tool --yes auth create \
@@ -114,7 +114,7 @@ dnx microsoft.powerapps.cli.tool --yes auth create \
 dnx flowline --yes sync   # or push, deploy, generate — any command
 ```
 
-Auth still persists the same way — `dnx` runs the same PAC CLI, so the profile created here is picked up whether later commands go through `dnx`, an installed `pac`, or Flowline's own internal fallback.
+Auth still persists the same way. `dnx` runs the same PAC CLI, so the profile created here is picked up whether later commands go through `dnx`, an installed `pac`, or Flowline's own internal fallback.
 
 ---
 
@@ -147,22 +147,22 @@ Pass `-a`/`--auto-select-auth-profile` to skip the prompt and switch automatical
 flowline push -a
 ```
 
-The switch isn't undone afterward — PAC CLI stays on the profile Flowline switched to for any
+The switch isn't undone afterward. PAC CLI stays on the profile Flowline switched to for any
 later `pac`/`flowline` commands you run by hand.
 
 ---
 
-## XrmContext generators — one extra step
+## XrmContext generators need one extra step
 
 The default `--generator pac` needs nothing beyond the PAC auth profile above. The `xrmcontext` and
-`xrmcontext3` generators are separate external tools that authenticate independently — they can't
+`xrmcontext3` generators are separate external tools that authenticate independently, so they can't
 read from PAC's token cache.
 
 ### Local dev (personal account)
 
 Flowline still picks up your PAC auth profile for the environment URL, but XrmContext opens its own
-browser session to authenticate independently. It happens once — the token is cached and
-subsequent runs are silent. Nothing extra to configure.
+browser session to authenticate independently. It happens once. The token is cached and
+later runs are silent. Nothing extra to configure.
 
 ### Local dev (service principal)
 
@@ -196,7 +196,7 @@ Pass the secret with `--client-secret` on the generate step:
 ```
 
 > Flowline also reads the secret from the `AZURE_CLIENT_SECRET` environment variable if it's
-> already set in your pipeline — useful if other tools share the same credential.
+> already set in your pipeline, which helps when other tools share the same credential.
 
 ### Override credentials on the fly
 
@@ -241,7 +241,7 @@ pac auth select --index <n>
 ### `PAC auth profile '...' isn't the active PAC CLI profile`
 
 Flowline resolved the right profile for this environment, but PAC CLI's globally active profile
-is a different one — `pac.exe` calls would run under the wrong identity. Switch to the named
+is a different one, so `pac.exe` calls would run under the wrong identity. Switch to the named
 profile:
 
 ```bash
@@ -253,7 +253,7 @@ Or re-run the command with `-a`/`--auto-select-auth-profile` to switch automatic
 
 ### `Client secret required for '...'`
 
-Using an XrmContext generator with a service principal profile but no secret was provided.
+You're using an XrmContext generator with a service principal profile and no secret.
 Pass it with `--client-secret`:
 
 ```bash
@@ -272,7 +272,7 @@ dotnet tool update --global Microsoft.PowerApps.CLI.Tool
 
 ## See also
 
-- [[01-Getting-Started]] — install and first run
-- [[03-Command-Reference]] — all `generate` flags
-- [[09-Generate-Early-Bound-Types]] — generator comparison and XrmContext setup
+- [[01-Getting-Started]] for install and first run
+- [[03-Command-Reference]] for all `generate` flags
+- [[09-Generate-Early-Bound-Types]] for the generator comparison and XrmContext setup
 - [Power Platform CLI auth reference](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/auth)

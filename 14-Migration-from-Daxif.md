@@ -1,13 +1,13 @@
 # Migration from Daxif
 
-<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From Daxif" section — an edit to either side should prompt a check of the other. -->
+<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From Daxif" section. An edit to either side should prompt a check of the other. -->
 
 [Daxif](https://github.com/delegateas/Daxif) (Delegate Automated Xrm Installation Framework) is an F# library
 from Delegate A/S that provides a programmable Dataverse deployment pipeline via F# scripts. It is in
 maintenance mode (last meaningful release 2024) and requires F# tooling and knowledge to operate.
 
-Flowline covers the same core operations — plugin registration, web resource sync, solution pack/import,
-early-bound type generation — as a conventional CLI tool with no F# knowledge required.
+Flowline covers the same core operations (plugin registration, web resource sync, solution pack/import,
+early-bound type generation) as a conventional CLI tool, with no F# knowledge required.
 
 ---
 
@@ -27,7 +27,7 @@ early-bound type generation — as a conventional CLI tool with no F# knowledge 
 | `Info.RetrieveVersion(env)` | `flowline status` |
 | `_Config.fsx` environment definitions | `.flowline` config file |
 | Windows Credential Manager / OAuth config | `pac auth create` |
-| `ExtendedSolution` (pre/post import) | Pre-import orphan cleanup built into `flowline deploy` (automatic) — see [Extended Solution](#extended-solution--whats-covered-whats-not) |
+| `ExtendedSolution` (pre/post import) | Pre-import orphan cleanup built into `flowline deploy` (automatic). See [Extended Solution](#extended-solution-whats-covered-whats-not) |
 
 ---
 
@@ -42,11 +42,11 @@ early-bound type generation — as a conventional CLI tool with no F# knowledge 
 
 ## Two-phase migration strategy
 
-Running everything in one pass is possible, but splitting the migration into two phases reduces risk — only one thing changes at a time, so problems are easier to diagnose.
+Running everything in one pass is possible, but splitting the migration into two phases reduces risk. Only one thing changes at a time, so problems are easier to diagnose.
 
-**Phase 1 — Standalone** (no project restructuring required)
+**Phase 1, standalone** (no project restructuring required)
 
-Replace Daxif for plugin registration, web resource sync, and type generation using Flowline's standalone mode. No `.flowline` config, no folder restructuring — Flowline reads your existing build output directly. Run these from a folder that does **not** contain a `.flowline` file.
+Replace Daxif for plugin registration, web resource sync, and type generation using Flowline's standalone mode. No `.flowline` config and no folder restructuring, because Flowline reads your existing build output directly. Run these from a folder that does **not** contain a `.flowline` file.
 
 ```bash
 # Plugins only
@@ -64,21 +64,21 @@ flowline generate MySolution --namespace MyNamespace --output ./Models --dev htt
 
 Always verify with `--dry-run` first to confirm Flowline's plan matches what Daxif was registering. Once phase 1 is stable, Daxif is no longer needed for day-to-day pushes.
 
-**Phase 2 — Project structure** (when you're ready)
+**Phase 2, project structure** (when you're ready)
 
-Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root — no wrapper folder). The environment flag is required on this first run — there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
 
-`clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only — it *creates* a new publisher and solution, and would refuse a name that already exists.
+`clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only. It *creates* a new publisher and solution, and would refuse a name that already exists.
 
 The steps below cover Phase 2 in detail.
 
 ---
 
-## Step 1 — Replace plugin registration
+## Step 1: replace plugin registration
 
 This is the biggest task in the migration. Daxif requires plugins to inherit from its `Plugin` base
 class and declare steps in the constructor via a fluent API. Flowline uses attributes and detects any
-class that implements `IPlugin` — directly or through a base class — anywhere in its inheritance chain.
+class that implements `IPlugin`, directly or through a base class, anywhere in its inheritance chain.
 Your own `PluginBase : IPlugin` works fine; Flowline will pick it up.
 
 ### From fluent registration to attributes
@@ -123,7 +123,7 @@ public class AccountPostUpdateAsyncPlugin : IPlugin
 | `AddImage(ImageType.PostImage, x => x.Field)` | `[PostImage("field")]` |
 | `SetExecutionOrder(1)` | `[Step(..., Order = 1)]` |
 | `SetImpersonatingUser(guid)` | `[Step(..., RunAs = "guid")]` |
-| `SetDeployment(ServerOnly)` | Not needed — Flowline targets online only |
+| `SetDeployment(ServerOnly)` | Not needed. Flowline targets online only |
 | `SetDescription(...)` | Not mapped |
 
 ### Class naming
@@ -137,7 +137,7 @@ Stage and message come from the class name. See [[04-Push-Plugins-and-Custom-API
 | `PostOperation` + `Create` | `AccountPostCreatePlugin` |
 | `PreValidation` + `Delete` | `ContactValidationDeletePlugin` |
 
-**Can't rename the class?** Use `[Handles]` to declare stage and message explicitly — the class name is irrelevant:
+**Can't rename the class?** Use `[Handles]` to declare stage and message explicitly. The class name is then irrelevant:
 
 ```csharp
 [Step("account")]
@@ -226,7 +226,7 @@ public class GetAccountRiskApi : IPlugin
 }
 ```
 
-If a Custom API is already live under a name that doesn't match what Flowline's class-name convention would derive, use `UniqueName` to pin the exact same value — Flowline validates it against the solution's publisher prefix and updates the existing record in place instead of creating a duplicate:
+If a Custom API is already live under a name that doesn't match what Flowline's class-name convention would derive, use `UniqueName` to pin the exact same value. Flowline validates it against the solution's publisher prefix and updates the existing record in place instead of creating a duplicate:
 
 ```csharp
 // Live Custom API is "dev1_ApproveOrder", but the class doesn't derive to that name
@@ -249,13 +249,13 @@ Remove the Daxif NuGet package from your project once all registrations are conv
 ### Important: plugins not inheriting from Daxif's `Plugin` base class
 
 Daxif silently ignores any `IPlugin` class that does not inherit from its `Plugin` base class. If your
-project has plugins that bypass the base class, they are not registered by Daxif today — but Flowline
+project has plugins that bypass the base class, Daxif does not register them today, but Flowline
 will pick them up (any `IPlugin` implementor is eligible). Review for unintended registrations after
 the first `flowline push --dry-run`.
 
 ---
 
-## Step 2 — Migrate web resources
+## Step 2: migrate web resources
 
 The naming convention is the same in both tools:
 
@@ -288,14 +288,15 @@ to confirm the names match before going live.
 
 > **Note on case:** Daxif preserves the exact folder name as the unique name prefix. Flowline lowercases
 > the solution name. If your existing Dataverse records use mixed case (e.g. `dg_MySolution/...`) and
-> Flowline generates `dg_mysolution/...`, treat this as a rename — see the web resource renaming guidance
-> in [[13-Migration-from-spkl#renaming-existing-dataverse-records]].
+> Flowline generates `dg_mysolution/...`, treat this as a rename: the old records keep their old
+> names and no longer match anything in `dist/`. See [[05-Push-WebResources#push]] for how push syncs
+> `dist/` to Dataverse.
 
 See [[08-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
 
 ---
 
-## Step 3 — Replace early-bound type generation
+## Step 3: replace early-bound type generation
 
 Daxif uses XrmContext (a Delegate A/S tool) for C# generation and XrmDefinitelyTyped for TypeScript:
 
@@ -313,14 +314,14 @@ flowline generate --namespace MySolution.Models --extra-tables account,contact
 ```
 
 Generated types land in `Plugins/Models/`. The namespace and extra tables are saved to `.flowline` after the
-first run — `flowline generate` on subsequent runs needs no arguments.
+first run, so `flowline generate` on later runs needs no arguments.
 
 > **TypeScript generation** (XrmDefinitelyTyped) has no Flowline equivalent. Continue using XrmDefinitelyTyped
 > directly via `pac modelbuilder` or standalone tooling for TypeScript type generation.
 
 ---
 
-## Step 4 — Replace solution operations
+## Step 4: replace solution operations
 
 ### Export and sync
 
@@ -348,7 +349,7 @@ flowline deploy prod
 
 ---
 
-## Step 5 — Replace authentication
+## Step 5: replace authentication
 
 Daxif stores credentials in a local `.daxif` file or Windows Credential Manager and requires F# config:
 
@@ -377,7 +378,7 @@ Run `flowline status` to verify the active auth profile.
 
 ---
 
-## Step 6 — Replace F# scripts
+## Step 6: replace F# scripts
 
 Daxif operations are invoked by executing `.fsx` scripts:
 
@@ -403,7 +404,7 @@ Replace with Flowline CLI calls:
 
 ---
 
-## Extended Solution — what's covered, what's not
+## Extended Solution: what's covered, what's not
 
 Daxif's Extended Solution feature wraps solution import in three phases: pre-import orphan cleanup,
 standard import, and post-import state restoration. This solves the "additive-only import" problem
@@ -411,11 +412,11 @@ inherent to Dataverse unmanaged solution import.
 
 | Extended Solution phase | Flowline equivalent |
 |---|---|
-| **PreImport** — delete plugin steps, assemblies, web resources removed from source | Built into `flowline deploy`, automatic — `deploy` diffs the target against local `Solution.xml` before import and deletes what's gone. Anything blocked by a dependency retries right after import. Pass `--no-delete` to only report, not delete. See [[07-Deploy#orphan-cleanup]]. |
-| **PostImport** — restore workflow `statecode`/`statuscode` | Not yet supported |
-| **PostImport** — reassign workflow owners across environments | Not planned |
+| **PreImport**, deleting plugin steps, assemblies and web resources removed from source | Built into `flowline deploy` and automatic. `deploy` diffs the target against local `Solution.xml` before import and deletes what's gone. Anything blocked by a dependency retries right after import. Pass `--no-delete` to only report, not delete. See [[07-Deploy#orphan-cleanup]]. |
+| **PostImport**, restoring workflow `statecode`/`statuscode` | Not yet supported |
+| **PostImport**, reassigning workflow owners across environments | Not planned |
 
-`flowline push` is not affected — direct push handles its own orphan cleanup independently of solution import.
+`flowline push` is not affected. Direct push handles its own orphan cleanup independently of solution import.
 
 ---
 
@@ -424,7 +425,7 @@ inherent to Dataverse unmanaged solution import.
 ### Data export / import
 
 Daxif has a full data migration module (`Data.Export`, `Data.Import`) with GUID remapping, owner
-reassignment, delta export, and N:N association import. Flowline has no equivalent — it is intentionally
+reassignment, delta export, and N:N association import. Flowline has no equivalent, and is intentionally
 focused on the ALM pipeline, not data migration. Use the [Configuration Migration Tool](https://learn.microsoft.com/en-us/power-platform/admin/manage-configuration-data) or [dataverse-utils](https://github.com/delegateas/dataverse-utils) for data migration.
 
 ### Enable / disable plugin steps

@@ -2,21 +2,22 @@
 
 `flowline sync` exports the current solution state from DEV and unpacks it into the repo. Run it
 after making changes in the Maker Portal, XrmToolBox, or any other tool that modifies Dataverse
-directly — to capture those changes in source control.
+directly, to capture those changes in source control.
 
 ▶ [See it in action](https://www.youtube.com/watch?v=V-Ww40GMTaE&list=PLZ2rdF_tUsmjxfMInd1qVWrBjngeitQFv)
 
 ## When to run
 
 - After modifying entities, forms, views, or business rules in the Maker Portal
-- Before committing — to make sure source control reflects what's actually in Dataverse
+- Before committing, so source control reflects what's actually in Dataverse
 
 > Plugins and web resources are **source-driven**: they flow from code into Dataverse via `push`,
 > All the other stuff is **environment-driven**: `sync` captures solution metadata (entities, forms, views, relationships, roles, workflows, etc.) and flows it back into source control. This is a key part of the inner dev loop when working with Dataverse.
 
 `sync` also snapshots the pushed plugin assembly and web resources into `Solution/src`, so those
-binaries land in git alongside the metadata. To keep them out instead — the usual reason teams reach
-for `pac solution pack --map` — see [Why no solution mapping](07-Deploy#why-no-solution-mapping).
+binaries land in git alongside the metadata. To keep them out instead, which is the usual reason
+teams reach for `pac solution pack --map`, see
+[Why no solution mapping](07-Deploy#why-no-solution-mapping).
 
 ## Usage
 
@@ -25,9 +26,9 @@ flowline sync                  # sync the solution configured in .flowline
 flowline pull                  # alias for sync
 ```
 
-After sync completes, Flowline prints a human-readable summary of what changed — entities and
-components added, modified, or removed, including attribute-level detail for entities, column
-changes in views, and option changes in option sets — so you can review the diff before committing.
+After sync completes, Flowline prints a readable summary of what changed: entities and components
+added, modified, or removed, with attribute-level detail for entities, column changes in views, and
+option changes in option sets. Review that before committing.
 
 So, no need to go through the git status or diff to see what changed, Flowline does it for you.
 
@@ -40,7 +41,8 @@ for a PR description.
 
 **CI tip:** `CHANGES.md` stays untouched when there are no changes. You can use it as a filter for a deploy trigger, so no-op deploys can be skipped.
 
-`docs/DATAVERSE_CONTEXT.md` is also regenerated on every successful sync — see [[10-AI-Agents#dataverse-schema-context]] for what it contains and how AI agents consume it.
+`docs/DATAVERSE_CONTEXT.md` is also regenerated on every successful sync. See
+[[10-AI-Agents#dataverse-schema-context]] for what it contains and how AI agents consume it.
 
 Then commit the result:
 
@@ -56,7 +58,7 @@ By default, Flowline syncs only the **unmanaged** solution. If you plan to deplo
 flowline sync --managed
 ```
 
-The flag is saved to `.flowline` — all subsequent syncs include the managed export automatically. To revert, pass `--managed false`.
+The flag is saved to `.flowline`, so all later syncs include the managed export automatically. To revert, pass `--managed false`.
 
 > [!WARNING]
 > You need `--managed` if you intend to deploy to test, UAT, or prod as a managed solution.
@@ -76,8 +78,8 @@ flowline sync --bump none      # 1.0.0 → 1.0.0 (no change)
 
 | Option | Description |
 |---|---|
-| `--dev <url>` | Development environment URL — only needed on first run; saved to `.flowline` automatically |
-| `--managed` | Export and unpack the managed solution in addition to unmanaged — only needed on first run; saved to `.flowline` automatically. Pass `--managed false` to revert. |
+| `--dev <url>` | Development environment URL. Only needed on first run; saved to `.flowline` automatically |
+| `--managed` | Export and unpack the managed solution in addition to unmanaged. Only needed on first run; saved to `.flowline` automatically. Pass `--managed false` to revert. |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping |
 | `--no-build` | Skip the `dotnet build` validation step |
 

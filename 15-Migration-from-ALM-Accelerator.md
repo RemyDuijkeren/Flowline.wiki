@@ -1,6 +1,6 @@
 # Migration from ALM Accelerator for Power Platform
 
-<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From ALM Accelerator" section — an edit to either side should prompt a check of the other. -->
+<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From ALM Accelerator" section. An edit to either side should prompt a check of the other. -->
 
 The [ALM Accelerator for Power Platform](https://learn.microsoft.com/en-us/power-platform/guidance/alm-accelerator/overview)
 was a Microsoft-built canvas app and Azure Pipelines YAML toolkit for automating solution export,
@@ -9,7 +9,7 @@ Microsoft's stated replacements are [Pipelines for Power Platform](https://learn
 (low-code GUI pipeline) and [Dataverse Git Integration](https://learn.microsoft.com/en-us/power-apps/maker/data-platform/git-integration/overview)
 (source-as-truth sync).
 
-Neither replacement supports code-first ALM — plugins, web resources, and Custom APIs. Flowline fills that gap.
+Neither replacement supports code-first ALM: plugins, web resources, and Custom APIs. Flowline fills that gap.
 
 ---
 
@@ -23,7 +23,7 @@ checker → pipeline deploys. Makers worked in a shared DEV environment and the 
 
 **Flowline** assumes **your team owns the DEV environment**. DEV is truth. `flowline sync` pulls the
 current DEV state into source control as unpacked XML (git-diffable). `flowline deploy {env}` promotes
-to Test, UAT, or Prod. There is no PR-based promotion — you sync when DEV is ready, then deploy when
+to Test, UAT, or Prod. There is no PR-based promotion. You sync when DEV is ready, then deploy when
 the commit is tested.
 
 | | ALM Accelerator | Flowline |
@@ -53,16 +53,16 @@ pipeline and manage code-first components separately.
 | Solution version increment | `flowline sync --bump patch` | Auto before export |
 | Early-bound type generation | `flowline generate` | |
 | Bootstrap from existing solution | `flowline clone` | |
-| Create a brand-new publisher + solution | `flowline init` | DEV-only (Sandbox/Developer); ALM Accelerator has no equivalent — it assumes the solution exists |
+| Create a brand-new publisher + solution | `flowline init` | DEV-only (Sandbox/Developer); ALM Accelerator has no equivalent, since it assumes the solution exists |
 | Verify connection | `flowline status` | |
 | Service principal auth (CI/CD) | `pac auth create --kind ServicePrincipal` | |
 | Per-env deployment settings (conn refs, env vars) | **No equivalent** | See [Known gaps](#known-gaps) |
-| Solution Checker in pipeline | `flowline deploy` (built-in gate) | Blocks on Critical findings automatically — see [[07-Deploy#solution-checker-gate]] |
-| PR / ADO approval gate | Partial — DTAP version-check | See [DTAP gates](#dtap-gates) |
-| Azure Pipelines YAML templates | Manual — see [Step 5](#step-5--wire-up-cicd) | No generator yet |
+| Solution Checker in pipeline | `flowline deploy` (built-in gate) | Blocks on Critical findings automatically. See [[07-Deploy#solution-checker-gate]] |
+| PR / ADO approval gate | Partial: DTAP version-check | See [DTAP gates](#dtap-gates) |
+| Azure Pipelines YAML templates | Manual, see [Step 5](#step-5-wire-up-cicd) | No generator yet |
 | Deployment history | No equivalent | |
 | Teams / email notifications | No equivalent | |
-| Canvas admin app (maker portal) | No equivalent — Flowline is CLI-only | |
+| Canvas admin app (maker portal) | No equivalent, Flowline is CLI-only | |
 
 ---
 
@@ -77,13 +77,13 @@ pipeline and manage code-first components separately.
 
 ## Two-phase migration strategy
 
-Running everything in one pass is possible, but splitting the migration into two phases reduces risk — only one thing changes at a time, so problems are easier to diagnose.
+Running everything in one pass is possible, but splitting the migration into two phases reduces risk. Only one thing changes at a time, so problems are easier to diagnose.
 
-**Phase 1 — Code-first components only** (ALM Acc pipeline stays running)
+**Phase 1, code-first components only** (ALM Acc pipeline stays running)
 
 Replace ALM Accelerator for plugin registration and web resource sync using Flowline's standalone mode.
 Your existing ALM Acc export and deploy pipeline keeps running unchanged. This is safe: `flowline push`
-only touches plugin steps and web resources — it does not interact with the solution packaging pipeline.
+only touches plugin steps and web resources. It does not interact with the solution packaging pipeline.
 
 ```bash
 # Plugins only
@@ -100,18 +100,18 @@ Always verify with `--dry-run` first. Once phase 1 is stable, ALM Acc is no long
 code-first component management.
 
 > **Plugin registration attributes:** ALM Accelerator did not define its own plugin registration
-> attribute system — it deployed your existing assembly regardless of how steps were declared.
+> attribute system. It deployed your existing assembly regardless of how steps were declared.
 > If you are currently using spkl, Daxif, or PACX attributes, see the corresponding migration guide
 > for the attribute replacement step. This guide focuses on the ALM pipeline.
 
-**Phase 2 — Full pipeline replacement** (retire ALM Acc)
+**Phase 2, full pipeline replacement** (retire ALM Acc)
 
 Set up the Flowline project structure and replace ALM Acc's export and deploy pipeline stages with
 `flowline sync` and `flowline deploy`. The steps below cover Phase 2.
 
 ---
 
-## Step 1 — Bootstrap the project
+## Step 1: bootstrap the project
 
 Bootstrap the project structure from the existing solution in your DEV environment:
 
@@ -123,17 +123,17 @@ flowline clone MySolution \
 ```
 
 This creates:
-- `.flowline` — environment URLs and solution config
-- `Solution/` — `<SolutionName>.cdsproj` and unpacked solution XML
-- `Plugins/` — `<SolutionName>.Plugins.csproj`
-- `WebResources/` — `<SolutionName>.WebResources.csproj`
+- `.flowline` holds environment URLs and solution config
+- `Solution/` holds `<SolutionName>.cdsproj` and the unpacked solution XML
+- `Plugins/` holds `<SolutionName>.Plugins.csproj`
+- `WebResources/` holds `<SolutionName>.WebResources.csproj`
 
-The unpacked solution XML in `Solution/src/` is what you commit to source control — the same content
+The unpacked solution XML in `Solution/src/` is what you commit to source control, the same content
 ALM Acc exported and committed to ADO branches.
 
 ---
 
-## Step 2 — Replace solution export
+## Step 2: replace solution export
 
 ALM Accelerator exported the solution from DEV and committed the result to an ADO branch. `flowline sync` does the same in one command:
 
@@ -146,7 +146,7 @@ flowline sync
 ```
 
 `flowline sync` exports the solution from DEV, auto-bumps the patch version, unpacks it to `Solution/src/`,
-and leaves the files ready for git commit. You control the commit and branch strategy — Flowline does
+and leaves the files ready for git commit. You control the commit and branch strategy. Flowline does
 not open PRs or manage branches.
 
 ```bash
@@ -164,7 +164,7 @@ flowline sync --bump none
 
 ---
 
-## Step 3 — Replace solution deployment
+## Step 3: replace solution deployment
 
 ALM Accelerator ran pack + import inside Azure Pipelines. `flowline deploy` does the same:
 
@@ -184,10 +184,10 @@ must be authenticated (see Step 4).
 
 ---
 
-## Step 4 — Replace authentication
+## Step 4: replace authentication
 
 ALM Accelerator stored service principal credentials in Azure Pipelines variable groups and connected
-them to environment service connections. Flowline reuses the PAC CLI token cache — no credentials in
+them to environment service connections. Flowline reuses the PAC CLI token cache, so there are no credentials in
 Flowline's own config.
 
 For interactive use (DEV, daily work):
@@ -218,10 +218,10 @@ Run `flowline status` to verify all environment connections are active.
 
 ---
 
-## Step 5 — Wire up CI/CD
+## Step 5: wire up CI/CD
 
 ALM Accelerator provided Azure Pipelines YAML templates out of the box. Flowline has no generated
-templates yet — the examples below are starting points to adapt to your repo.
+templates yet. The examples below are starting points to adapt to your repo.
 
 ### GitHub Actions
 
@@ -325,11 +325,11 @@ DTAP gates differently today:
 - **DEV block:** `flowline deploy` refuses to run against a DEV environment. Deployments always flow
   from packed source (`Solution/src/`), never from DEV to another environment directly.
 - **Version check:** deploying to UAT or Prod checks that the **predecessor** environment already
-  carries the version being deployed — you cannot skip environments. Deploying v1.2 to Prod fails if
+  carries the version being deployed, so you cannot skip environments. Deploying v1.2 to Prod fails if
   UAT is still on v1.1; promote to UAT first.
 
 There is no PR-based or tag-based approval gate in the current version of Flowline. Gating Prod deploys
-today means restricting who can trigger the pipeline stage that runs `flowline deploy prod` — use
+today means restricting who can trigger the pipeline stage that runs `flowline deploy prod`. Use
 Azure DevOps Environments approval or GitHub Actions `environment: production` protection rules.
 
 ---
@@ -338,7 +338,7 @@ Azure DevOps Environments approval or GitHub Actions `environment: production` p
 
 ### Per-environment deployment settings
 
-ALM Accelerator's most-cited feature was its per-env deployment settings JSON — a file committed to
+ALM Accelerator's most-cited feature was its per-env deployment settings JSON, a file committed to
 source that mapped connection reference names to connection IDs, and environment variable names to
 values, per target environment. After import, the pipeline applied these settings automatically,
 enabling fully unattended CI deploys.
@@ -346,17 +346,17 @@ enabling fully unattended CI deploys.
 Flowline has no equivalent today. After `flowline deploy test`, connection references and environment
 variable values must be configured manually in the target via the maker portal or PAC CLI.
 
-Tracked as a planned feature — see [[12-Planned-Features#flowline-configure--post-deploy-state-reconciliation]].
+Tracked as a planned feature, see [[12-Planned-Features#flowline-configure-post-deploy-state-reconciliation]].
 
 ### PR-based approval gate
 
 ALM Accelerator gated Prod deployments on ADO pull request approval. Flowline's DTAP gate today is a
-version-check only — it verifies the source version is higher than the target, but does not require a
+version-check only. It verifies the source version is higher than the target, but does not require a
 separate approval action. Use your CI platform's environment protection rules as the gate until a native
 Flowline approval mechanism is available.
 
 ### CI/CD templates
 
 Flowline does not yet generate CI/CD YAML from the project config. The examples in
-[Step 5](#step-5--wire-up-cicd) are starting points you maintain manually. Adapt the solution name,
+[Step 5](#step-5-wire-up-cicd) are starting points you maintain manually. Adapt the solution name,
 environment secrets, and project paths to match your repo.

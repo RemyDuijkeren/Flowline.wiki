@@ -4,12 +4,12 @@
 project for your JavaScript or TypeScript source, images, and other web resources.
 
 It has as-simple-as-possible [Rollup](https://rollupjs.org/) build pipeline to get you started.
-The `dist/` folder it produces is what `flowline push` deploys to Dataverse — see
+The `dist/` folder it produces is what `flowline push` deploys to Dataverse. See
 [[05-Push-WebResources]] for how push wires up form event handlers and web resource dependencies
 automatically as it goes, no Maker Portal visits required.
 
 You don't need a cloned solution to get one. `flowline scaffold webresources` writes the same
-project into any folder without touching Dataverse — no authentication, no network. Use it to try
+project into any folder without touching Dataverse, with no authentication and no network. Use it to try
 the setup on its own, or to add web resources to an existing repo that never had them:
 
 ```bash
@@ -18,7 +18,7 @@ cd WebResources && npm install && npm run build
 ```
 
 Run it anywhere in a repo that has a solution file and the project is named after that file and added
-to it, exactly as `clone` would — the search walks up as far as the repo root, while the project
+to it, exactly as `clone` would. The search walks up as far as the repo root, while the project
 itself lands where you are standing. Run it in a loose folder and it writes `WebResources/` alone
 under a generic `WebResources.csproj`, warns that it isn't in any solution file, and you push its
 output standalone:
@@ -60,19 +60,19 @@ anything about the structure or build process, see [Using a different build tool
 **The name is not how Flowline finds it.**
 
 You don't configure this. `push` reads the solution file and figures out which project is the
-WebResources project automatically — by ruling out plugin projects, PCF controls, and test projects,
+WebResources project automatically, by ruling out plugin projects, PCF controls, and test projects,
 then picking the one that looks most like a web resources project. If it genuinely can't tell two
 projects apart, it stops and asks you to clarify rather than guessing.
 
 That means both the folder and project name are yours to rename. `WebResources/<SolutionName>.WebResources.csproj`
-is just what `clone` scaffolds, not what `push` requires — as long as the solution file references the
+is just what `clone` scaffolds, not what `push` requires. As long as the solution file references the
 project, Flowline will find it.
 
 > [!WARNING]
 > Power Apps Portals and Code Apps projects aren't excluded yet. Both use the same
 > TypeScript/React tooling as a WebResources project, so Flowline can't tell them apart. This only
-> matters if one sits *beside* a WebResources project in the same solution — a solo WebResources
-> project still resolves safely — but it's a known gap if you add one later.
+> matters if one sits *beside* a WebResources project in the same solution. A solo WebResources
+> project still resolves safely, but it's a known gap if you add one later.
 
 ---
 
@@ -98,7 +98,7 @@ npm update
 npm run build
 ```
 
-Or via .NET — the WebResources project wires Rollup into MSBuild, so `dotnet build` triggers
+Or via .NET: the WebResources project wires Rollup into MSBuild, so `dotnet build` triggers
 `npm run build` automatically. Rollup decides what to rebuild:
 
 ```bash
@@ -107,24 +107,24 @@ dotnet build
 
 `npm run build` does two things in sequence:
 
-1. **`build:static`** — copies `public/` to `dist/` unchanged (images, HTML)
-2. **`build:js`** — runs Rollup, compiles every `.ts`/`.js` in `src/` to an IIFE in `dist/`
+1. **`build:static`** copies `public/` to `dist/` unchanged (images, HTML)
+2. **`build:js`** runs Rollup, compiling every `.ts`/`.js` in `src/` to an IIFE in `dist/`
 
 `flowline push --scope webresources` builds the project by calling `dotnet build`, then syncs `dist/` to Dataverse.
 
 If you already built and tested, `flowline push --scope webresources --no-build` skips the build and
 pushes the existing `dist/`.
 
-Either way, push refuses to run when `dist/` is missing or empty — an empty folder
+Either way, push refuses to run when `dist/` is missing or empty, because an empty folder
  would delete every web resource in the solution.
 
 ---
 
 ## Writing scripts
 
-You can write scripts in **TypeScript** or plain **JavaScript** — whichever you prefer. Rollup handles
-both identically, so mix and match freely. `clone` scaffolds one starter of each — `src/example.ts`
-and `src/example-js.js` — rename whichever suits you and delete the other.
+You can write scripts in **TypeScript** or plain **JavaScript**. Rollup handles
+both identically, so mix and match freely. `clone` scaffolds one starter of each, `src/example.ts`
+and `src/example-js.js`. Rename whichever suits you and delete the other.
 
 ### ES modules
 
@@ -174,7 +174,7 @@ Register `Account.onLoad` as the event handler. Use auto-wiring [[form event han
 
 ### Entry points
 
-Every `.ts` or `.js` file directly in `src/` is treated as an entry point — Rollup compiles it to
+Every `.ts` or `.js` file directly in `src/` is treated as an entry point, and Rollup compiles it to
 a separate `.js` file in `dist/`:
 
 ```
@@ -183,17 +183,16 @@ src/account-ribbon.ts   →  dist/account-ribbon.js
 src/contact.ts          →  dist/contact.js
 ```
 
-Files in `src/modules/` are shared code — they are imported by entry points but not compiled as
+Files in `src/modules/` are shared code. They are imported by entry points but not compiled as
 standalone files.
 
 Both the output filename and the IIFE global come from the entry point's stem, so two entry points
 may not share one: `src/account.ts` and `src/account.js` would both build to `dist/account.js` and
-overwrite each other. That is also why the scaffold's JavaScript starter is named `example-js.js`
-rather than `example.js`.
+overwrite each other.
 
 ### Shared code
 
-Put utilities in `src/modules/`. They are plain ES modules — import and export normally:
+Put utilities in `src/modules/`. They are plain ES modules, so import and export normally:
 
 ```typescript
 // src/modules/common.ts
@@ -204,8 +203,8 @@ export function hide(field: string, formContext: Xrm.FormContext): void {
 
 ### IIFE output and Dataverse event handlers
 
-Dataverse loads JavaScript web resource libraries as classic, global-scope scripts, not ES modules —
-it invokes your registered event handler by name off a global object (`LibraryName.functionName`).
+Dataverse loads JavaScript web resource libraries as classic, global-scope scripts rather than ES
+modules. It invokes your registered event handler by name off a global object (`LibraryName.functionName`).
 
 Native `import`/`export` doesn't work in that context. Rollup solves this by bundling your ES module
 source into an [IIFE](https://developer.mozilla.org/en-US/docs/Glossary/IIFE) (Immediately Invoked
@@ -229,7 +228,7 @@ const namespacePrefix = 'MyCompany.'; // don't forget the trailing dot
 ### TypeScript and linting
 
 The template ships with strict TypeScript (`strict: true`, target ES2022) and
-[`@microsoft/eslint-plugin-power-apps`](https://www.npmjs.com/package/@microsoft/eslint-plugin-power-apps) —
+[`@microsoft/eslint-plugin-power-apps`](https://www.npmjs.com/package/@microsoft/eslint-plugin-power-apps),
 a Microsoft ESLint plugin that flags deprecated and unsupported Dataverse API usage. Violations
 print during build but don't block it, so you get a fast feedback loop by default; tighten this in
 `rollup.config.mjs` (`eslint({ throwOnError: true })`) once you want violations to fail the build.
@@ -249,7 +248,7 @@ public/images/logo.png  →  dist/images/logo.png
 public/help.html        →  dist/help.html
 ```
 
-If you prefer plain JavaScript the old-fashioned way — no modules — just put your `.js` files
+If you prefer plain JavaScript the old-fashioned way, with no modules, just put your `.js` files
 in `public/` and ignore `src/` entirely. They are copied to `dist/` as-is and deployed by `flowline push`.
 
 ---
@@ -275,8 +274,7 @@ Rollup is a good fit for Dataverse web resources for a few specific reasons:
   previewed page, so that machinery would be dead weight.
 
 ### Swapping the build tool
-
-You can replace Rollup with any tool — Vite, esbuild, Webpack, or plain `tsc`. The only contract
+You can replace Rollup with any tool: Vite, esbuild, Webpack, or plain `tsc`. The only contract
 is that `npm run build` populates `dist/` with the files to deploy. The WebResources project calls
 `npm run build`; it does not care what runs inside it.
 

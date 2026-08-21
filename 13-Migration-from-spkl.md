@@ -1,6 +1,6 @@
 # Migration from spkl
 
-<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From spkl" section — an edit to either side should prompt a check of the other. -->
+<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From spkl" section. An edit to either side should prompt a check of the other. -->
 
 Flowline is the natural successor to [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl).
 spkl is effectively abandoned (last commit 2021).
@@ -24,7 +24,7 @@ This guide covers migrating an existing spkl project to Flowline.
 | `spkl unpack` | `flowline clone` (first time) / `flowline sync` |
 | `spkl import` | `flowline deploy` |
 | `spkl whoami` | `flowline status` |
-| `spkl instrument` | No equivalent — `flowline clone` only covers the web resource side |
+| `spkl instrument` | No equivalent. `flowline clone` only covers the web resource side |
 | `spkl.json` | `.flowline` (environment URLs only) |
 | Windows Credential Manager / connection strings | `pac auth create` |
 
@@ -38,15 +38,15 @@ This guide covers migrating an existing spkl project to Flowline.
 - [ ] Verify: `flowline status`
 
 Remove the `spkl` NuGet package from your project **after** you have replaced all `[CrmPluginRegistration]`
-attributes — both packages can coexist during migration.
+attributes, and both packages can coexist during migration.
 
 ---
 
 ## Two-phase migration strategy
 
-Running everything in one pass is possible, but splitting the migration into two phases reduces risk — only one thing changes at a time, so problems are easier to diagnose.
+Running everything in one pass is possible, but splitting the migration into two phases reduces risk. Only one thing changes at a time, so problems are easier to diagnose.
 
-**Phase 1 — Standalone** (no project restructuring required)
+**Phase 1, standalone** (no project restructuring required)
 
 Replace spkl for plugin registration, web resource sync, and type generation using Flowline's standalone mode. Flowline reads your existing build output directly, so you need no `.flowline` config and no folder restructuring. Run these from a folder that does **not** contain a `.flowline` file.
 
@@ -66,17 +66,17 @@ flowline generate MySolution --namespace MyNamespace --output ./Models --dev htt
 
 Always verify with `--dry-run` first to confirm Flowline's plan matches what spkl was registering. Once phase 1 is stable, spkl is no longer needed for day-to-day pushes.
 
-**Phase 2 — Project structure** (when you're ready)
+**Phase 2, project structure** (when you're ready)
 
-Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root — no wrapper folder). The environment flag is required on this first run — there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
 
-`clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only — it *creates* a new publisher and solution, and would refuse a name that already exists.
+`clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only. It *creates* a new publisher and solution, and would refuse a name that already exists.
 
 The steps below cover Phase 2 in detail.
 
 ---
 
-## Step 1 — Replace plugin registration attributes
+## Step 1: replace plugin registration attributes
 
 This is the main migration task. Flowline splits the single `[CrmPluginRegistration]` constructor into
 focused attributes, and encodes stage and message in the class name.
@@ -93,12 +93,12 @@ Replace the spkl attributes package with Flowline.Attributes:
 <PackageReference Include="Flowline.Attributes" Version="1.0.0" PrivateAssets="all" />
 ```
 
-Remove `CrmPluginConfigurationAttribute.cs` if spkl added it to your project — it is replaced by the NuGet package.
+Remove `CrmPluginConfigurationAttribute.cs` if spkl added it to your project. The NuGet package replaces it.
 
 ### Class naming
 
 spkl puts everything in one attribute on any class name. Flowline reads the _stage_ and _message_ from
-the class name — you pick the naming; Flowline parses it.
+the class name. You pick the naming; Flowline parses it.
 
 | Stage | Message | Class name pattern |
 |---|---|---|
@@ -116,7 +116,7 @@ Examples:
 | `"Delete", PreValidation, Synchronous` | `ContactValidationDeletePlugin` |
 | `"Update", PostOperation, Asynchronous` | `InvoicePostUpdateAsyncPlugin` |
 
-**Can't rename the class?** Use `[Handles]` to declare message and stage explicitly — no rename required:
+**Can't rename the class?** Use `[Handles]` to declare message and stage explicitly, with no rename:
 
 ```csharp
 // spkl: any class name, stage in attribute
@@ -187,7 +187,7 @@ public class InvoicePostUpdateAsyncPlugin : IPlugin { ... }
 | `Stage` (3rd arg) | Class name keyword |
 | `ExecutionMode` (4th arg) | `Async` suffix in class name |
 | `FilteringAttributes` (5th arg) | `[Filter("col1", "col2")]` |
-| `stepName` (6th arg) | Not needed — Flowline generates step names |
+| `stepName` (6th arg) | Not needed. Flowline generates step names |
 | `ExecutionOrder` (7th arg) | `[Step(..., Order = 1)]` |
 | `IsolationMode` (8th arg) | Flowline only supports online only (Sandbox) |
 | `UnSecureConfiguration` | `[Step(..., Config = "...")]` |
@@ -195,8 +195,8 @@ public class InvoicePostUpdateAsyncPlugin : IPlugin { ... }
 | `Image1Name/Type/Attributes` | `[PreImage("col1", "col2")]` |
 | `Image2Name/Type/Attributes` | `[PostImage("col1", "col2")]` |
 | `DeleteAsyncOperation` | `[Step(..., DeleteJobOnSuccess = true)]` (default: true) |
-| `Description` | Not mapped — Flowline stamps `[flowline]` in description |
-| `Id` (step GUID) | No equivalent — Flowline matches by generated step name |
+| `Description` | Not mapped. Flowline stamps `[flowline]` in description |
+| `Id` (step GUID) | No equivalent. Flowline matches by generated step name |
 
 ### One class, multiple step registrations
 
@@ -237,7 +237,7 @@ public class AccountPostUpdatePlugin : IPlugin { ... }
 
 ---
 
-## Step 2 — Replace web resource configuration
+## Step 2: replace web resource configuration
 
 spkl requires an explicit file mapping in `spkl.json`:
 
@@ -254,7 +254,7 @@ spkl requires an explicit file mapping in `spkl.json`:
 }
 ```
 
-Flowline derives the Dataverse name from the folder structure — no mapping file:
+Flowline derives the Dataverse name from the folder structure, with no mapping file:
 
 ```
 // default (files in the root of dist are prefixed with the plubisher and solution name)
@@ -274,7 +274,7 @@ Convention: `{publisher_prefix}_{solution_name}/{relative_path_under_dist}`
 
 ---
 
-## Step 3 — Replace early-bound type generation
+## Step 3: replace early-bound type generation
 
 ```bash
 # spkl
@@ -302,24 +302,24 @@ spkl `earlyboundtypes` section in `spkl.json`:
 }
 ```
 
-Flowline equivalent — run once, saved to `.flowline`:
+Flowline equivalent, run once and saved to `.flowline`:
 
 ```bash
 flowline generate --namespace TestPlugin --extra-tables account,contact,quote
 ```
 
-The namespace and extra tables are saved to `.flowline` after the first run — subsequent `flowline generate`
+The namespace and extra tables are saved to `.flowline` after the first run, so later `flowline generate`
 calls pick them up automatically. No separate config file.
 
 Generated types land in `Plugins/Models/` alongside your plugin code.
 
 ---
 
-## Step 4 — Replace authentication
+## Step 4: replace authentication
 
 spkl stored its own credentials or accepted connection strings on the command line.
 
-Flowline reuses the PAC CLI token cache — modern OAuth, no passwords:
+Flowline reuses the PAC CLI token cache, so you get modern OAuth without passwords:
 
 ```bash
 # Authenticate once
@@ -333,7 +333,7 @@ Run `flowline status` to verify the active auth profile.
 
 ---
 
-## Step 5 — Remove spkl.json
+## Step 5: remove spkl.json
 
 Once all attributes are replaced and you have verified `flowline push` works, delete `spkl.json`.
 The `.flowline` file holds environment URLs; plugin and web resource paths are derived from project structure.

@@ -1,14 +1,14 @@
 # Migration from PACX (Greg.Xrm.Command)
 
-<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From PACX" section — an edit to either side should prompt a check of the other. -->
+<!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From PACX" section. An edit to either side should prompt a check of the other. -->
 
-[PACX](https://github.com/neronotte/Greg.Xrm.Command) is a broad Dataverse CLI — think XrmToolBox
+[PACX](https://github.com/neronotte/Greg.Xrm.Command) is a broad Dataverse CLI, think XrmToolBox
 for the terminal. It covers component-level management (tables, columns, views, relationships,
 workflows, ribbons) well beyond what Flowline does.
 
 This guide covers only the commands where the two tools **overlap**: plugin push, web resource push,
 auth, and project setup. PACX commands with no Flowline equivalent (table management, views,
-relationships, data export, etc.) are out of scope — continue using PACX for those.
+relationships, data export, etc.) are out of scope, so continue using PACX for those.
 
 ---
 
@@ -30,11 +30,11 @@ relationships, data export, etc.) are out of scope — continue using PACX for t
 
 ## Two-phase migration strategy
 
-Running everything in one pass is possible, but splitting the migration into two phases reduces risk — only one thing changes at a time, so problems are easier to diagnose.
+Running everything in one pass is possible, but splitting the migration into two phases reduces risk. Only one thing changes at a time, so problems are easier to diagnose.
 
-**Phase 1 — Standalone** (no project restructuring required)
+**Phase 1, standalone** (no project restructuring required)
 
-Replace PACX for plugin registration, web resource sync, and type generation using Flowline's standalone mode. No `.flowline` config, no folder restructuring — Flowline reads your existing build output directly. Run these from a folder that does **not** contain a `.flowline` file.
+Replace PACX for plugin registration, web resource sync, and type generation using Flowline's standalone mode. No `.flowline` config and no folder restructuring, because Flowline reads your existing build output directly. Run these from a folder that does **not** contain a `.flowline` file.
 
 ```bash
 # Plugins only
@@ -52,20 +52,20 @@ flowline generate MySolution --namespace MyNamespace --output ./Models --dev htt
 
 Always verify with `--dry-run` first to confirm Flowline's plan matches what PACX was registering. Once phase 1 is stable, PACX is no longer needed for day-to-day plugin and web resource pushes (continue using PACX for table management and other non-overlapping operations).
 
-**Phase 2 — Project structure** (when you're ready)
+**Phase 2, project structure** (when you're ready)
 
-Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root). The environment flag is required on this first run — there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
 
-`clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only — it *creates* a new publisher and solution, and would refuse a name that already exists.
+`clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only. It *creates* a new publisher and solution, and would refuse a name that already exists.
 
 The steps below cover Phase 2 in detail. See also [Standalone push (without a Flowline project)](#standalone-push-without-a-flowline-project) in Step 2 if you want to stay in standalone mode longer.
 
 ---
 
-## Step 1 — Switch to PAC CLI auth
+## Step 1: switch to PAC CLI auth
 
 PACX manages its own auth profiles with AES-256 encrypted connection strings. Flowline delegates
-entirely to PAC CLI — no credentials in its own config files.
+entirely to PAC CLI, with no credentials in its own config files.
 
 ```bash
 # PACX — opens browser, stores encrypted connection string
@@ -91,7 +91,7 @@ pac auth create --kind ServicePrincipal --applicationId $CLIENT_ID --clientSecre
 
 ---
 
-## Step 2 — Replace plugin push
+## Step 2: replace plugin push
 
 ### Assembly push
 
@@ -132,13 +132,13 @@ public class AccountPreUpdatePlugin : IPlugin
 }
 ```
 
-The class name encodes stage and message — `AccountPreUpdatePlugin` maps to
+The class name encodes stage and message, so `AccountPreUpdatePlugin` maps to
 PreOperation + Update on account. See [[04-Push-Plugins-and-Custom-APIs]] for the full naming reference and all
 supported attributes including `[CustomApi]`, `[Input]`, and `[Output]`.
 
 ### Standalone push (without a Flowline project)
 
-If you are not ready to adopt the full Flowline project structure, `flowline push` works standalone —
+If you are not ready to adopt the full Flowline project structure, `flowline push` works standalone:
 no `.flowline` config required:
 
 ```bash
@@ -149,7 +149,7 @@ This is equivalent to `pacx plugin push` with the addition of automatic step reg
 
 ---
 
-## Step 3 — Replace web resource push
+## Step 3: replace web resource push
 
 ```bash
 # PACX
@@ -165,10 +165,10 @@ Both tools use content-based change detection and targeted publish of only chang
 
 | | PACX | Flowline |
 |---|---|---|
-| Orphan cleanup | Additive only — files removed locally stay in Dataverse | Deletes orphans by default; `--no-delete` to suppress |
+| Orphan cleanup | Additive only, so files removed locally stay in Dataverse | Deletes orphans by default; `--no-delete` to suppress |
 | Dry-run | `--no-action` | `--dry-run` |
-| Single-file push | `--path scripts/myfile.js` | No equivalent — full `dist/` folder only |
-| External references | `.wr.pacx` file with `ExternalReferences` | Handled automatically — see below |
+| Single-file push | `--path scripts/myfile.js` | No equivalent, full `dist/` folder only |
+| External references | `.wr.pacx` file with `ExternalReferences` | Handled automatically, see below |
 | Folder scaffolding | `pacx webresources init` | `flowline clone` / `flowline init` |
 
 ### Folder convention
@@ -194,12 +194,12 @@ Run `flowline push --dry-run` to confirm the names match before going live.
 
 PACX's `.wr.pacx` file solves two distinct problems:
 
-1. **Dataverse side** — prevents creating duplicate web resource records when the same file is shared across multiple solutions.
-2. **Local side** — lets a solution project reference a file that lives in a different project folder without copying it.
+1. **Dataverse side:** prevents creating duplicate web resource records when the same file is shared across multiple solutions.
+2. **Local side:** lets a solution project reference a file that lives in a different project folder without copying it.
 
-**Dataverse side: handled automatically.** When a file in `dist/` resolves to a Dataverse unique name that already exists — because another solution pushed it — Flowline recognises it and adds it to the current solution's components rather than creating a duplicate. No config file, no `--reference` flag needed.
+**Dataverse side: handled automatically.** When a file in `dist/` resolves to a Dataverse unique name that already exists, because another solution pushed it, Flowline recognises it and adds it to the current solution's components rather than creating a duplicate. There's no config file and no `--reference` flag.
 
-**Local side: build tool concern.** PACX's external reference keeps one copy of a shared file on disk and lets multiple solution projects point at it. In Flowline, `dist/` is a build output folder — your bundler populates it before `flowline push` runs. Use Rollup, Vite, or esbuild to copy or bundle the shared source into each solution's `dist/`:
+**Local side: build tool concern.** PACX's external reference keeps one copy of a shared file on disk and lets multiple solution projects point at it. In Flowline, `dist/` is a build output folder that your bundler populates before `flowline push` runs. Use Rollup, Vite, or esbuild to copy or bundle the shared source into each solution's `dist/`:
 
 ```js
 // rollup.config.js — copy shared utils into this solution's dist/
@@ -222,7 +222,7 @@ See [[08-WebResources-Project]] for a full guide to the TypeScript setup, Rollup
 
 ---
 
-## Step 4 — Replace project setup
+## Step 4: replace project setup
 
 PACX uses `.pacxproj` to store per-project auth profile and default solution:
 
@@ -251,7 +251,7 @@ project in one step.
 
 ## What PACX does that Flowline doesn't
 
-These commands have no Flowline equivalent — keep using PACX for them:
+These commands have no Flowline equivalent, so keep using PACX for them:
 
 | PACX command | What it does |
 |---|---|
@@ -263,5 +263,5 @@ These commands have no Flowline equivalent — keep using PACX for them:
 | `pacx solution component` | Solution component management |
 | `pacx script` | Generate PowerShell metadata scripts |
 
-PACX and Flowline complement each other well — PACX for interactive component management,
+PACX and Flowline complement each other well: PACX for interactive component management,
 Flowline for the push inner loop and deploy pipeline.
