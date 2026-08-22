@@ -16,26 +16,27 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - **Form events and web resource dependencies auto-wired from source.** `// flowline:onload` or `// flowline:onsave` binds a function straight to a form's event and registers the Form Event Handler and Form Library, closing the last manual step in the JS dev loop. `push` also links RESX files to their parent JS by base-name and wires JS-to-JS dependencies from `// flowline:depends` annotations. No Configure Event dialog, no hand-maintained dependency tree.
 - **Orphan cleanup built in.** `push` deletes plugin steps, step images and web resources that no longer exist in source, so DEV stays in sync with your code. `deploy` cleans up solution components removed since the last import, and reports manual components you need to handle yourself. Use `--no-delete` to opt out.
 - **Dry-run before you touch anything.** Every destructive operation supports `--dry-run`, so you see exactly what Flowline would register, update or delete before a single Dataverse record is touched. Run it in CI as a safety gate, or any time you want confidence before committing.
-- **AI-native by design.** `sync` writes `DATAVERSE_CONTEXT.md` with your full schema (entities, attributes, option sets, forms, views, plugin steps). Copilot and Codex load it automatically via `AGENTS.md`, Claude Code via the `CLAUDE.md` file Flowline also scaffolds (a one-line `@AGENTS.md` import). Install Flowline as a [Claude Code / Codex plugin](https://github.com/RemyDuijkeren/Flowline/wiki/10-AI-Agents) (`/plugin marketplace add RemyDuijkeren/Flowline`) and an agent knows the full `clone → push → sync → deploy` loop, and how to migrate off other tools like spkl, before you've even cloned a project.
+- **AI-native by design.** `sync` writes `DATAVERSE_CONTEXT.md` with your full schema (entities, attributes, option sets, forms, views, plugin steps). Copilot and Codex load it automatically via `AGENTS.md`, Claude Code via the `CLAUDE.md` file Flowline also scaffolds (a one-line `@AGENTS.md` import). Install Flowline as a [Claude Code / Codex plugin](https://github.com/RemyDuijkeren/Flowline/wiki/11-AI-Agents) (`/plugin marketplace add RemyDuijkeren/Flowline`) and an agent knows the full `clone → push → sync → deploy` loop, and how to migrate off other tools like spkl, before you've even cloned a project.
 
 ## Pages
 
 - [[01-Getting-Started]]: install, auth, project workflow, structure
-- [[02-Authentication]]: PAC auth, multi-environment setup, CI/CD service principal auth
-- [[03-Command-Reference]]: all commands and flags
-- [[04-Push-Plugins-and-Custom-APIs]]: `[Step]`, `[Filter]`, `[CustomApi]` attribute reference and how push registers them
-- [[05-Push-WebResources]]: form event auto-wiring, web resource dependencies, and how push syncs `dist/` to Dataverse
-- [[06-Sync]]: pull Dataverse changes back to source control after Maker Portal edits
-- [[07-Deploy]]: pack and promote solutions through test, UAT, and production
-- [[08-WebResources-Project]]: TypeScript setup, Rollup build pipeline, folder structure
-- [[09-Generate-Early-Bound-Types]]: generate early-bound C# types from your solution's entities and Custom APIs
-- [[10-AI-Agents]]: exit codes, error messages, command selection guide, and daily dev loop for agents
-- [[11-Philosophy]]: core values and design convictions behind every Flowline decision
-- [[12-Planned-Features]]: what's coming next
-- [[13-Migration-from-spkl]]: move an existing spkl project to Flowline
-- [[14-Migration-from-Daxif]]: move an existing Daxif project to Flowline
-- [[15-Migration-from-ALM-Accelerator]]: migrate from the deprecated ALM Accelerator for Power Platform
-- [[16-Migration-from-PACX]]: use Flowline alongside PACX (Greg.Xrm.Command)
+- [[02-Project-Configuration]]: the `.flowline` file, the solution file as project layout, and project vs standalone mode
+- [[03-Authentication]]: PAC auth, multi-environment setup, CI/CD service principal auth
+- [[04-Command-Reference]]: all commands and flags
+- [[05-Push-Plugins-and-Custom-APIs]]: `[Step]`, `[Filter]`, `[CustomApi]` attribute reference and how push registers them
+- [[06-Push-WebResources]]: form event auto-wiring, web resource dependencies, and how push syncs `dist/` to Dataverse
+- [[07-Sync]]: pull Dataverse changes back to source control after Maker Portal edits
+- [[08-Deploy]]: pack and promote solutions through test, UAT, and production
+- [[09-WebResources-Project]]: TypeScript setup, Rollup build pipeline, folder structure
+- [[10-Generate-Early-Bound-Types]]: generate early-bound C# types from your solution's entities and Custom APIs
+- [[11-AI-Agents]]: exit codes, error messages, command selection guide, and daily dev loop for agents
+- [[12-Philosophy]]: core values and design convictions behind every Flowline decision
+- [[13-Planned-Features]]: what's coming next
+- [[14-Migration-from-spkl]]: move an existing spkl project to Flowline
+- [[15-Migration-from-Daxif]]: move an existing Daxif project to Flowline
+- [[16-Migration-from-ALM-Accelerator]]: migrate from the deprecated ALM Accelerator for Power Platform
+- [[17-Migration-from-PACX]]: use Flowline alongside PACX (Greg.Xrm.Command)
 
 ## Design
 
@@ -60,7 +61,7 @@ A few convictions that shape every design decision:
 - **Unmanaged is a legitimate professional choice.** Orphan cleanup, Git-tracked solutions and DTAP gates close the gaps that made managed solutions look necessary. The package type was never the problem. The tooling was.
 - **AI-native, not AI-bolted-on.** Structured exit codes, verbatim corrective actions, an always-current `DATAVERSE_CONTEXT.md` and a self-healing `AGENTS.md`, built as one system rather than a set of AI features bolted on.
 
-Full reasoning and evidence: [[11-Philosophy]]
+Full reasoning and evidence: [[12-Philosophy]]
 
 ## Why Flowline exists
 

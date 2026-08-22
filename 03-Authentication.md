@@ -207,7 +207,7 @@ PAC auth profile:
 flowline generate --generator xrmcontext --client-id <app-id> --client-secret <secret>
 ```
 
-→ [Generator comparison and XrmContext setup](09-Generate-Early-Bound-Types)
+→ [Generator comparison and XrmContext setup](10-Generate-Early-Bound-Types)
 
 ---
 
@@ -273,6 +273,6 @@ dotnet tool update --global Microsoft.PowerApps.CLI.Tool
 ## See also
 
 - [[01-Getting-Started]] for install and first run
-- [[03-Command-Reference]] for all `generate` flags
-- [[09-Generate-Early-Bound-Types]] for the generator comparison and XrmContext setup
+- [[04-Command-Reference]] for all `generate` flags
+- [[10-Generate-Early-Bound-Types]] for the generator comparison and XrmContext setup
 - [Power Platform CLI auth reference](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/auth)

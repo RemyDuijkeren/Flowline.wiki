@@ -17,7 +17,7 @@ directly, to capture those changes in source control.
 `sync` also snapshots the pushed plugin assembly and web resources into `Solution/src`, so those
 binaries land in git alongside the metadata. To keep them out instead, which is the usual reason
 teams reach for `pac solution pack --map`, see
-[Why no solution mapping](07-Deploy#why-no-solution-mapping).
+[Why no solution mapping](08-Deploy#why-no-solution-mapping).
 
 ## Usage
 
@@ -42,7 +42,7 @@ for a PR description.
 **CI tip:** `CHANGES.md` stays untouched when there are no changes. You can use it as a filter for a deploy trigger, so no-op deploys can be skipped.
 
 `docs/DATAVERSE_CONTEXT.md` is also regenerated on every successful sync. See
-[[10-AI-Agents#dataverse-schema-context]] for what it contains and how AI agents consume it.
+[[11-AI-Agents#dataverse-schema-context]] for what it contains and how AI agents consume it.
 
 Then commit the result:
 
@@ -95,4 +95,4 @@ git commit -m "feat: add validation"
 flowline deploy test
 ```
 
-See [[03-Command-Reference#sync]] for the full option reference.
+See [[04-Command-Reference#sync]] for the full option reference.

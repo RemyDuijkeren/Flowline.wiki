@@ -128,7 +128,7 @@ public class AccountPostUpdateAsyncPlugin : IPlugin
 
 ### Class naming
 
-Stage and message come from the class name. See [[04-Push-Plugins-and-Custom-APIs]] for the full naming reference.
+Stage and message come from the class name. See [[05-Push-Plugins-and-Custom-APIs]] for the full naming reference.
 
 | Daxif stage + message | Flowline class name |
 |---|---|
@@ -234,7 +234,7 @@ If a Custom API is already live under a name that doesn't match what Flowline's 
 public class LegacyOrderApprovalPlugin : IPlugin { ... }
 ```
 
-See [[04-Push-Plugins-and-Custom-APIs#custom-apis]] for the full attribute reference.
+See [[05-Push-Plugins-and-Custom-APIs#custom-apis]] for the full attribute reference.
 
 ### Install Flowline.Attributes
 
@@ -289,10 +289,10 @@ to confirm the names match before going live.
 > **Note on case:** Daxif preserves the exact folder name as the unique name prefix. Flowline lowercases
 > the solution name. If your existing Dataverse records use mixed case (e.g. `dg_MySolution/...`) and
 > Flowline generates `dg_mysolution/...`, treat this as a rename: the old records keep their old
-> names and no longer match anything in `dist/`. See [[05-Push-WebResources#push]] for how push syncs
+> names and no longer match anything in `dist/`. See [[06-Push-WebResources#push]] for how push syncs
 > `dist/` to Dataverse.
 
-See [[08-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
+See [[09-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
 
 ---
 
@@ -412,7 +412,7 @@ inherent to Dataverse unmanaged solution import.
 
 | Extended Solution phase | Flowline equivalent |
 |---|---|
-| **PreImport**, deleting plugin steps, assemblies and web resources removed from source | Built into `flowline deploy` and automatic. `deploy` diffs the target against local `Solution.xml` before import and deletes what's gone. Anything blocked by a dependency retries right after import. Pass `--no-delete` to only report, not delete. See [[07-Deploy#orphan-cleanup]]. |
+| **PreImport**, deleting plugin steps, assemblies and web resources removed from source | Built into `flowline deploy` and automatic. `deploy` diffs the target against local `Solution.xml` before import and deletes what's gone. Anything blocked by a dependency retries right after import. Pass `--no-delete` to only report, not delete. See [[08-Deploy#orphan-cleanup]]. |
 | **PostImport**, restoring workflow `statecode`/`statuscode` | Not yet supported |
 | **PostImport**, reassigning workflow owners across environments | Not planned |
 

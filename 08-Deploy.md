@@ -218,7 +218,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com --path ContosoSales_unmana
 Given a full URL and no project to find, `deploy` runs standalone: it reads the solution's identity
 from the zip and skips the Git and DTAP checks that only mean something in a checkout. Orphan cleanup
 still runs exactly as it does in project mode. See
-[[03-Command-Reference#standalone-deploy-and-drift]] for the full rules.
+[[04-Command-Reference#standalone-deploy-and-drift]] for the full rules.
 
 ## Options
 
@@ -232,14 +232,14 @@ still runs exactly as it does in project mode. See
 | `--skip-solution-check` | Skip the solution checker gate |
 | `--no-backup` | Skip the pre-deploy environment backup |
 
-See [[03-Command-Reference#deploy]] for the full option reference.
+See [[04-Command-Reference#deploy]] for the full option reference.
 
 ## Why no solution mapping
 
 `pac solution pack`'s mapping file swaps in local build output at pack time instead of packing what
 `sync` captured from DEV. Flowline doesn't wire it up: `Solution/src` is what was pushed to DEV and
 exercised there, so `deploy` promotes what was tested, not what was built last. The full case is in
-[[11-Philosophy#1-code-flows-up-configuration-flows-down-dev-is-the-verification-gate]].
+[[12-Philosophy#1-code-flows-up-configuration-flows-down-dev-is-the-verification-gate]].
 
 ### Keeping binaries out of git
 

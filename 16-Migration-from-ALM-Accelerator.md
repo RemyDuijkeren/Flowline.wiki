@@ -57,7 +57,7 @@ pipeline and manage code-first components separately.
 | Verify connection | `flowline status` | |
 | Service principal auth (CI/CD) | `pac auth create --kind ServicePrincipal` | |
 | Per-env deployment settings (conn refs, env vars) | **No equivalent** | See [Known gaps](#known-gaps) |
-| Solution Checker in pipeline | `flowline deploy` (built-in gate) | Blocks on Critical findings automatically. See [[07-Deploy#solution-checker-gate]] |
+| Solution Checker in pipeline | `flowline deploy` (built-in gate) | Blocks on Critical findings automatically. See [[08-Deploy#solution-checker-gate]] |
 | PR / ADO approval gate | Partial: DTAP version-check | See [DTAP gates](#dtap-gates) |
 | Azure Pipelines YAML templates | Manual, see [Step 5](#step-5-wire-up-cicd) | No generator yet |
 | Deployment history | No equivalent | |
@@ -346,7 +346,7 @@ enabling fully unattended CI deploys.
 Flowline has no equivalent today. After `flowline deploy test`, connection references and environment
 variable values must be configured manually in the target via the maker portal or PAC CLI.
 
-Tracked as a planned feature, see [[12-Planned-Features#flowline-configure-post-deploy-state-reconciliation]].
+Tracked as a planned feature, see [[13-Planned-Features#flowline-configure-post-deploy-state-reconciliation]].
 
 ### PR-based approval gate
 

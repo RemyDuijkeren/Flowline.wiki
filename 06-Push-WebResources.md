@@ -5,8 +5,8 @@ annotations straight out of your built `dist/` files and uses them to auto-wire 
 that would otherwise mean a Maker Portal visit: Form Event Handlers, Form Library entries, and web
 resource dependencies. Then it syncs `dist/` to Dataverse to match exactly.
 
-See [[08-WebResources-Project]] for how to scaffold the project and write the scripts themselves, or
-[[04-Push-Plugins-and-Custom-APIs]] for the plugin-side equivalent of this page.
+See [[09-WebResources-Project]] for how to scaffold the project and write the scripts themselves, or
+[[05-Push-Plugins-and-Custom-APIs]] for the plugin-side equivalent of this page.
 
 ---
 
@@ -196,4 +196,4 @@ flowline push
 
 Building your project means calling `dotnet build` which runs `npm run build` automatically. If you already built and tested, `--no-build` skips the build and pushes the existing `dist/`.
 
-See [[03-Command-Reference#push]] for all push options including `--dry-run` and `--no-delete`.
+See [[04-Command-Reference#push]] for all push options including `--dry-run` and `--no-delete`.

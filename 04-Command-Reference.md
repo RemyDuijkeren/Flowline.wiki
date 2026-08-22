@@ -1,6 +1,6 @@
 # Command Reference
 
-Run commands from any directory inside your project; Flowline walks up to find `.flowline`. Cancel anytime with **Ctrl+C** (graceful) or **Ctrl+Break** (immediate, Windows). If cancelled mid-run, re-running is safe.
+Run commands from any directory inside your project; Flowline walks up to find `.flowline` (see [[02-Project-Configuration]]). Cancel anytime with **Ctrl+C** (graceful) or **Ctrl+Break** (immediate, Windows). If cancelled mid-run, re-running is safe.
 
 ---
 
@@ -14,7 +14,7 @@ Available on every command:
 | `-v`, `--verbose` | Show detailed command output |
 | `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). `all` approves every hazard a command gates. `config` approves a `.flowline` config overwrite. Each command's section lists the hazards it gates. |
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Use it when the cache is stale, after creating a solution or switching PAC auth profiles. |
-| `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking. The switch is not restored afterward. See [[02-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
+| `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking. The switch is not restored afterward. See [[03-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
 
 ---
 
@@ -99,17 +99,19 @@ flowline push
 | `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Every plugin project must already have output in its `bin/Release`, and a plugin **package** must have been repacked rather than only recompiled, so push stops rather than deploy a stale `.nupkg`. Build first, or drop `--no-build`. No effect in standalone mode (`--pluginFile`/`--webresources`). |
 | `--no-publish` | Skip publishing web resources and Form Event Handlers after sync. Useful when pushing several solutions and publishing once at the end. |
 | `--dry-run` | Preview changes without touching Dataverse |
-| `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step, or the plugin package that owns it when the package owns nothing else; see [What push deletes](04-Push-Plugins-and-Custom-APIs#what-push-deletes-with-several-projects)), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](05-Push-WebResources#form-event-registration)), `config`, or `all`. See [Global flags](#global-flags) |
+| `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step, or the plugin package that owns it when the package owns nothing else; see [What push deletes](05-Push-Plugins-and-Custom-APIs#what-push-deletes-with-several-projects)), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](06-Push-WebResources#form-event-registration)), `config`, or `all`. See [Global flags](#global-flags) |
 
 **Plugin packaging:** push supports both the classic `.dll` and NuGet plugin packages (`.nupkg`), auto-detected from the build output. Override via `.flowline`'s `PluginPackageMode` key (`Auto`/`Nupkg`/`Dll`).
 
 **`--scope assemblyonly`:** Updates only the assembly bytes, skipping step/Custom API registration. Useful for fast iteration when registrations haven't changed.
 
-Full guide: [[04-Push-Plugins-and-Custom-APIs]] · [[05-Push-WebResources]]
+Full guide: [[05-Push-Plugins-and-Custom-APIs]] · [[06-Push-WebResources]]
 
 ### Standalone push
 
 `push` works outside a Flowline project, with no `.flowline`, Git repo, or project structure required:
+
+See [[02-Project-Configuration#project-mode-and-standalone-mode]] for how the two modes compare.
 
 ```bash
 flowline push ContosoSales --pluginFile ./bin/Release/MyPlugins.dll --dev https://contoso-dev.crm4.dynamics.com
@@ -132,7 +134,7 @@ Pulls the current solution state from DEV and unpacks it into the repo. Run this
 
 Alias: `flowline pull`
 
-Full guide: [[06-Sync]]
+Full guide: [[07-Sync]]
 
 ```bash
 flowline sync
@@ -159,7 +161,7 @@ subsequent syncs include it automatically. Pass `--managed false` to revert.
 
 Packs the solution from the repo and imports it into the target environment.
 
-Full guide: [[07-Deploy]]
+Full guide: [[08-Deploy]]
 
 ```bash
 flowline deploy test
@@ -182,15 +184,15 @@ By default, `deploy` imports the **unmanaged** solution. Managed/unmanaged mode 
 `clone --managed`/`sync --managed`, not a `deploy` flag. `deploy` enforces promotion order (DTAP
 gate), confirms before a solution's first import to a target, checks the target for components the
 solution needs and it lacks, runs the solution checker, takes a pre-deploy backup, and cleans up
-orphaned components. See [[07-Deploy]] for details on all of that.
+orphaned components. See [[08-Deploy]] for details on all of that.
 
 When `--path` is omitted, repeated deploys of unchanged source reuse the last packed artifact instead
 of repacking (build once, promote through test/uat/prod); pass `--path` explicitly for CI pipelines
-that promote across separate jobs/runners. See [[07-Deploy#artifacts]] for details. Pass `--no-cache`
+that promote across separate jobs/runners. See [[08-Deploy#artifacts]] for details. Pass `--no-cache`
 to bust this reuse cache and force a fresh pack even when the source commit hasn't changed.
 
 After import, `deploy` also verifies that every plugin-bearing assembly in each imported plug-in
-package actually got registered in the target. See [[07-Deploy#package-assembly-check]]. This check
+package actually got registered in the target. See [[08-Deploy#package-assembly-check]]. This check
 has its own exit code, `21` (AssemblyNotRegistered), separate from orphan cleanup's `18`
 (PartialSuccess); a check that couldn't inspect a package exits `19` (Inconclusive) instead of a false
 clean pass. No flag skips it.
@@ -254,7 +256,7 @@ The resulting environment URL is saved to `.flowline`, same as `--dev`/`--test`/
 
 Generates early-bound C# entity types via `pac modelbuilder build` with opinionated defaults. Output lands in `Plugins/Models/`, with no separate assembly and no ILMerge. Running `generate` again fully replaces the folder.
 
-Full guide: [[09-Generate-Early-Bound-Types]]
+Full guide: [[10-Generate-Early-Bound-Types]]
 
 ```bash
 flowline generate
@@ -298,7 +300,7 @@ flowline drift https://contoso-test.crm4.dynamics.com/
 
 Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
 
-Every reported orphan carries a verdict read from your repository's history: removed from source (naming the commit, its author, and its subject), never in source, or unresolved when the lookup couldn't answer. See [Where each orphan came from](https://github.com/RemyDuijkeren/Flowline/wiki/07-Deploy#where-each-orphan-came-from) for which component types can answer today and where the verdict misleads.
+Every reported orphan carries a verdict read from your repository's history: removed from source (naming the commit, its author, and its subject), never in source, or unresolved when the lookup couldn't answer. See [Where each orphan came from](https://github.com/RemyDuijkeren/Flowline/wiki/08-Deploy#where-each-orphan-came-from) for which component types can answer today and where the verdict misleads.
 
 Exit codes: `0` when the comparison ran and found nothing, `15` (Validation Failed) when drift is found, `19` (Inconclusive) when the comparison couldn't run at all (e.g. the solution has no components locally or in the target; investigate the printed reason before trusting the result), or the same connection/config codes `deploy` uses.
 

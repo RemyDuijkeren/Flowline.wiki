@@ -34,7 +34,7 @@ Authenticate PAC CLI against your Dataverse environment before using Flowline:
 pac auth create --environment https://your-org.crm4.dynamics.com
 ```
 
-Flowline reuses the PAC CLI token cache, so you don't authenticate twice. See [[02-Authentication]] for multi-environment setup and CI/CD service principal auth.
+Flowline reuses the PAC CLI token cache, so you don't authenticate twice. See [[03-Authentication]] for multi-environment setup and CI/CD service principal auth.
 
 ---
 
@@ -67,7 +67,7 @@ flowline deploy prod
 
 `clone` creates the full project structure, unpacks the solution XML per component, scaffolds the `Plugins` and `WebResources` projects, writes `AGENTS.md` and `CLAUDE.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
 
-`provision` copies prod into a new sandbox and saves its URL to `.flowline`. See [[03-Command-Reference#provision]] for the `--copy` and `--suffix` options.
+`provision` copies prod into a new sandbox and saves its URL to `.flowline`. See [[04-Command-Reference#provision]] for the `--copy` and `--suffix` options.
 
 ## Greenfield workflow
 
@@ -110,6 +110,8 @@ is the config for project locations.
 
 > [!TIP]
 > Flowline commands work from any directory inside the project, so you never have to `cd` back to the root. Flowline walks up from your current directory until it finds `.flowline` and uses that as the project root.
+
+`.flowline` holds your environment URLs and solution settings. See [[02-Project-Configuration]] for what's in it and how to change it.
 
 ---
 

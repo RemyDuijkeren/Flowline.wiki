@@ -5,7 +5,7 @@ project for your JavaScript or TypeScript source, images, and other web resource
 
 It has as-simple-as-possible [Rollup](https://rollupjs.org/) build pipeline to get you started.
 The `dist/` folder it produces is what `flowline push` deploys to Dataverse. See
-[[05-Push-WebResources]] for how push wires up form event handlers and web resource dependencies
+[[06-Push-WebResources]] for how push wires up form event handlers and web resource dependencies
 automatically as it goes, no Maker Portal visits required.
 
 You don't need a cloned solution to get one. `flowline scaffold webresources` writes the same
@@ -29,7 +29,7 @@ flowline push <solution> --webresources ./WebResources/dist --dev <url>
 ```
 
 `--output` picks the folder to scaffold into; `--name` names the project folder and its `.csproj`.
-Full behaviour, including what it refuses to write over, in [[03-Command-Reference#scaffold]].
+Full behaviour, including what it refuses to write over, in [[04-Command-Reference#scaffold]].
 
 ---
 
@@ -54,7 +54,7 @@ WebResources/
 ```
 
 This structure is just an easy starting point but it is up to you if you want to modify it. Flowline
-only looks in the `dist/` folder to [[push the web resources|05-Push-WebResources]]. You can change
+only looks in the `dist/` folder to [[push the web resources|06-Push-WebResources]]. You can change
 anything about the structure or build process, see [Using a different build tool](#using-a-different-build-tool).
 
 **The name is not how Flowline finds it.**
@@ -170,7 +170,7 @@ function formatName(name) {
 }
 ```
 
-Register `Account.onLoad` as the event handler. Use auto-wiring [[form event handlers|05-Push-WebResources#form-event-registration]] for that.
+Register `Account.onLoad` as the event handler. Use auto-wiring [[form event handlers|06-Push-WebResources#form-event-registration]] for that.
 
 ### Entry points
 
@@ -253,7 +253,7 @@ in `public/` and ignore `src/` entirely. They are copied to `dist/` as-is and de
 
 ---
 
-See [[05-Push-WebResources]] for how `flowline push` wires up form events and dependencies, and
+See [[06-Push-WebResources]] for how `flowline push` wires up form events and dependencies, and
 deploys `dist/` to Dataverse.
 
 ---

@@ -76,7 +76,7 @@ Passing `--extra-tables` again replaces the saved list.
 
 ## Standalone (outside a Flowline project)
 
-`generate` works without a `.flowline` project file. All inputs must be provided explicitly:
+`generate` works without a `.flowline` project file. All inputs must be provided explicitly (see [[02-Project-Configuration#project-mode-and-standalone-mode]]):
 
 ```bash
 flowline generate ContosoSales --dev https://contoso.crm4.dynamics.com -o ./Models
@@ -141,7 +141,7 @@ Use `--client-id` to override the application ID from the PAC auth profile when 
 flowline generate --generator xrmcontext --client-id <app-id> --client-secret <secret>
 ```
 
-→ Full auth details and CI/CD setup: [[02-Authentication]]
+→ Full auth details and CI/CD setup: [[03-Authentication]]
 
 ## Further reading
 

@@ -73,7 +73,7 @@ The logical name is lowercase, found in the maker portal under **Table → Prope
 public class OrderLineDeleteGuardPreDeletePlugin : IPlugin { ... }
 ```
 
-See [Generate Early-Bound Types](09-Generate-Early-Bound-Types).
+See [Generate Early-Bound Types](10-Generate-Early-Bound-Types).
 
 **Registering on all tables:** pass `"none"` explicitly:
 
@@ -415,7 +415,7 @@ public class ContactPreCreatePlugin : AccountSavePlugin { }
 
 ## One assembly for everything
 
-Flowline supports `IPlugin` classes, `CodeActivity` workflow activities, and `[CustomApi]` classes all in the same assembly. One `Plugins` project, one build output (a classic `.dll` or a NuGet `.nupkg` package, see [`PluginPackageMode`](03-Command-Reference#push)), one `flowline push`. That's the default and the right shape for most solutions, but it is a default rather than a limit; see [More than one plugin project](#more-than-one-plugin-project).
+Flowline supports `IPlugin` classes, `CodeActivity` workflow activities, and `[CustomApi]` classes all in the same assembly. One `Plugins` project, one build output (a classic `.dll` or a NuGet `.nupkg` package, see [`PluginPackageMode`](04-Command-Reference#push)), one `flowline push`. That's the default and the right shape for most solutions, but it is a default rather than a limit; see [More than one plugin project](#more-than-one-plugin-project).
 
 > `CodeActivity` classes need the classic `.dll` path, because Dataverse's Dependent Assemblies feature only auto-creates plugin records for `IPlugin` classes, not workflow activities. If a `.nupkg` build contains a `CodeActivity` class, `push` rejects it before uploading and names the offending type; move workflow activities to a separate project built as a `.dll` (or force `PluginPackageMode: Dll` for that project).
 
@@ -447,7 +447,7 @@ That also means the folder and project names are yours. `Plugins/<SolutionName>.
 
 **Adding or removing a plugin project in a `.nupkg` package.** Both work. `push` handles the registration either way, names the assembly it acted on, and `--dry-run` previews it first.
 
-> **Adding a project to an existing package needs the same fix in every environment.** Solution import doesn't register the added assembly either, so it doesn't travel with the next `deploy`. `push` warns when it fires, and `deploy` reports the missing registration in any target it finds one in (exit `21`, see [[07-Deploy#package-assembly-check]]).
+> **Adding a project to an existing package needs the same fix in every environment.** Solution import doesn't register the added assembly either, so it doesn't travel with the next `deploy`. `push` warns when it fires, and `deploy` reports the missing registration in any target it finds one in (exit `21`, see [[08-Deploy#package-assembly-check]]).
 
 **Orphans left behind by a `.nupkg` project.** An assembly belonging to a plugin package can't be deleted on its own. When every assembly a package owns is an orphan, `--force delete-orphans` deletes the package and the assemblies go with it. When the package still owns something live, `push` leaves it alone and names it. Remove that package yourself once you're sure.
 

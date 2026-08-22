@@ -19,7 +19,7 @@ Deploy time is where that split pays off. `deploy` packs from `Solution/src/`, w
 
 The source-centric counterargument is reproducible builds: given source, reconstruct the artifact. That holds in general software engineering, but in Dataverse you are already environment-dependent for configuration. Flowline's model is at least internally consistent, because everything flows through DEV. Git sits in the middle as the audit trail of verified states, not as the authoring surface for Dataverse configuration.
 
-This is also why `deploy` has no equivalent of `pac solution pack`'s `--map` option. The solution is *already* a snapshot. Forms, views and business rules exist only as exported XML, regenerable from nothing. `--map` says everything in that snapshot is trustworthy except the one component hardest to verify: you can diff and read a form's XML, you cannot read a compiled DLL. It swaps the one artifact nobody can eyeball for a binary compiled a second time and never executed. Carving that exception into the snapshot model is backwards, not neutral. See [[07-Deploy#why-no-solution-mapping]] for the concrete mechanics.
+This is also why `deploy` has no equivalent of `pac solution pack`'s `--map` option. The solution is *already* a snapshot. Forms, views and business rules exist only as exported XML, regenerable from nothing. `--map` says everything in that snapshot is trustworthy except the one component hardest to verify: you can diff and read a form's XML, you cannot read a compiled DLL. It swaps the one artifact nobody can eyeball for a binary compiled a second time and never executed. Carving that exception into the snapshot model is backwards, not neutral. See [[08-Deploy#why-no-solution-mapping]] for the concrete mechanics.
 
 ## 2. Drift is structural, not a discipline failure
 
@@ -93,7 +93,7 @@ Flowline doesn't hide complexity. It explains it once, then keeps it off the dai
 
 An AI agent is a first-class user of Flowline, not a bolt-on. The design question was never "can we add AI features?" but "can an agent drive this tool as confidently as a human, without extra prompting or guessing?" An agent that can't tell what happened can't be trusted to act on it, so the answer had to land in the command surface rather than beside it.
 
-Everything else follows from that. The tool speaks in structured exit codes an agent can branch on instead of parsing prose. Errors carry the exact command to run next. The repo stays honest about its own state, regenerating `DATAVERSE_CONTEXT.md` and `AGENTS.md` on every sync rather than leaving a stale opt-in. Flowline even ships as an [installable agent plugin](https://github.com/RemyDuijkeren/Flowline/wiki/10-AI-Agents) for Claude Code and Codex, so the agent knows how to drive it before you've cloned anything.
+Everything else follows from that. The tool speaks in structured exit codes an agent can branch on instead of parsing prose. Errors carry the exact command to run next. The repo stays honest about its own state, regenerating `DATAVERSE_CONTEXT.md` and `AGENTS.md` on every sync rather than leaving a stale opt-in. Flowline even ships as an [installable agent plugin](https://github.com/RemyDuijkeren/Flowline/wiki/11-AI-Agents) for Claude Code and Codex, so the agent knows how to drive it before you've cloned anything.
 
 ## 11. Idempotency as a constraint, not an afterthought
 
