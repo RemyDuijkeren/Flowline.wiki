@@ -36,11 +36,21 @@ only where the reader has a choice to make.
 
 ## Pages
 
-Files are `NN-Title.md`. The number sets sidebar order and is part of the page name, so it appears in
-links and URLs. Renaming or renumbering breaks every inbound link and any external URL, so don't.
+Files are `NN-Title.md`. The number sets the order in GitHub's page list and is part of the page name,
+so it appears in links and URLs. Renaming or renumbering breaks every inbound link and any external
+URL, so don't.
 
 Adding a page means: pick the next number, write the file, and add a line to the `## Pages` list in
 `Home.md`. A page missing from that list is effectively unpublished.
+
+**There is no `_Sidebar.md`, and don't add one.** Navigation is GitHub's own generated page list,
+which sorts by filename — so the number prefix *is* the ordering. A custom sidebar would replace that
+list with a hand-maintained one that drifts every time a page is added or renamed. Order a new page
+by choosing its number, not by editing a menu.
+
+That list shows every `.md` file in this repo, so `AGENTS.md` and `CLAUDE.md` appear at the end of it.
+That's accepted: GitHub offers no way to exclude a page from the generated list, and they sort last
+anyway, below the numbered pages.
 
 `13-Planned-Features.md` holds what's coming. When a feature ships, delete its entry there and
 document it on the page it belongs to. Never document something that isn't released as if it were.
