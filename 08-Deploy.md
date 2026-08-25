@@ -161,22 +161,19 @@ destroys the data in it.
 
 ## Package assembly check
 
-Add a plugin project to a `.nupkg` package that already exists in the target, and Dataverse lands the
-new assembly's content in the package without registering it. It never runs, and the import still
-reports success.
+Add a plugin project to a `.nupkg` package that already exists in the target, and Dataverse puts the
+new assembly's content in the package without registering it — so it never runs.
 
-`deploy` catches that. After every import it compares each imported plug-in package's content against
-what the target actually has registered, names anything unregistered (assembly, version, package), and
-exits `AssemblyNotRegistered` (`21`) instead of `0`.
+`deploy` takes care of this. Before importing, it registers any assembly the target is missing, and the
+import then wires up its plugin types. Nothing to do, no flag to pass.
 
-`deploy` reports this; it never repairs the target. The fix is manual, once per target:
+On a managed target `deploy` names the assembly instead and exits `AssemblyNotRegistered` (`21`), since
+the record has to be created there by hand:
 
 > Create the `pluginassembly` record under that package in the target, with `isolationmode` sandbox
-> and the assembly's own version, culture and public key token, then deploy again so the content write
-> populates its plugin types.
+> and the assembly's own version, culture and public key token, then deploy again.
 
-Use the Plugin Registration Tool, the maker portal, or a Web API call. The finding and the non-zero
-exit repeat on every later deploy of that solution until the record exists.
+Use the Plugin Registration Tool, the maker portal, or a Web API call, once per target.
 
 ## Artifacts
 

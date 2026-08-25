@@ -35,18 +35,3 @@ environment may be deactivated. Flowline does not restore their activation state
 
 **Workaround until then:** re-activate manually via the maker portal or Dataverse API after deploying.
 
----
-
-## Repairing plug-in package assemblies from `deploy`
-
-Dataverse registers an assembly added to a plug-in package on create, but not on import. `deploy`'s
-post-import check (see [[08-Deploy#package-assembly-check]]) reports this today; it doesn't fix it.
-The fix is a manual, per-target step: hand-create the `pluginassembly` record, then deploy again.
-
-Having `deploy` create that record itself is the natural next step if Microsoft doesn't fix the
-platform first.
-
-**Until then:** apply the remedy `deploy`'s finding names, by hand, in every target that reports it.
-
-Revisit once [microsoft/powerplatform-build-tools#1465](https://github.com/microsoft/powerplatform-build-tools/issues/1465)
-is answered, or after this is hit in a client production environment.
