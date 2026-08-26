@@ -120,6 +120,7 @@ flowline push ContosoSales --pluginFile ./bin/Release/MyPlugins.dll --webresourc
 ```
 
 Standalone rules:
+- `--dev` is optional: without it, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--dev` when one is active.
 - `--pluginFile` must point to an already-built assembly (`.dll`) or plugin package (`.nupkg`).
 - `--webresources` points at the folder whose files should be synced.
 - Standalone mode stops anywhere inside a Flowline project, not only at its root: a `.flowline` governs every folder beneath it, so running from a subfolder is still project mode. Project mode and standalone mode cannot be mixed. Another folder in the same repository, outside any project, is fine.
@@ -268,17 +269,20 @@ flowline generate --namespace Contoso.Plugins.Models --extra-tables account,cont
 | `[solution]` | Solution to generate types for. Required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
 | `--namespace <ns>` | Model namespace, saved to `.flowline` for future runs |
 | `--extra-tables <tables>` | Comma-separated extra tables to include that are not in the solution |
-| `--dev <url>` | Dev environment URL, read from `.flowline`. Only needed to override or in standalone mode. |
+| `--dev <url>` | Dev environment URL, read from `.flowline`. Only needed to override, or in standalone mode to target an environment other than your active PAC auth profile's. |
 | `-o`, `--output <path>` | Output folder (required outside a Flowline project) |
 | `--generator {pac\|xrmcontext3\|xrmcontext\|ebg}` | Generator to use. `pac` (default) uses `pac modelbuilder build`; `xrmcontext3` uses [Delegate.XrmContext](https://github.com/delegateas/XrmContext) v3 F# exe (Windows only, bridge); `xrmcontext` uses [XrmContext](https://www.nuget.org/packages/XrmContext) v4 dotnet tool (cross-platform); `ebg` runs [Early Bound Generator V2](https://github.com/daryllabar/DLaB.Xrm.XrmToolBoxTools) in-process, with no PAC CLI call and no second sign-in. Saved to `.flowline`. |
 
 ### Standalone generate
 
-Use outside a Flowline project by supplying `-o`, `--dev`, and the solution name:
+Use outside a Flowline project by supplying `-o` and the solution name:
 
 ```bash
+flowline generate ContosoSales --namespace Contoso.Plugins.Models -o ./src/Models
 flowline generate ContosoSales --dev https://contoso.crm4.dynamics.com --namespace Contoso.Plugins.Models -o ./src/Models
 ```
+
+Without `--dev`, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--dev` when one is active. An explicit `--dev` always wins.
 
 ---
 

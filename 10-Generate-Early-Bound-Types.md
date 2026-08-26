@@ -76,11 +76,14 @@ Passing `--extra-tables` again replaces the saved list.
 
 ## Standalone (outside a Flowline project)
 
-`generate` works without a `.flowline` project file. All inputs must be provided explicitly (see [[02-Project-Configuration#project-mode-and-standalone-mode]]):
+`generate` works without a `.flowline` project file. Inputs are provided explicitly (see [[02-Project-Configuration#project-mode-and-standalone-mode]]):
 
 ```bash
+flowline generate ContosoSales -o ./Models
 flowline generate ContosoSales --dev https://contoso.crm4.dynamics.com -o ./Models
 ```
+
+Without `--dev`, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--dev` when one is active.
 
 The namespace defaults to `ContosoSales.Models`. Use `--namespace` to override.
 Settings are not saved in standalone mode.

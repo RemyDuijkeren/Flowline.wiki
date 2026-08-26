@@ -149,6 +149,8 @@ flowline push ContosoSales --dev https://contoso-dev.crm4.dynamics.com --pluginF
 flowline generate ContosoSales --dev https://contoso-dev.crm4.dynamics.com -o ./src/Models
 ```
 
+`push` and `generate` treat `--dev` as optional: without it, the target is the environment of your currently active resource-specific PAC auth profile.
+
 This suits a CI job that only downloaded a build artifact, and it's the way to try Flowline against a repo you haven't set up yet. The [migration guides](14-Migration-from-spkl) use it to run Flowline alongside your current tool.
 
 See [[04-Command-Reference#standalone-push]] and [[04-Command-Reference#standalone-deploy-and-drift]] for what each command needs.
