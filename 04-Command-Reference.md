@@ -2,6 +2,8 @@
 
 Run commands from any directory inside your project; Flowline walks up to find `.flowline` (see [[02-Project-Configuration]]). Cancel anytime with **Ctrl+C** (graceful) or **Ctrl+Break** (immediate, Windows). If cancelled mid-run, re-running is safe.
 
+A command still running after two seconds shows progress in the terminal tab and names itself in the tab title, then marks the title with the result — success, failure, or cancelled — when it stops. There is nothing to pass; quick commands, piped output, and CI runs leave the tab alone.
+
 ---
 
 ## Global flags
