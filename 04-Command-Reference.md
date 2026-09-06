@@ -410,6 +410,12 @@ It merges rather than overwrites. Values already in the file are kept, component
 
 Pulling the same environment twice produces an identical file, so a pull that changed nothing leaves nothing to commit.
 
+> [!NOTE]
+> A flow Dataverse has **suspended** counts as off, so a pull writes it as `"Enabled": false`. Applying that
+> file back moves the flow to Draft, which is a real change the first time, and the run says the flow had been
+> suspended before it ran. After that the file and the environment agree. Declare the flow `"Enabled": true`
+> instead if you want `configure` to start it again.
+
 > [!WARNING]
 > Secrets are never read. A Secret-type environment variable backed by Azure Key Vault stores a reference, not the secret, so that is pulled as-is. Every other secret store gets `<set-this-secret>` written in its place and a warning naming the variable — fill it in yourself, and don't commit it.
 
