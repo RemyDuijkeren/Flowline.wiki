@@ -332,12 +332,12 @@ flowline diff --exit-code
 |---|---|
 | `--from <REF>` | Git ref to compare from: a commit, tag, or branch. Default `HEAD` |
 | `--to <REF>` | Git ref to compare to. Default is the working tree, so uncommitted and untracked files count. Needs `--from` |
-| `--write [FILE]` | Write the report to a file. Bare `--write` targets `CHANGES.md` at the repo root; pass a path to write somewhere else, and the parent folder is created when missing |
+| `--write [FILE]` | Write the report to a file. Bare `--write` targets `CHANGES.md` at the project root — the folder holding your solution. Pass a path to write somewhere else: a relative one resolves from the folder you're in, and the parent folder is created when missing. A path inside `Solution/src/` is refused, since the next run would report the report itself as a change |
 | `--exit-code` | Exit `22` when changes were found, `0` when there were none, like `git diff --exit-code`. Failures keep their own code |
 
 With no options it compares `HEAD` against the working tree, which answers "what did this DEV session actually change" before you commit. `--from` moves the left side; adding `--to` compares two committed points and ignores the working tree entirely, which is how you read what a release contains between two tags. When the solution version differs between the two sides, the report names the transition.
 
-`--write` is opt-in, and it rewrites the target every run, including a run that found nothing. So the file always describes the comparison you just made.
+`--write` is opt-in. A file you name is rewritten every run, including a run that found nothing, so it always describes the comparison you just made. Bare `--write` is the one exception: `CHANGES.md` is also what `sync` writes, so a run that found nothing leaves it as `sync` left it. Either way the path is printed when the file is written.
 
 Run it inside a git repository, with the unpacked solution XML already in `Solution/src/`. Run `flowline sync` first if the source has never been unpacked.
 
