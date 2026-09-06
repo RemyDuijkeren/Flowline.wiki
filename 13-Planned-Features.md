@@ -4,25 +4,18 @@ Features not yet implemented, ordered by target release.
 
 ---
 
-## `flowline configure`: post-deploy state reconciliation
+## `flowline configure`: inline single-value edits
 
-SecureConfig values, step/workflow enable-disable state, and environment variable/connection reference
-values are either secrets that can't live in source or legitimately differ per environment. Flowline
-does not apply any of this after `flowline deploy` today, so it stays manual and undocumented.
-
-`flowline configure <env>` will reconcile per-environment component state from a configure file, plus an
-ad-hoc inline toggle for one-off changes:
+`configure` reconciles an environment from a settings file today — see [[04-Command-Reference#configure]].
+Changing one value still means editing the file and re-running it. A form that sets a single value or
+toggles one component from the command line is planned:
 
 ```bash
-flowline configure prod
 flowline configure prod flow "Approval Flow" --on
 ```
 
-Secure config deploy-time injection and ordered flow activation are being evaluated separately and may
-land later, if at all.
-
-**Until then:** apply SecureConfig, activation state, and connection reference values manually via the
-maker portal, or pass `pac solution create-settings`/`--settings-file` through at import time.
+Secret indirection — keeping a value out of the committed file and resolving it at apply time — is being
+planned separately.
 
 ---
 
