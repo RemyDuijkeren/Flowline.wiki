@@ -371,6 +371,8 @@ Only the components the file names are touched. Anything the file leaves out kee
 
 Flowline reads `Solution/deploymentSettings.<env>.json` next to your `.cdsproj`, named for the target's role, and falls back to `Solution/deploymentSettings.json` when there is no role-specific file. Commit it.
 
+`--pull` never takes that fallback: given a role it writes the role-named file, so the values it captures from one environment can't land in the file every environment reads.
+
 It is the file `pac solution create-settings` produces, plus two sections Flowline adds:
 
 ```json
