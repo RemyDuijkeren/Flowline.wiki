@@ -308,9 +308,41 @@ Run it against `prod`/`test` as a standalone drift check, or against `dev` befor
 
 Every reported orphan carries a verdict read from your repository's history: removed from source (naming the commit, its author, and its subject), never in source, or unresolved when the lookup couldn't answer. See [Where each orphan came from](https://github.com/RemyDuijkeren/Flowline/wiki/08-Deploy#where-each-orphan-came-from) for which component types can answer today and where the verdict misleads.
 
+Comparing two points in git history instead of an environment is [`diff`](#diff), which needs no connection.
+
 Exit codes: `0` when the comparison ran and found nothing, `15` (Validation Failed) when drift is found, `19` (Inconclusive) when the comparison couldn't run at all (e.g. the solution has no components locally or in the target; investigate the printed reason before trusting the result), or the same connection/config codes `deploy` uses.
 
 **Current scope:** this is the first, narrower half of drift detection. It only detects components present in the target but not declared in your committed source (created directly there, or added since your last `sync`), which is the orphan-deletion direction. It does not yet detect the opposite case, something your source declares that was deleted directly in the target. Extending `drift` to cover that direction too is a planned future improvement.
+
+---
+
+## diff
+
+Reports which solution components changed between two points in git history, using the same change tree `sync` prints. Git is the only axis: no Dataverse connection, no authentication, no network.
+
+```bash
+flowline diff
+flowline diff --from v1.2.0
+flowline diff --from v1.2.0 --to v1.3.0
+flowline diff --write
+flowline diff --exit-code
+```
+
+| Option | Description |
+|---|---|
+| `--from <REF>` | Git ref to compare from: a commit, tag, or branch. Default `HEAD` |
+| `--to <REF>` | Git ref to compare to. Default is the working tree, so uncommitted and untracked files count. Needs `--from` |
+| `--write [FILE]` | Write the report to a file. Bare `--write` targets `CHANGES.md` at the repo root; pass a path to write somewhere else, and the parent folder is created when missing |
+| `--exit-code` | Exit `22` when changes were found, `0` when there were none, like `git diff --exit-code`. Failures keep their own code |
+
+With no options it compares `HEAD` against the working tree, which answers "what did this DEV session actually change" before you commit. `--from` moves the left side; adding `--to` compares two committed points and ignores the working tree entirely, which is how you read what a release contains between two tags. When the solution version differs between the two sides, the report names the transition.
+
+`--write` is opt-in, and it rewrites the target every run, including a run that found nothing. So the file always describes the comparison you just made.
+
+Run it inside a git repository, with the unpacked solution XML already in `Solution/src/`. Run `flowline sync` first if the source has never been unpacked.
+
+> [!TIP]
+> `diff` and [`drift`](#drift) are the two comparison axes. `diff` compares two points in git history and never leaves your machine. `drift` compares committed source against a live environment and needs a connection.
 
 ---
 

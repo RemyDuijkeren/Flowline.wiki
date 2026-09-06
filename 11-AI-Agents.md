@@ -48,6 +48,7 @@ Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10
 | 19 | Inconclusive | A check couldn't run to completion: `drift`'s empty-input guard skipped the comparison, or a deploy verification step couldn't finish (e.g. a locked directory or a Dataverse query fault) | Not a pass/fail signal. Investigate the printed reason before trusting the result |
 | 20 | WriteTargetOccupied | A file already occupies a path the command would write to: `scaffold` meeting an existing template file, or `--output` pointing at a file rather than a folder | Distinct from 11: nothing is missing or malformed, something valid is in the way. Move the named file aside, or run the command somewhere else |
 | 21 | AssemblyNotRegistered | Deploy completed but a plug-in package holds an assembly with no registration in the target, or one registered with no plugin types | Create the `pluginassembly` record under that package (sandbox isolation, matching version/culture/public key token), then deploy again so the content write populates its plugin types. This repeats every deploy until that record exists |
+| 22 | ChangesFound | `diff --exit-code` found changes between the two compared points | Not a failure: the comparison ran and something differs. Only returned when `--exit-code` is passed, so a `diff` run without it reports changes and still exits 0 |
 | 130 | Cancelled | Ctrl+C / SIGINT, or `deploy`'s first-import confirmation declined interactively | For the confirmation case: re-run with `--force first-import` to proceed non-interactively |
 
 Codes 2 and 5 are intentionally unused.
@@ -77,6 +78,7 @@ Each command description follows the **what + when + what-changes-after** patter
 | `provision` | Create environment by copying from PROD | One-time setup for new environments | Environment URL saved to `.flowline` |
 | `generate` | Generate early-bound C# types from solution | After adding or modifying entities or custom APIs | `Plugins/Models/` overwritten with generated `.cs` files |
 | `drift` | Report what `deploy`'s orphan cleanup would delete | Before `deploy`, or as a standalone check on `prod`/`test` | Read-only, nothing changes |
+| `diff` | Report which solution components changed between two points in git history | Before a commit, or between two tags to read what a release contains | Read-only, nothing changes unless `--write` is passed |
 | `scaffold` | Write a project template (`webresources`) into the current folder | Adding web resources to a repo that has none | `WebResources/` project written where you are standing, and added to the nearest solution file (searched upward to the `.flowline`/`.git` root) when there is one. `--output` moves the folder, `--name` names it. No Dataverse call |
 | `status` | Show environment, auth, and git state | Before running commands; when troubleshooting | Read-only, nothing changes |
 | `sln add` | Add a `.cdsproj` to the solution file | A repo assembled by hand or migrated off another tool | Solution file updated, found by searching upward to the `.flowline`/`.git` root, same rule as `scaffold`. No Dataverse call |
