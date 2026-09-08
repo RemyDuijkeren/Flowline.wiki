@@ -348,7 +348,7 @@ Run it inside a git repository, with the unpacked solution XML already in `Solut
 
 ## configure
 
-Applies a settings file to an environment: environment variable values, connection reference bindings, and the on/off state of flows, classic workflows and plugin steps. These either differ per environment or get reset by an import, so they are what is left to fix after a `deploy`.
+Applies a settings file to an environment: environment variable values, connection reference bindings, and the on/off state of cloud flows, classic workflows and plugin steps. These either differ per environment or get reset by an import, so they are what is left to fix after a `deploy`.
 
 ```bash
 flowline configure test
@@ -373,7 +373,9 @@ Flowline reads `Solution/deploymentSettings.<env>.json` next to your `.cdsproj`,
 
 `--pull` never takes that fallback: given a role it writes the role-named file, so the values it captures from one environment can't land in the file every environment reads.
 
-It is the file `pac solution create-settings` produces, plus two sections Flowline adds:
+It is the file `pac solution create-settings` produces, plus three sections Flowline adds. PAC's own
+sections are arrays of objects; Flowline's are plain name-to-`true`/`false` maps, because a solution runs to
+dozens of flows and this is the half of the file you edit by hand:
 
 ```json
 {
@@ -383,19 +385,27 @@ It is the file `pac solution create-settings` produces, plus two sections Flowli
   "ConnectionReferences": [
     { "LogicalName": "cr123_dataverse", "ConnectionId": "shared-commondataser-863397d0" }
   ],
-  "Flows": [
-    { "Name": "Nightly reconciliation", "Enabled": false }
-  ],
-  "PluginSteps": [
-    { "Name": "Contoso.Plugins.OnCreate: Create of account", "Enabled": false }
-  ]
+  "CloudFlows": {
+    "Nightly reconciliation": false
+  },
+  "Workflows": {
+    "Escalate case": false
+  },
+  "PluginSteps": {
+    "Contoso.Plugins.OnCreate: Create of account": false
+  }
 }
 ```
 
 An empty `Value` or `ConnectionId` means "not set here" and is left alone, which is what `create-settings` writes for an entry nobody has filled in yet.
 
+`CloudFlows` holds Power Automate flows and `Workflows` holds classic Dataverse workflows. Dataverse stores
+both in one table, but they are separate things to configure, so they get separate sections. Business process
+flows, business rules, dialogs and desktop flows live in that same table and `configure` leaves all of them
+alone — it never reads them, never writes them, and a pull never puts them in the file.
+
 > [!WARNING]
-> The shared `deploymentSettings.json` is safe for `Flows` and `PluginSteps` only. A connection id belongs to one environment and most variable values differ per environment, so a shared file declaring them pushes one environment's values into another.
+> The shared `deploymentSettings.json` is safe for `CloudFlows`, `Workflows` and `PluginSteps` only. A connection id belongs to one environment and most variable values differ per environment, so a shared file declaring them pushes one environment's values into another.
 
 ### Capturing a file with `--pull`
 
@@ -406,22 +416,22 @@ flowline configure test --pull
 flowline configure https://contoso-test.crm4.dynamics.com/ --pull ContosoCustomizations.zip
 ```
 
-It merges rather than overwrites. Values already in the file are kept, components that have appeared are added, and an entry whose component is no longer in the solution is reported and kept rather than deleted. For flows and plugin steps it writes only the ones currently off, since a `deploy` activates the rest anyway.
+It merges rather than overwrites. Values already in the file are kept, components that have appeared are added, and an entry whose component is no longer in the solution is reported and kept rather than deleted. For flows, workflows and plugin steps it writes only the ones currently off, since a `deploy` activates the rest anyway.
 
 Pulling the same environment twice produces an identical file, so a pull that changed nothing leaves nothing to commit.
 
 > [!NOTE]
-> A flow Dataverse has **suspended** counts as off, so a pull writes it as `"Enabled": false`. Applying that
+> A flow Dataverse has **suspended** counts as off, so a pull writes it as `false`. Applying that
 > file back moves the flow to Draft, which is a real change the first time, and the run says the flow had been
-> suspended before it ran. After that the file and the environment agree. Declare the flow `"Enabled": true`
-> instead if you want `configure` to start it again.
+> suspended before it ran. After that the file and the environment agree. Declare the flow `true` instead if
+> you want `configure` to start it again.
 
 > [!WARNING]
 > Secrets are never read. A Secret-type environment variable backed by Azure Key Vault stores a reference, not the secret, so that is pulled as-is. Every other secret store gets `<set-this-secret>` written in its place and a warning naming the variable — fill it in yourself, and don't commit it.
 
 ### Naming components
 
-Environment variables are addressed by schema name and connection references by logical name. Flows, classic workflows and plugin steps are addressed by the name shown in the output of `--pull`, which is what you should copy into the file.
+Environment variables are addressed by schema name and connection references by logical name. Cloud flows, classic workflows and plugin steps are addressed by the name shown in the output of `--pull`, which is what you should copy into the file.
 
 Classic workflow names are not guaranteed unique. When a name matches more than one component, the run reports it and skips it rather than guessing — rename one of them in the maker portal.
 
