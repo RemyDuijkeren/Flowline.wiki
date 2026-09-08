@@ -25,7 +25,7 @@ output standalone:
 
 ```bash
 pac auth create --environment <url>          # if you haven't
-flowline push <solution> --webresources ./WebResources/dist --dev <url>
+flowline push <solution> --webresources ./WebResources/dist --env <url>
 ```
 
 `--output` picks the folder to scaffold into; `--name` names the project folder and its `.csproj`.

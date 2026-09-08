@@ -14,7 +14,7 @@ flowline deploy https://contoso-staging.crm4.dynamics.com   # or a direct URL
 
 ```
 flowline push       # push code to DEV
-flowline sync       # pull Maker Portal changes back to source
+flowline pull       # pull Maker Portal changes back to source
 git commit
 flowline deploy test
 flowline deploy prod
@@ -23,7 +23,7 @@ flowline deploy prod
 `deploy` always operates from source control. It packs from the repo, not from DEV. Flowline
 blocks if there are uncommitted changes under the package folder (`Solution/`), any plugin project the
 solution file references, or the WebResources project file (exit code 12), or if local changes have not been
-synced to DEV yet (exit code 15; run `flowline sync` first, or pass `--force drift` to skip the check).
+synced to DEV yet (exit code 15; run `flowline pull` first, or pass `--force drift` to skip the check).
 
 ## What deploy does
 
@@ -43,11 +43,11 @@ Each step below has its own section further down, with the flag that skips it:
 ## Managed vs unmanaged
 
 By default, `deploy` imports the **unmanaged** solution. Managed/unmanaged mode is configured
-exclusively via `clone --managed`/`sync --managed`, saved to `.flowline`. `deploy` only ever reads
+exclusively via `clone --managed`/`pull --managed`, saved to `.flowline`. `deploy` only ever reads
 it, never sets it:
 
 ```bash
-flowline sync --managed   # opt into managed for this solution; sync --managed false reverts
+flowline pull --managed   # opt into managed for this solution; pull --managed false reverts
 flowline deploy prod      # uses whatever .flowline currently has configured
 ```
 
@@ -71,7 +71,7 @@ without an uninstall. Skip it non-interactively with `--force first-import`; it 
 
 When `.flowline` defines multiple environment URLs, `deploy` enforces promotion order:
 
-- **Dev is blocked.** Use `flowline push` and `flowline sync` for the DEV environment.
+- **Dev is blocked.** `deploy` refuses a `dev` target, telling you to use `push` for DEV instead. Use `flowline push` and `flowline pull` for the DEV environment.
 - **Existence check.** The solution must already exist in the nearest predecessor (e.g. Test before UAT, UAT before Prod). If it doesn't, deploy blocks.
 - **Version check.** The predecessor's installed version must be ≥ the local version. If it isn't, deploy blocks and shows both version numbers.
 
@@ -91,7 +91,7 @@ If anything is missing, deploy stops and names the first five components, each w
 owns it, plus the path to the full report next to the packed artifact.
 
 The owner tells you which fix applies: a component from one of your own solutions usually means
-removing the dependency in DEV and running `sync`; one owned by a first-party Dynamics 365 app
+removing the dependency in DEV and running `pull`; one owned by a first-party Dynamics 365 app
 usually means installing that app in the target.
 
 A check that can't run at all, for want of privileges or a connection, gets its own exit code, so a
@@ -198,9 +198,11 @@ exposes its path as step output `artifact-path-<SolutionName>` for your own uplo
     path: ${{ steps.deploy.outputs.artifact-path-ContosoSales }}
 ```
 
-If each DTAP stage runs on its own CI job, pass the artifact explicitly instead of relying on reuse:
+If each DTAP stage runs on its own CI job, pass the artifact explicitly instead of relying on reuse.
+Build it once with `pac solution pack`, then hand that same zip to every stage's `deploy --path`:
 
 ```bash
+pac solution pack --zipfile artifacts/ContosoSales_unmanaged.zip --folder Solution/src --packagetype Unmanaged
 flowline deploy uat --path artifacts/ContosoSales_unmanaged.zip
 ```
 
@@ -221,7 +223,7 @@ still runs exactly as it does in project mode. See
 
 | Option | Description |
 |---|---|
-| `<target>` | `prod`, `uat`, `test`, `dev`, or a direct environment URL |
+| `<target>` | `prod`, `uat`, `test`, or a direct environment URL |
 | `--path <zip>` | Import this pre-built solution zip instead of packing from source. Outside a Flowline project this also selects standalone mode, see above |
 | `--no-delete` | Print the orphan report without executing deletions |
 | `--skip-dtap-check` | Skip existence and version promotion checks |
@@ -234,7 +236,7 @@ See [[04-Command-Reference#deploy]] for the full option reference.
 ## Why no solution mapping
 
 `pac solution pack`'s mapping file swaps in local build output at pack time instead of packing what
-`sync` captured from DEV. Flowline doesn't wire it up: `Solution/src` is what was pushed to DEV and
+`pull` captured from DEV. Flowline doesn't wire it up: `Solution/src` is what was pushed to DEV and
 exercised there, so `deploy` promotes what was tested, not what was built last. The full case is in
 [[12-Philosophy#1-code-flows-up-configuration-flows-down-dev-is-the-verification-gate]].
 
@@ -271,7 +273,7 @@ WebResources/dist/**     →  Solution/src/WebResources/<prefix>_<Solution>/
 
 `deploy` packs what you copied in. Note this ships what pack time built, not what ran in DEV, the same
 trade `--map` makes, and it only covers *changing existing* components; a brand-new step or web
-resource still needs `push` + `sync` to create its manifest.
+resource still needs `push` + `pull` to create its manifest.
 
 ## Further reading
 

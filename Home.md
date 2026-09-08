@@ -1,8 +1,8 @@
 **Flowline** is a Dataverse ALM CLI: a professional Git-based workflow for plugin developers and solution architects, without the overhead of Power Platform Pipelines or managed solutions.
 
-PAC CLI gives you the primitives. Flowline gives you the workflow: `clone → push → sync → deploy`, from the inner dev loop to production, in one tool.
+PAC CLI gives you the primitives. Flowline gives you the workflow: `clone → push → pull → deploy`, from the inner dev loop to production, in one tool.
 
-Starting from nothing? `flowline init` creates the publisher and an empty unmanaged solution in a DEV environment, then scaffolds the repo around it, with no maker portal visit. Already have a solution in Dataverse? `flowline clone` adopts it. Either way you land in the same `push → sync → deploy` loop.
+Starting from nothing? `flowline init` creates the publisher and an empty unmanaged solution in a DEV environment, then scaffolds the repo around it, with no maker portal visit. Already have a solution in Dataverse? `flowline clone` adopts it. Either way you land in the same `push → pull → deploy` loop.
 
 Where PAC CLI already handles it, Flowline wraps rather than re-implements. Where PAC has no answer, Flowline fills the gap.
 
@@ -16,7 +16,7 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - **Form events and web resource dependencies auto-wired from source.** `// flowline:onload` or `// flowline:onsave` binds a function straight to a form's event and registers the Form Event Handler and Form Library, closing the last manual step in the JS dev loop. `push` also links RESX files to their parent JS by base-name and wires JS-to-JS dependencies from `// flowline:depends` annotations. No Configure Event dialog, no hand-maintained dependency tree.
 - **Orphan cleanup built in.** `push` deletes plugin steps, step images and web resources that no longer exist in source, so DEV stays in sync with your code. `deploy` cleans up solution components removed since the last import, and reports manual components you need to handle yourself. Use `--no-delete` to opt out.
 - **Dry-run before you touch anything.** Every destructive operation supports `--dry-run`, so you see exactly what Flowline would register, update or delete before a single Dataverse record is touched. Run it in CI as a safety gate, or any time you want confidence before committing.
-- **AI-native by design.** `sync` writes `DATAVERSE_CONTEXT.md` with your full schema (entities, attributes, option sets, forms, views, plugin steps). Copilot and Codex load it automatically via `AGENTS.md`, Claude Code via the `CLAUDE.md` file Flowline also scaffolds (a one-line `@AGENTS.md` import). Install Flowline as a [Claude Code / Codex plugin](https://github.com/RemyDuijkeren/Flowline/wiki/11-AI-Agents) (`/plugin marketplace add RemyDuijkeren/Flowline`) and an agent knows the full `clone → push → sync → deploy` loop, and how to migrate off other tools like spkl, before you've even cloned a project.
+- **AI-native by design.** `pull` writes `DATAVERSE_CONTEXT.md` with your full schema (entities, attributes, option sets, forms, views, plugin steps). Copilot and Codex load it automatically via `AGENTS.md`, Claude Code via the `CLAUDE.md` file Flowline also scaffolds (a one-line `@AGENTS.md` import). Install Flowline as a [Claude Code / Codex plugin](https://github.com/RemyDuijkeren/Flowline/wiki/11-AI-Agents) (`/plugin marketplace add RemyDuijkeren/Flowline`) and an agent knows the full `clone → push → pull → deploy` loop, and how to migrate off other tools like spkl, before you've even cloned a project.
 
 ## Pages
 
@@ -26,7 +26,7 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - [[04-Command-Reference]]: all commands and flags
 - [[05-Push-Plugins-and-Custom-APIs]]: `[Step]`, `[Filter]`, `[CustomApi]` attribute reference and how push registers them
 - [[06-Push-WebResources]]: form event auto-wiring, web resource dependencies, and how push syncs `dist/` to Dataverse
-- [[07-Sync]]: pull Dataverse changes back to source control after Maker Portal edits
+- [[07-Pull]]: pull Dataverse changes back to source control after Maker Portal edits
 - [[08-Deploy]]: pack and promote solutions through test, UAT, and production
 - [[09-WebResources-Project]]: TypeScript setup, Rollup build pipeline, folder structure
 - [[10-Generate-Early-Bound-Types]]: generate early-bound C# types from your solution's entities and Custom APIs
@@ -55,7 +55,7 @@ summaries or WebResources scaffolding, Flowline fills the gap with its own imple
 
 A few convictions that shape every design decision:
 
-- **Code flows up, configuration flows down: DEV is the verification gate.** Code assets are source-driven: `push` deploys them to DEV, orphans deleted. Dataverse configuration is environment-driven: `sync` snapshots DEV into source control. `deploy` promotes the verified DEV state, what was tested, not current local source. Git is the audit trail of verified states, not the authoring surface for Dataverse configuration.
+- **Code flows up, configuration flows down: DEV is the verification gate.** Code assets are source-driven: `push` deploys them to DEV, orphans deleted. Dataverse configuration is environment-driven: `pull` snapshots DEV into source control. `deploy` promotes the verified DEV state, what was tested, not current local source. Git is the audit trail of verified states, not the authoring surface for Dataverse configuration.
 - **Convention over configuration.** Plugin steps inferred from class names. Dependencies inferred from base-name and in-source annotations. No config files duplicating what the code already says.
 - **Safety before action, confidence before commitment.** Every destructive operation has a `--dry-run` option. Every guard has an explicit escape hatch. Every unrevertable action is blocked and needs the `--force` flag to override. Protect by default, trust explicitly.
 - **Unmanaged is a legitimate professional choice.** Orphan cleanup, Git-tracked solutions and DTAP gates close the gaps that made managed solutions look necessary. The package type was never the problem. The tooling was.
@@ -78,7 +78,7 @@ project and didn't cleanup orphans by default. The biggest problem is that it ha
 
 [PAC CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction) filled the
 auth and solution import gap, but the focus is on admin, organized around categories first (`plugin`,
-`solution`, `auth`). Flowline's verbs are actions first (`clone`, `push`, `sync`, `deploy`), different angle.
+`solution`, `auth`). Flowline's verbs are actions first (`clone`, `push`, `pull`, `deploy`), different angle.
 
 [PACX](https://github.com/neronotte/Greg.Xrm.Command) also tries to fill the missing gaps of PAC, and it's a great
 tool, with broad component coverage, and it works well for scripting. The difference with Flowline is approach:

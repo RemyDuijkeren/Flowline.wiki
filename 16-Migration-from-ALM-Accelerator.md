@@ -21,9 +21,9 @@ This is the most important thing to understand before migrating.
 It treated source control as the coordination layer: export from DEV → commit to branch → PR → solution
 checker → pipeline deploys. Makers worked in a shared DEV environment and the pipeline was the gatekeeper.
 
-**Flowline** assumes **your team owns the DEV environment**. DEV is truth. `flowline sync` pulls the
+**Flowline** assumes **your team owns the DEV environment**. DEV is truth. `flowline pull` pulls the
 current DEV state into source control as unpacked XML (git-diffable). `flowline deploy {env}` promotes
-to Test, UAT, or Prod. There is no PR-based promotion. You sync when DEV is ready, then deploy when
+to Test, UAT, or Prod. There is no PR-based promotion. You pull when DEV is ready, then deploy when
 the commit is tested.
 
 | | ALM Accelerator | Flowline |
@@ -43,14 +43,14 @@ pipeline and manage code-first components separately.
 
 | ALM Accelerator | Flowline | Notes |
 |---|---|---|
-| Solution export → ADO branch commit | `flowline sync` | Exports from DEV, unpacks to `Solution/src/`, git-ready |
+| Solution export → ADO branch commit | `flowline pull` | Exports from DEV, unpacks to `Solution/src/`, git-ready |
 | Solution import to Test | `flowline deploy test` | Packs from source, imports unmanaged |
 | Solution import to UAT | `flowline deploy uat` | With DTAP version-check gate |
 | Solution import to Prod | `flowline deploy prod` | With DTAP version-check gate |
 | Plugin assembly deployment | `flowline push --scope plugins` | |
 | Web resource deployment | `flowline push --scope webresources` | |
 | Plugin + web resource deployment | `flowline push` | |
-| Solution version increment | `flowline sync --bump patch` | Auto before export |
+| Solution version increment | `flowline pull --bump patch` | Auto before export |
 | Early-bound type generation | `flowline generate` | |
 | Bootstrap from existing solution | `flowline clone` | |
 | Create a brand-new publisher + solution | `flowline init` | DEV-only (Sandbox/Developer); ALM Accelerator has no equivalent, since it assumes the solution exists |
@@ -87,13 +87,13 @@ only touches plugin steps and web resources. It does not interact with the solut
 
 ```bash
 # Plugins only
-flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --dev https://your-dev.crm4.dynamics.com
+flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-dev.crm4.dynamics.com
 
 # Web resources only
-flowline push MySolution --webresources ./WebResources/dist --dev https://your-dev.crm4.dynamics.com
+flowline push MySolution --webresources ./WebResources/dist --env https://your-dev.crm4.dynamics.com
 
 # Both at once
-flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --dev https://your-dev.crm4.dynamics.com
+flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-dev.crm4.dynamics.com
 ```
 
 Always verify with `--dry-run` first. Once phase 1 is stable, ALM Acc is no longer needed for
@@ -107,19 +107,20 @@ code-first component management.
 **Phase 2, full pipeline replacement** (retire ALM Acc)
 
 Set up the Flowline project structure and replace ALM Acc's export and deploy pipeline stages with
-`flowline sync` and `flowline deploy`. The steps below cover Phase 2.
+`flowline pull` and `flowline deploy`. The steps below cover Phase 2.
 
 ---
 
 ## Step 1: bootstrap the project
 
-Bootstrap the project structure from the existing solution in your DEV environment:
+Bootstrap the project structure from the existing solution in your DEV environment, then register
+each other environment by passing its URL via `--env`; Flowline infers the role from the URL or
+asks interactively:
 
 ```bash
-flowline clone MySolution \
-  --dev  https://your-dev.crm4.dynamics.com \
-  --test https://your-test.crm4.dynamics.com \
-  --prod https://your-prod.crm4.dynamics.com
+flowline clone MySolution --env https://your-dev.crm4.dynamics.com
+flowline clone MySolution --env https://your-test.crm4.dynamics.com
+flowline clone MySolution --env https://your-prod.crm4.dynamics.com
 ```
 
 This creates:
@@ -135,31 +136,31 @@ ALM Acc exported and committed to ADO branches.
 
 ## Step 2: replace solution export
 
-ALM Accelerator exported the solution from DEV and committed the result to an ADO branch. `flowline sync` does the same in one command:
+ALM Accelerator exported the solution from DEV and committed the result to an ADO branch. `flowline pull` does the same in one command:
 
 ```bash
 # ALM Accelerator flow:
 # Canvas app → Export → commit to ADO branch → open PR
 
 # Flowline
-flowline sync
+flowline pull
 ```
 
-`flowline sync` exports the solution from DEV, auto-bumps the patch version, unpacks it to `Solution/src/`,
+`flowline pull` exports the solution from DEV, auto-bumps the patch version, unpacks it to `Solution/src/`,
 and leaves the files ready for git commit. You control the commit and branch strategy. Flowline does
 not open PRs or manage branches.
 
 ```bash
-# Typical sync → commit flow
-flowline sync
+# Typical pull → commit flow
+flowline pull
 git add Solution/src
-git commit -m "sync: MySolution patch bump"
+git commit -m "pull: MySolution patch bump"
 ```
 
-To skip the auto-bump (re-sync without incrementing the version):
+To skip the auto-bump (re-pull without incrementing the version):
 
 ```bash
-flowline sync --bump none
+flowline pull --bump none
 ```
 
 ---

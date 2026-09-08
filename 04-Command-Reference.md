@@ -15,8 +15,15 @@ Available on every command:
 | `-h`, `--help` | Show help for the command. Works on every subcommand: `flowline push --help`, `flowline deploy --help`, etc. |
 | `-v`, `--verbose` | Show detailed command output |
 | `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). `all` approves every hazard a command gates. `config` approves a `.flowline` config overwrite. Each command's section lists the hazards it gates. |
+
+Two more flags appear only on commands that talk to Dataverse (`clone`, `init`, `push`, `pull`, `deploy`, `provision`, `generate`, `drift`, `configure`):
+
+| Flag | Description |
+|---|---|
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Use it when the cache is stale, after creating a solution or switching PAC auth profiles. |
 | `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking. The switch is not restored afterward. See [[03-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
+
+`-e`, `--env <role\|url>` appears on exactly five commands: `clone`, `init`, `push`, `pull`, and `generate`, each documented in its own section below. `deploy`, `drift`, and `configure` take the target as a positional argument instead, and `provision` takes `--prod <url>`.
 
 ---
 
@@ -25,25 +32,24 @@ Available on every command:
 Bootstraps an existing Dataverse solution into a new Git repo. Creates `.flowline`, unpacks the solution XML into `Solution/src/`, scaffolds the `Plugins` and `WebResources` projects, creates the solution file (`*.slnx`) and wires them up, writes `AGENTS.md` and `CLAUDE.md`, and generates the initial `DATAVERSE_CONTEXT.md`.
 
 ```bash
-flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
+flowline clone ContosoSales --env https://contoso.crm4.dynamics.com
 ```
 
-**Interactive mode:** run `clone` with no `[solution]` and no environment configured, and it prompts: first a tenant-wide environment picker, then that environment's **unmanaged** solutions. Picking one confirms the `.flowline` role to save it under, defaulting to DEV. Pass a solution name and environment flags and clone runs without prompting.
+**Interactive mode:** run `clone` with no `[solution]` and no environment configured, and it prompts: first a tenant-wide environment picker, then that environment's **unmanaged** solutions. Picking one confirms the `.flowline` role to save it under, defaulting to DEV. Pass a solution name and `--env` and clone runs without prompting.
+
+With several environments already configured and no `--env`, clone asks which one to clone from interactively, or fails non-interactively naming `--env`.
 
 Clone adopts a solution that already exists in Dataverse. To create one, use [`init`](#init).
 
 | Argument / Option | Description |
 |---|---|
 | `[solution]` | Solution to clone. Omit to pick one interactively |
-| `--prod <url>` | Production environment URL, saved to `.flowline`. Required on first run; omit once set. |
-| `--uat <url>` | UAT environment URL, saved to `.flowline` when provided. Typically set via `flowline provision uat` instead. |
-| `--test <url>` | Test environment URL, saved to `.flowline` when provided. Typically set via `flowline provision test` instead. |
-| `--dev <url>` | Development environment URL, saved to `.flowline` when provided. Typically set via `flowline provision dev` instead. |
-| `--managed` | Also clone the managed solution (saved to `.flowline`) |
+| `-e`, `--env <role\|url>` | Environment to clone from: `dev`, `test`, `uat`, `prod`, or a URL, usually PROD, the default source of truth. Omit to use an already-configured environment. A URL not yet in `.flowline` is saved under the role Flowline infers from it (or the role you pick, interactively) |
+| `--managed [true\|false]` | Also clone the managed solution. `--managed` alone means true; `--managed false` means false. Saved to `.flowline` (unmanaged only by default) |
 
-Every `--prod`/`--uat`/`--test`/`--dev` URL you pass is saved to `.flowline`, regardless of which environment the solution actually gets cloned from. So you can use `clone` to register any environment, not just the source. Re-run it later with just the flag for a new one (e.g. `flowline clone ContosoSales --uat https://contoso-uat.crm4.dynamics.com`) to add it without repeating the rest of the setup.
+Every `--env` URL you pass is saved to `.flowline` under its role, regardless of which environment the solution actually gets cloned from. So you can use `clone` to register any environment, not just the source. Re-run it later with just `--env <url>` for a new one (e.g. `flowline clone ContosoSales --env https://contoso-uat.crm4.dynamics.com`) to add it without repeating the rest of the setup.
 
-**Clone source:** the solution is unpacked from the first **unmanaged** match among the environments you've configured, checked in `prod` → `uat` → `test` → `dev` order. Clone fails if none of them has an unmanaged copy.
+**Clone source:** the environment named by `--env`, or the only configured one when `--env` is omitted. The solution there must be **unmanaged**; clone fails naming the environment when it holds only a managed copy.
 
 **What it scaffolds:** `Solution/ContosoSales.cdsproj` plus `Solution/src/`, `Plugins/ContosoSales.Plugins.csproj`, and `WebResources/ContosoSales.WebResources.csproj`. Folders are the same in every Flowline repo; the project files are named after your solution, so the built assembly is `ContosoSales.Plugins.dll`.
 
@@ -59,18 +65,18 @@ Every `--prod`/`--uat`/`--test`/`--dev` URL you pass is saved to `.flowline`, re
 Creates a new publisher (or reuses an existing one) and an empty **unmanaged** solution in a DEV environment, then runs the same scaffold `clone` does: `.flowline`, `Solution/<name>.cdsproj` + `Solution/src/`, `Plugins`/`WebResources` projects, `AGENTS.md`/`CLAUDE.md`, and the initial `DATAVERSE_CONTEXT.md`. Use it for a greenfield solution; use [`clone`](#clone) for one that already exists.
 
 ```bash
-flowline init ContosoSales --dev https://contoso-dev.crm4.dynamics.com --publisher-prefix cs
+flowline init ContosoSales --env https://contoso-dev.crm4.dynamics.com --publisher-prefix cs
 ```
 
 | Argument / Option | Description |
 |---|---|
 | `[name]` | Solution **unique name**. `[A-Za-z0-9_]` only, starts with a letter or underscore, at most 65 characters, and not a C# keyword (it becomes the plugin namespace). |
-| `--dev <url>` | Target DEV environment. Omit for a tenant-wide picker listing the Sandbox and Developer environments in your tenant. |
+| `-e`, `--env <role\|url>` | Target DEV environment: `dev` (default), the saved DEV URL, or a DEV environment URL. Omit for a tenant-wide picker listing the Sandbox and Developer environments in your tenant. |
 | `--display-name <text>` | Solution friendly name, at most 256 characters. Defaults to a humanized form of `<name>` (`DWE_Base` → `DWE Base`). |
 | `--publisher-prefix <prefix>` | Reuses the existing publisher whose customization prefix matches, or creates one. 2 to 8 alphanumeric characters, starts with a letter, and must not start with `mscrm` (reserved by Dataverse). |
 | `--publisher-name <text>` | Friendly name for a **newly created** publisher. Defaults to the prefix. Ignored when the prefix matches an existing publisher. |
 
-Omit `[name]`, `--dev`, or `--publisher-prefix` in an interactive session and Flowline prompts for each in turn; with no TTY it fails naming the missing one. Long flag names only, no short aliases.
+Omit `[name]`, `--env`, or `--publisher-prefix` in an interactive session and Flowline prompts for each in turn; with no TTY it fails naming the missing one.
 
 **DEV-only.** `init` runs against **Sandbox and Developer environments only**:
 
@@ -94,12 +100,12 @@ flowline push
 |---|---|
 | `[solution]` | Solution to push. Required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
 | `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `plugins`, or `assemblyonly`. Can be specified multiple times. `webresources` covers Form Event Handler registration too. |
-| `-p`, `--pluginFile <path>` | Prebuilt plugin assembly (`.dll`) or plugin package (`.nupkg`), for standalone use |
+| `-p`, `--plugin-file <path>` | Prebuilt plugin assembly (`.dll`) or plugin package (`.nupkg`), for standalone use |
 | `-w`, `--webresources <path>` | Web resource folder, for standalone use |
-| `--dev <url>` | Dev environment URL, read from `.flowline`. Only needed to override or in standalone mode. |
+| `-e`, `--env <role\|url>` | Target DEV environment: `dev` (default), the saved DEV URL, or a DEV environment URL. Only needed to override, or in standalone mode. |
 | `--no-delete` | Push without deleting Dataverse assets missing from source |
-| `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Every plugin project must already have output in its `bin/Release`, and a plugin **package** must have been repacked rather than only recompiled, so push stops rather than deploy a stale `.nupkg`. Build first, or drop `--no-build`. No effect in standalone mode (`--pluginFile`/`--webresources`). |
-| `--no-publish` | Skip publishing web resources and Form Event Handlers after sync. Useful when pushing several solutions and publishing once at the end. |
+| `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Every plugin project must already have output in its `bin/Release`, and a plugin **package** must have been repacked rather than only recompiled, so push stops rather than deploy a stale `.nupkg`. Build first, or drop `--no-build`. No effect in standalone mode (`--plugin-file`/`--webresources`). |
+| `--no-publish` | Skip publishing web resources and Form Event Handlers after the push. Useful when pushing several solutions and publishing once at the end. The last push without the flag, or a `pac solution publish`, publishes them. |
 | `--dry-run` | Preview changes without touching Dataverse |
 | `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step, or the plugin package that owns it when the package owns nothing else; see [What push deletes](05-Push-Plugins-and-Custom-APIs#what-push-deletes-with-several-projects)), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](06-Push-WebResources#form-event-registration)), `config`, or `all`. See [Global flags](#global-flags) |
 
@@ -116,14 +122,14 @@ Full guide: [[05-Push-Plugins-and-Custom-APIs]] · [[06-Push-WebResources]]
 See [[02-Project-Configuration#project-mode-and-standalone-mode]] for how the two modes compare.
 
 ```bash
-flowline push ContosoSales --pluginFile ./bin/Release/MyPlugins.dll --dev https://contoso-dev.crm4.dynamics.com
-flowline push ContosoSales --webresources ./dist --dev https://contoso-dev.crm4.dynamics.com
-flowline push ContosoSales --pluginFile ./bin/Release/MyPlugins.dll --webresources ./dist --dev https://contoso-dev.crm4.dynamics.com
+flowline push ContosoSales --plugin-file ./bin/Release/MyPlugins.dll --env https://contoso-dev.crm4.dynamics.com
+flowline push ContosoSales --webresources ./dist --env https://contoso-dev.crm4.dynamics.com
+flowline push ContosoSales --plugin-file ./bin/Release/MyPlugins.dll --webresources ./dist --env https://contoso-dev.crm4.dynamics.com
 ```
 
 Standalone rules:
-- `--dev` is optional: without it, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--dev` when one is active.
-- `--pluginFile` must point to an already-built assembly (`.dll`) or plugin package (`.nupkg`).
+- `--env` is optional: without it, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--env` when one is active.
+- `--plugin-file` must point to an already-built assembly (`.dll`) or plugin package (`.nupkg`).
 - `--webresources` points at the folder whose files should be synced.
 - Standalone mode stops anywhere inside a Flowline project, not only at its root: a `.flowline` governs every folder beneath it, so running from a subfolder is still project mode. Project mode and standalone mode cannot be mixed. Another folder in the same repository, outside any project, is fine.
 - The target solution must be unmanaged.
@@ -131,29 +137,29 @@ Standalone rules:
 
 ---
 
-## sync
+## pull
 
 Pulls the current solution state from DEV and unpacks it into the repo. Run this after making changes in the maker portal to capture them in source control.
 
-Alias: `flowline pull`
+Alias: `flowline sync`
 
-Full guide: [[07-Sync]]
+Full guide: [[07-Pull]]
 
 ```bash
-flowline sync
+flowline pull
 ```
 
 | Argument / Option | Description |
 |---|---|
-| `--dev <url>` | Dev environment URL, read from `.flowline`. Only needed to override. |
-| `--managed` | Export and unpack the managed solution in addition to unmanaged |
+| `-e`, `--env <role\|url>` | Target DEV environment: `dev` (default), the saved DEV URL, or a DEV environment URL. Only needed to override. |
+| `--managed [true\|false]` | Export and unpack the managed solution in addition to unmanaged. `--managed false` resets to default. Saved to `.flowline` |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping (default: `patch`) |
-| `--no-build` | Skip the `dotnet build` validation step after syncing |
+| `--no-build` | Skip the `dotnet build` validation step after pulling |
 | `-f`, `--force <specifier>` | Approves `dirty` (overwrite uncommitted local `Solution/src/` changes), `config`, or `all`. See [Global flags](#global-flags) |
 
-By default, Flowline syncs only the **unmanaged** solution.
+By default, Flowline pulls only the **unmanaged** solution.
 Pass `--managed` once to also export the managed package; the flag is saved to `.flowline` so all
-subsequent syncs include it automatically. Pass `--managed false` to revert.
+subsequent pulls include it automatically. Pass `--managed false` to revert.
 
 > [!WARNING]
 > You need `--managed` if you intend to deploy to other environments (test, UAT, prod) as a managed solution.
@@ -174,7 +180,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 
 | Argument / Option | Description |
 |---|---|
-| `<target>` | Target environment: `prod`, `uat`, `test`, `dev`, or a URL |
+| `<target>` | Target environment: `prod`, `uat`, `test`, or a URL |
 | `--path <zip>` | Import this pre-built solution zip instead of packing from source. Outside a Flowline project this also selects [standalone mode](#standalone-deploy-and-drift) |
 | `--skip-dtap-check` | Skip DTAP promotion checks (existence and version) |
 | `--skip-component-check` | Skip the missing-component gate that checks the target before importing |
@@ -183,8 +189,10 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | `--no-delete` | Report orphan components without deleting them |
 | `-f`, `--force <specifier>` | Approves `drift` (skip drift validation for local-only or plugin-size-mismatch changes), `first-import` (skip the first-import confirmation), or `all`. `config` is not one of `deploy`'s values; see [Global flags](#global-flags) |
 
+`deploy` has no `dev` target. DEV is where you `push` and `pull`, not deploy to. Passing `dev` fails with a message pointing you at `push`.
+
 By default, `deploy` imports the **unmanaged** solution. Managed/unmanaged mode is configured via
-`clone --managed`/`sync --managed`, not a `deploy` flag. `deploy` enforces promotion order (DTAP
+`clone --managed`/`pull --managed`, not a `deploy` flag. `deploy` enforces promotion order (DTAP
 gate), confirms before a solution's first import to a target, checks the target for components the
 solution needs and it lacks, runs the solution checker, takes a pre-deploy backup, and cleans up
 orphaned components. See [[08-Deploy]] for details on all of that.
@@ -247,11 +255,13 @@ flowline provision uat --prod https://contoso.crm4.dynamics.com
 |---|---|
 | `[role]` | Target role: `dev`, `test`, or `uat` (default: `dev`) |
 | `--prod <url>` | Production environment URL to copy from, read from `.flowline`. Only needed to override. |
-| `--copy <type>` | Copy type for `dev`: `minimal` (no data, default) or `full` (with data). `test` and `uat` always copy with data, regardless of this flag. |
+| `--copy <type>` | Copy type: `minimal` (no data) or `full` (with data). Default: `minimal` for `dev`, `full` for `test` and `uat`. |
 | `--suffix <text>` | Target URL/display-name suffix (default: role name, e.g. `Dev`/`Test`/`UAT`) |
-| `--allow-overwrite` | Overwrite an existing target environment. Without it, an existing target is left untouched: provision warns and exits instead of copying. |
+| `-f`, `--force <specifier>` | Approves `overwrite` (overwrite an existing target environment), `config`, or `all`. See [Global flags](#global-flags) |
 
-The resulting environment URL is saved to `.flowline`, same as `--dev`/`--test`/`--uat` on `clone`.
+An existing target environment is left untouched by default: interactively, provision asks to confirm the overwrite; non-interactively it fails (exit `17`) naming `--force overwrite`. `--force all` also covers it.
+
+The resulting environment URL is saved to `.flowline`, same as `--env` on `clone`.
 
 ---
 
@@ -271,7 +281,7 @@ flowline generate --namespace Contoso.Plugins.Models --extra-tables account,cont
 | `[solution]` | Solution to generate types for. Required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
 | `--namespace <ns>` | Model namespace, saved to `.flowline` for future runs |
 | `--extra-tables <tables>` | Comma-separated extra tables to include that are not in the solution |
-| `--dev <url>` | Dev environment URL, read from `.flowline`. Only needed to override, or in standalone mode to target an environment other than your active PAC auth profile's. |
+| `-e`, `--env <role\|url>` | Target environment: `dev` (default), `test`, `uat`, `prod`, or a URL. Only needed to override, or in standalone mode to target an environment other than your active PAC auth profile's. |
 | `-o`, `--output <path>` | Output folder (required outside a Flowline project) |
 | `--generator {pac\|xrmcontext3\|xrmcontext\|ebg}` | Generator to use. `pac` (default) uses `pac modelbuilder build`; `xrmcontext3` uses [Delegate.XrmContext](https://github.com/delegateas/XrmContext) v3 F# exe (Windows only, bridge); `xrmcontext` uses [XrmContext](https://www.nuget.org/packages/XrmContext) v4 dotnet tool (cross-platform); `ebg` runs [Early Bound Generator V2](https://github.com/daryllabar/DLaB.Xrm.XrmToolBoxTools) in-process, with no PAC CLI call and no second sign-in. Saved to `.flowline`. |
 
@@ -281,10 +291,10 @@ Use outside a Flowline project by supplying `-o` and the solution name:
 
 ```bash
 flowline generate ContosoSales --namespace Contoso.Plugins.Models -o ./src/Models
-flowline generate ContosoSales --dev https://contoso.crm4.dynamics.com --namespace Contoso.Plugins.Models -o ./src/Models
+flowline generate ContosoSales --env https://contoso.crm4.dynamics.com --namespace Contoso.Plugins.Models -o ./src/Models
 ```
 
-Without `--dev`, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--dev` when one is active. An explicit `--dev` always wins.
+Without `--env`, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--env` when one is active. An explicit `--env` always wins.
 
 ---
 
@@ -303,43 +313,45 @@ flowline drift https://contoso-test.crm4.dynamics.com/
 |---|---|
 | `<target>` | Environment to compare against: `prod`, `uat`, `test`, `dev`, or a URL |
 | `--path <zip>` | Compare this pre-built solution zip against the target instead of your checkout. Outside a Flowline project this also selects [standalone mode](#standalone-deploy-and-drift) |
+| `--exit-code` | Exit `22` when orphans were found, `0` when there were none, like `git diff --exit-code`. Failures keep their own code |
 
-Run it against `prod`/`test` as a standalone drift check, or against `dev` before `sync`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
+Run it against `prod`/`test` as a standalone drift check, or against `dev` before `pull`/`deploy` as a preview of what the next run would flag. It reuses the same comparison `deploy`'s orphan cleanup runs internally, just pointed at whichever environment you name and always in report-only mode.
 
 Every reported orphan carries a verdict read from your repository's history: removed from source (naming the commit, its author, and its subject), never in source, or unresolved when the lookup couldn't answer. See [Where each orphan came from](https://github.com/RemyDuijkeren/Flowline/wiki/08-Deploy#where-each-orphan-came-from) for which component types can answer today and where the verdict misleads.
 
 Comparing two points in git history instead of an environment is [`diff`](#diff), which needs no connection.
 
-Exit codes: `0` when the comparison ran and found nothing, `15` (Validation Failed) when drift is found, `19` (Inconclusive) when the comparison couldn't run at all (e.g. the solution has no components locally or in the target; investigate the printed reason before trusting the result), or the same connection/config codes `deploy` uses.
+Exit codes: `0` after a completed comparison, whether or not orphans were found; pass `--exit-code` to get `22` when orphans were found instead. `19` (Inconclusive) when the comparison couldn't run at all (e.g. the solution has no components locally or in the target; investigate the printed reason before trusting the result), or the same connection/config codes `deploy` uses.
 
-**Current scope:** this is the first, narrower half of drift detection. It only detects components present in the target but not declared in your committed source (created directly there, or added since your last `sync`), which is the orphan-deletion direction. It does not yet detect the opposite case, something your source declares that was deleted directly in the target. Extending `drift` to cover that direction too is a planned future improvement.
+**Current scope:** this is the first, narrower half of drift detection. It only detects components present in the target but not declared in your committed source (created directly there, or added since your last `pull`), which is the orphan-deletion direction. It does not yet detect the opposite case, something your source declares that was deleted directly in the target. Extending `drift` to cover that direction too is a planned future improvement.
 
 ---
 
 ## diff
 
-Reports which solution components changed between two points in git history, using the same change tree `sync` prints. Git is the only axis: no Dataverse connection, no authentication, no network.
+Reports which solution components changed between two points in git history, using the same change tree `pull` prints. Git is the only axis: no Dataverse connection, no authentication, no network.
 
 ```bash
 flowline diff
-flowline diff --from v1.2.0
-flowline diff --from v1.2.0 --to v1.3.0
+flowline diff v1.2.0
+flowline diff v1.2.0 v1.3.0
+flowline diff v1.2.0...v1.3.0
 flowline diff --write
 flowline diff --exit-code
 ```
 
-| Option | Description |
+| Argument / Option | Description |
 |---|---|
-| `--from <REF>` | Git ref to compare from: a commit, tag, or branch. Default `HEAD` |
-| `--to <REF>` | Git ref to compare to. Default is the working tree, so uncommitted and untracked files count. Needs `--from` |
+| `[from]` | Git ref to compare from: a commit, tag, or branch (default: `HEAD`). `A..B` is shorthand for `A B`; `A...B` compares the merge base of `A` and `B` against `B` |
+| `[to]` | Git ref to compare to (default: the working tree, so uncommitted and untracked files count) |
 | `--write [FILE]` | Write the report to a file. Bare `--write` targets `CHANGES.md` at the project root — the folder holding your solution. Pass a path to write somewhere else: a relative one resolves from the folder you're in, and the parent folder is created when missing. A path inside `Solution/src/` is refused, since the next run would report the report itself as a change |
 | `--exit-code` | Exit `22` when changes were found, `0` when there were none, like `git diff --exit-code`. Failures keep their own code |
 
-With no options it compares `HEAD` against the working tree, which answers "what did this DEV session actually change" before you commit. `--from` moves the left side; adding `--to` compares two committed points and ignores the working tree entirely, which is how you read what a release contains between two tags. When the solution version differs between the two sides, the report names the transition.
+With no arguments it compares `HEAD` against the working tree, which answers "what did this DEV session actually change" before you commit. `diff A` moves the left side and still compares to the working tree; `diff A B` compares two committed points and ignores the working tree entirely, which is how you read what a release contains between two tags. `diff A..B` is shorthand for `diff A B`, and `diff A...B` compares the merge base of `A` and `B` against `B`. When the solution version differs between the two sides, the report names the transition.
 
-`--write` is opt-in. A file you name is rewritten every run, including a run that found nothing, so it always describes the comparison you just made. Bare `--write` is the one exception: `CHANGES.md` is also what `sync` writes, so a run that found nothing leaves it as `sync` left it. Either way the path is printed when the file is written.
+`--write` is opt-in. A file you name is rewritten every run, including a run that found nothing, so it always describes the comparison you just made. Bare `--write` is the one exception: `CHANGES.md` is also what `pull` writes, so a run that found nothing leaves it as `pull` left it. Either way the path is printed when the file is written.
 
-Run it inside a git repository, with the unpacked solution XML already in `Solution/src/`. Run `flowline sync` first if the source has never been unpacked.
+Run it inside a git repository, with the unpacked solution XML already in `Solution/src/`. Run `flowline pull` first if the source has never been unpacked.
 
 > [!TIP]
 > `diff` and [`drift`](#drift) are the two comparison axes. `diff` compares two points in git history and never leaves your machine. `drift` compares committed source against a live environment and needs a connection.
@@ -456,18 +468,19 @@ Writes a project template into a folder. Aliased `new`.
 
 ```bash
 flowline scaffold webresources
+flowline scaffold plugins
 flowline new webresources
 flowline scaffold webresources --output ./ContosoSales --name Scripts
 ```
 
 | Argument | Description |
 |---|---|
-| `<part>` | What to scaffold. Only `webresources` today. |
+| `<part>` | What to scaffold: `webresources` or `plugins`. |
 
 | Option | Description |
 |---|---|
 | `-o, --output <PATH>` | Scaffold into this folder instead of the current one. Created when missing. |
-| `--name <NAME>` | Name the project folder and its `.csproj`. Default: `WebResources`. |
+| `--name <NAME>` | Name the project folder and its `.csproj`. Default: `WebResources` or `Plugins`. |
 
 No Dataverse call, no authentication, no network. It only writes local files.
 
@@ -475,17 +488,19 @@ No Dataverse call, no authentication, no network. It only writes local files.
 
 The command looks for a solution file (`.sln` or `.slnx`), and that one fact decides the rest.
 
-**Found:** the project is named after it and added to it, the same result `clone` and `init` produce. `Contoso.slnx` gives you `WebResources/Contoso.WebResources.csproj`.
+**Found:** the project is named after it and added to it, the same result `clone` and `init` produce. `Contoso.slnx` gives you `WebResources/Contoso.WebResources.csproj` or `Plugins/Contoso.Plugins.csproj`.
 
-**Not found:** it writes `WebResources/` under a generic `WebResources.csproj`, and warns that it isn't in any solution file. From there:
+**Not found:** it writes `WebResources/WebResources.csproj` or `Plugins/Plugins.csproj`, and warns that it isn't in any solution file. From there:
 
 ```bash
 cd WebResources && npm install && npm run build
 pac auth create --environment <url>          # if you haven't
-flowline push <solution> --webresources ./WebResources/dist --dev <url>
+flowline push <solution> --webresources ./WebResources/dist --env <url>
 ```
 
 Either way the run says which it was, so you know whether you got a project `push` can find or a folder it cannot.
+
+`scaffold plugins` skips when a plugin project is already there. A solution can hold several plugin projects, so a solution file that already records one doesn't refuse a second; it asks for `--name` to say which one this is.
 
 ### Where things land
 
@@ -503,17 +518,18 @@ The two are independent, so `cd Plugins && flowline scaffold webresources` write
 flowline scaffold webresources --output ../ContosoSales
 ```
 
-`--name` names the folder and the project file together, for a repo that wants something other than `WebResources/`:
+`--name` names the folder and the project file together, for a repo that wants something other than `WebResources/` or `Plugins/`:
 
 ```bash
 flowline scaffold webresources --name Scripts     # Scripts/Scripts.csproj
+flowline scaffold plugins --name Plugins2         # Plugins2/Plugins2.csproj, a second plugin project
 ```
 
-Three names are refused: one ending in `Test` or `Tests` (Flowline reads that as a test project and would skip its web resources on every push), a path rather than a plain name (that's what `--output` is for), and a second WebResources project in a solution file that already records one (Flowline allows exactly one per project).
+For `webresources`, three names are refused: one ending in `Test` or `Tests` (Flowline reads that as a test project and would skip its web resources on every push), a path rather than a plain name (that's what `--output` is for), and a second WebResources project in a solution file that already records one (Flowline allows exactly one per project).
 
 Use `--name` in a repo that already has a solution file, so the project is recorded there and found again later.
 
-Re-running is safe: an existing WebResources project is reported and skipped, at exit 0. If template-named files are sitting there without a project claiming them, the run stops and names them rather than overwriting.
+Re-running is safe: an existing project for the part you asked for is reported and skipped, at exit 0. If template-named files are sitting there without a project claiming them, the run stops and names them rather than overwriting.
 
 ---
 

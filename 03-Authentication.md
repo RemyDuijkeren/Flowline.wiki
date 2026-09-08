@@ -75,7 +75,7 @@ Replace the placeholder values with yours. The one called `CLIENT_SECRET` is a s
     PAC_CLIENT_SECRET: ${{ secrets.PAC_CLIENT_SECRET }}
 
 - name: Run Flowline
-  run: flowline sync   # or push, deploy, generate — any command
+  run: flowline pull   # or push, deploy, generate — any command
 ```
 
 ```yaml
@@ -93,7 +93,7 @@ Replace the placeholder values with yours. The one called `CLIENT_SECRET` is a s
 - task: Bash@3
   displayName: Run Flowline
   inputs:
-    script: flowline sync   # or push, deploy, generate — any command
+    script: flowline pull   # or push, deploy, generate — any command
 ```
 
 > **Note for Managed Identity / Azure DevOps Federation**: PAC CLI also supports
@@ -111,7 +111,7 @@ dnx microsoft.powerapps.cli.tool --yes auth create \
   --tenant $TENANT_ID \
   --environment $ENV_URL
 
-dnx flowline --yes sync   # or push, deploy, generate — any command
+dnx flowline --yes pull   # or push, deploy, generate — any command
 ```
 
 Auth still persists the same way. `dnx` runs the same PAC CLI, so the profile created here is picked up whether later commands go through `dnx`, an installed `pac`, or Flowline's own internal fallback.
@@ -122,12 +122,21 @@ Auth still persists the same way. `dnx` runs the same PAC CLI, so the profile cr
 
 When you run a Flowline command, it finds the right PAC auth profile automatically:
 
-1. Match profiles whose environment URL matches the target
-2. Prefer the one PAC has marked active (`pac auth select`)
-3. Fall back to the active UNIVERSAL profile if no URL-specific match exists
-4. Multiple matches, none active → **interactive**: a picker lists candidates; **CI**: error with
-   a candidate list and `pac auth select` instructions
-5. No match at all → error with a `pac auth create` hint
+1. Match profiles whose environment URL matches the target.
+2. One match → that's the profile. More than one → prefer whichever PAC already has active; with
+   none of them active, **interactive**: a picker lists candidates; **CI**: error with a candidate
+   list and `pac auth select` instructions.
+3. No URL match → fall back to the active UNIVERSAL profile, if one exists.
+4. No match at all → error with a `pac auth create` hint.
+
+Before switching PAC CLI over to that profile (or asking you to confirm the switch), Flowline
+checks one shortcut: if whatever profile is *already* active can itself reach the target
+environment, Flowline uses that one directly, no switch, no prompt. This shortcut only applies
+when the profile above came from a single URL match or the UNIVERSAL fallback; it's skipped once
+you've picked from an ambiguity list, since that choice isn't second-guessed.
+
+Otherwise PAC's active profile has to actually become the one Flowline resolved. See
+[Keeping PAC CLI's active profile in sync](#keeping-pac-clis-active-profile-in-sync).
 
 ---
 

@@ -49,15 +49,15 @@ cd contoso-flowline
 git init
 
 # One-time: bootstrap the solution into the repo
-flowline clone ContosoSales --prod https://contoso.crm4.dynamics.com
+flowline clone ContosoSales --env https://contoso.crm4.dynamics.com
 
 # Create dev environment by copying from prod environment (skip if you already have one — pass its
-# URL to clone via --dev instead, or to push directly with --dev on first use)
+# URL to clone or push via --env instead)
 flowline provision dev # create https://contoso-dev.crm4.dynamics.com
 
 # Daily dev loop
 flowline push          # push code assets to DEV
-flowline sync          # pull Dataverse changes back to source
+flowline pull          # pull Dataverse changes back to source
 git commit -m "feat: add validation"
 
 # Promote
@@ -77,7 +77,7 @@ Instead of `clone`, use `init` to create a new solution in Dataverse and scaffol
 
 ```bash
 # Create a publisher (or reuse one) + empty unmanaged solution in DEV, then scaffold the repo
-flowline init ContosoSales --dev https://contoso-dev.crm4.dynamics.com --publisher-prefix cs
+flowline init ContosoSales --env https://contoso-dev.crm4.dynamics.com --publisher-prefix cs
 ```
 
 Interactive mode is available for `init` and `clone`. Omit the solution name or the environment URL and Flowline prompts for it.
@@ -123,6 +123,7 @@ Use `provision` to create a new sandbox environment by copying from the Producti
 flowline provision dev --prod https://contoso.crm4.dynamics.com
 flowline provision test --prod https://contoso.crm4.dynamics.com
 
-// refresh the dev environment from prod (destructive, overwrites dev)
-flowline provision dev --allow-overwrite
+// refresh the dev environment from prod (destructive, overwrites dev; asks to confirm
+// interactively, pass --force overwrite to skip the prompt)
+flowline provision dev --force overwrite
 ```

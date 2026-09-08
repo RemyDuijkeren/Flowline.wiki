@@ -18,11 +18,11 @@ codex plugin add flowline@flowline
 
 Ships five skills. Each carries its own trigger conditions, so the agent loads the relevant one without being told which. Edit a plugin class and the plugin-authoring skill applies itself.
 
-- **`flowline`** covers the core loop this page documents: detect a project, edit code with attributes/annotations, `push --dry-run` → `push` → `sync` → `deploy`, branch on exit codes. Triggers on a `.flowline` file at the repo root, or on any mention of Dataverse plugins, web resources, Custom APIs, or solution deploy.
+- **`flowline`** covers the core loop this page documents: detect a project, edit code with attributes/annotations, `push --dry-run` → `push` → `pull` → `deploy`, branch on exit codes. Triggers on a `.flowline` file at the repo root, or on any mention of Dataverse plugins, web resources, Custom APIs, or solution deploy.
 - **`flowline-plugins`** covers authoring plugin steps and Custom APIs: the class-naming convention that determines message, stage, and processing mode, the `[Step]` / `[Filter]` / `[PreImage]` / `[PostImage]` / `[CustomApi]` attributes, and how registrations are verified. Triggers when writing, renaming, splitting, or reviewing a C# plugin class in a repo referencing `Flowline.Attributes`, when converting a Power Automate flow or workflow into a plugin, or when `push` reports a step it could not parse or that landed on the wrong message or stage. See [Push Plugins and Custom APIs](05-Push-Plugins-and-Custom-APIs).
 - **`flowline-webresources`** covers authoring web resources: how a file under `dist/` becomes a Dataverse web resource name, the IIFE global a form event handler is registered against, and the `// flowline:onload` / `onsave` / `onchange` / `tabstatechange` / `onreadystatecomplete` / `depends` annotations that wire forms and dependencies without a Maker Portal visit. Triggers when writing or reviewing a script, image, or HTML page under `WebResources/`, when a handler is not firing on a form, or when `push` reports a malformed annotation, a form it cannot find, or a name collision. See [Push WebResources](06-Push-WebResources).
 - **`flowline-generate`** covers early-bound types: whether they are needed at all, where the generated models land, which settings persist to `.flowline`, and the three generators (`pac`, `xrmcontext`, `xrmcontext3`). Triggers when a plugin references a table or column that will not compile, when `Models/` is missing or stale after a schema change, when choosing between late-bound and early-bound, or when output lands in an unexpected folder or namespace. See [Generate Early-Bound Types](10-Generate-Early-Bound-Types).
-- **`flowline-migration`** detects an existing spkl, Daxif, PACX, or ALM Accelerator project unprompted (a `spkl.json`, a Daxif `_Config.fsx` or `*.daxif`, a `.pacxproj`, or an Azure DevOps pipeline using Power Platform Build Tools, with no `.flowline` yet), walks you through the matching migration guide ([spkl](14-Migration-from-spkl), [Daxif](15-Migration-from-Daxif), [ALM Accelerator](16-Migration-from-ALM-Accelerator), [PACX](17-Migration-from-PACX)), then verifies the result by actually running `flowline push --dry-run` / `sync` instead of trusting that the steps were followed.
+- **`flowline-migration`** detects an existing spkl, Daxif, PACX, or ALM Accelerator project unprompted (a `spkl.json`, a Daxif `_Config.fsx` or `*.daxif`, a `.pacxproj`, or an Azure DevOps pipeline using Power Platform Build Tools, with no `.flowline` yet), walks you through the matching migration guide ([spkl](14-Migration-from-spkl), [Daxif](15-Migration-from-Daxif), [ALM Accelerator](16-Migration-from-ALM-Accelerator), [PACX](17-Migration-from-PACX)), then verifies the result by actually running `flowline push --dry-run` / `pull` instead of trusting that the steps were followed.
 
 ## Exit codes
 
@@ -40,28 +40,27 @@ Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10
 | 11 | ConfigInvalid | `.flowline` or a settings file is missing or malformed, or a role keyword was used with no project to resolve it from | Verify the named file exists and is valid. For a role keyword outside a project, pass the environment URL instead |
 | 12 | DirtyWorkingDirectory | Uncommitted git changes block the operation | `git commit` or `git stash` first |
 | 13 | BuildFailed | `dotnet build` or PAC pack failed | Fix errors in `Plugins/` and retry |
-| 14 | VersionConflict | Target environment has a newer solution version | Add the `--force <specifier>` the error names |
-| 15 | ValidationFailed | Drift detected, missing dependencies, invalid `--force` value, schema mismatch, or flags that contradict each other | Run `flowline sync` first; check error output. An invalid `--force` value lists the ones that are valid for that command, and a flag conflict names both flags |
+| 14 | VersionConflict | Reserved: allocated in the exit-code contract but never thrown today | None; this code doesn't currently occur |
+| 15 | ValidationFailed | Drift detected, missing dependencies, invalid `--force` value, schema mismatch, or flags that contradict each other | Run `flowline pull` first; check error output. An invalid `--force` value lists the ones that are valid for that command, and a flag conflict names both flags |
 | 16 | Timeout | A Dataverse request got no response, or the PAC CLI 60-minute limit was exceeded | Re-run the same command. The write may already have landed, and the reconciling commands converge on a re-run; check environment health if it repeats |
-| 17 | ForceRequired | Destructive operation requires explicit confirmation | Add the `--force <specifier>` the message names, e.g. `--force config`, `--force recreate-assembly` |
+| 17 | ForceRequired | Destructive or overwriting operation requires explicit confirmation: a declined confirmation (e.g. `deploy`'s first-import prompt), `provision` refusing to overwrite an existing target, or a `.flowline` config overwrite declined non-interactively | Add the `--force <specifier>` the message names, e.g. `--force first-import`, `--force overwrite`, `--force config`, `--force recreate-assembly` |
 | 18 | PartialSuccess | The run finished but part of it failed: `deploy`'s orphan cleanup couldn't remove some components, or `configure` couldn't apply some of them | One failure and every failure share this code; read the printed counts. Fix what the output names, then re-run — both commands are safe to repeat |
 | 19 | Inconclusive | A check couldn't run to completion: `drift`'s empty-input guard skipped the comparison, a deploy verification step couldn't finish (e.g. a locked directory or a Dataverse query fault), or every component a `configure` settings file declared was absent from the target | Not a pass/fail signal. Investigate the printed reason before trusting the result. For `configure` it usually means the wrong settings file or the wrong environment |
 | 20 | WriteTargetOccupied | A file already occupies a path the command would write to: `scaffold` meeting an existing template file, or `--output` pointing at a file rather than a folder | Distinct from 11: nothing is missing or malformed, something valid is in the way. Move the named file aside, or run the command somewhere else |
 | 21 | AssemblyNotRegistered | Deploy completed but a plug-in package holds an assembly with no registration in the target, or one registered with no plugin types | Create the `pluginassembly` record under that package (sandbox isolation, matching version/culture/public key token), then deploy again so the content write populates its plugin types. This repeats every deploy until that record exists |
-| 22 | ChangesFound | `diff --exit-code` found changes between the two compared points | Not a failure: the comparison ran and something differs. Only returned when `--exit-code` is passed, so a `diff` run without it reports changes and still exits 0 |
-| 130 | Cancelled | Ctrl+C / SIGINT, or `deploy`'s first-import confirmation declined interactively | For the confirmation case: re-run with `--force first-import` to proceed non-interactively |
+| 22 | ChangesFound | `diff --exit-code` or `drift --exit-code` found changes between the two compared points | Not a failure: the comparison ran and something differs. Only returned when `--exit-code` is passed, so a run without it reports changes and still exits 0 |
+| 130 | Cancelled | Ctrl+C / SIGINT, the only way to reach this code | Re-run if needed |
 
 Codes 2 and 5 are intentionally unused.
 
 ## Error messages
 
-Every error message states what happened and what to do next. For the four most actionable codes, the corrective command is included verbatim in the message, so agents can extract the fix directly without consulting a lookup table:
+Every error message states what happened and what to do next. For the three most actionable codes, the corrective command is included verbatim in the message, so agents can extract the fix directly without consulting a lookup table:
 
 | Code | Message includes |
 |------|-----------------|
 | 4 (NotAuthenticated) | `run: pac auth create --environment <url>` |
 | 12 (DirtyWorkingDirectory) | `Commit or stash changes first` |
-| 14 (VersionConflict) | `Add --force <specifier> to overwrite` |
 | 17 (ForceRequired) | `Use --force <specifier> to proceed`, and the specifier named is always valid for the command that raised it |
 
 ## Command selection
@@ -73,8 +72,8 @@ Each command description follows the **what + when + what-changes-after** patter
 | `clone` | Initialize project from an **existing** Dataverse solution | One-time setup per solution that already exists | Folder structure, unpacked XML, Plugins and WebResources projects, `AGENTS.md`, `CLAUDE.md`, `DATAVERSE_CONTEXT.md` |
 | `init` | Create publisher + empty unmanaged solution in DEV, then scaffold | One-time setup when the solution does **not** exist in Dataverse yet | Publisher and solution created in DEV; then everything `clone` produces; DEV URL saved to `.flowline` |
 | `push` | Register plugins and web resources to DEV | After plugin or web resource changes | DEV reflects current source; no pack/import involved |
-| `sync` | Export from DEV, bump version, unpack to XML | After testing changes in DEV | `Solution/src/` updated; build version bumped; `DATAVERSE_CONTEXT.md` regenerated |
-| `deploy` | Pack and import into target environment | After `sync` + commit | Target environment updated with current solution version |
+| `pull` | Export from DEV, bump version, unpack to XML (alias: `sync`) | After testing changes in DEV | `Solution/src/` updated; build version bumped; `DATAVERSE_CONTEXT.md` regenerated |
+| `deploy` | Pack and import into target environment | After `pull` + commit | Target environment updated with current solution version |
 | `provision` | Create environment by copying from PROD | One-time setup for new environments | Environment URL saved to `.flowline` |
 | `generate` | Generate early-bound C# types from solution | After adding or modifying entities or custom APIs | `Plugins/Models/` overwritten with generated `.cs` files |
 | `configure` | Apply a settings file: environment variable values, connection reference bindings, flow and plugin step state | After `deploy`, or to toggle a component without a redeploy | Only the components the file names change; re-running the same file changes nothing. `--dry-run` writes nothing, `--pull` writes the settings file instead of the environment |
@@ -91,7 +90,7 @@ dotnet build                       # build plugin assembly
 flowline push                      # register DLL + web resources in DEV
 flowline push --dry-run            # preview changes before touching Dataverse
 # make changes in the maker portal if needed
-flowline sync                      # pull solution state from DEV, unpack to repo
+flowline pull                      # pull solution state from DEV, unpack to repo
 git add . && git commit -m "..."   # commit the unpacked XML diff
 flowline deploy test               # promote to TEST
 flowline deploy prod               # promote to PROD
@@ -102,11 +101,13 @@ flowline deploy prod               # promote to PROD
 - **Use Flowline, not `pac solution` directly.** Flowline wraps PAC commands with correct sequencing, version bumping, and cleanup.
 - **Pick `init` vs `clone` by whether the solution already exists in Dataverse.** `init` creates one and refuses a unique name that's already taken; `clone` adopts an existing one and never creates. Guessing wrong costs a round-trip, not data.
 - **`init` runs against Sandbox and Developer environments only.** It's an allow-list, so Production, Trial, Default and unknown types are all refused with exit `15`. It also never creates a `pac auth` profile; if none matches the target it errors naming `pac auth create`.
-- **`init` never prompts in a non-interactive run.** Pass `<name>`, `--dev <url>`, and `--publisher-prefix <prefix>`. Each missing one fails naming the flag rather than hanging on a prompt.
-- **`sync` requires a clean working directory.** Exits `12` if there are uncommitted changes in `Solution/src/`. Commit or stash first.
-- **`deploy` packs from source, not from a previous export.** If local changes exist that haven't been synced to DEV, deploy would overwrite them. Flowline detects this drift and exits `15`. Run `sync` first.
-- **`--force <specifier>` is required for destructive operations in non-interactive mode.** `--force` always takes a value naming the exact hazard being approved (e.g. `--force dirty`, `--force config`). A bare `--force` is a parse error, and an unrecognized value fails listing the ones valid for that command. Without it, Flowline exits `17` rather than asking for confirmation, which is safe for scripted use. See [[04-Command-Reference]] for the per-command `--force` vocabulary.
+- **`init` never prompts in a non-interactive run.** Pass `<name>`, `--env <url>`, and `--publisher-prefix <prefix>`. Each missing one fails naming the flag rather than hanging on a prompt.
+- **`-e`/`--env <role|url>` targets `clone`, `init`, `push`, `pull`, and `generate`.** `init`, `push`, and `pull` accept DEV only: the `dev` keyword, the saved DEV URL, or a URL Flowline reads as DEV (not Production, and not named `-test`/`-uat`); passing anything else fails naming that. `generate` accepts any role; `clone` accepts any role too, since it's usually reading from PROD. A URL not yet in `.flowline` gets saved under the role Flowline infers from it, or the one you pick interactively.
+- **`pull` requires a clean working directory.** Exits `12` if there are uncommitted changes in `Solution/src/`. Commit or stash first.
+- **`deploy` packs from source, not from a previous export.** If local changes exist that haven't been synced to DEV, deploy would overwrite them. Flowline detects this drift and exits `15`. Run `pull` first.
+- **`--force <specifier>` is required for destructive operations in non-interactive mode.** `--force` always takes a value naming the exact hazard being approved (e.g. `--force dirty`, `--force config`, `--force overwrite`). A bare `--force` is a parse error, and an unrecognized value fails listing the ones valid for that command. Without it, Flowline exits `17` rather than asking for confirmation, which is safe for scripted use. See [[04-Command-Reference]] for the per-command `--force` vocabulary.
 - **`status` is always safe to run.** Read-only; use it to verify connectivity and auth before running other commands.
+- **Unknown flags fail strictly.** An option Flowline doesn't recognize, including an old or removed spelling, fails with `Error: Unknown option '<name>'.` and exit `15`, rather than being silently ignored.
 
 ## Project structure
 
@@ -139,7 +140,7 @@ GitHub Copilot and Codex load `AGENTS.md` automatically on project open. Claude 
 
 ## Dataverse schema context
 
-After every successful `flowline clone` or `flowline sync`, Flowline writes `docs/DATAVERSE_CONTEXT.md`, a curated markdown snapshot of the solution schema optimised for AI token efficiency.
+After every successful `flowline clone` or `flowline pull`, Flowline writes `docs/DATAVERSE_CONTEXT.md`, a curated markdown snapshot of the solution schema optimised for AI token efficiency.
 
 ### What it contains
 
@@ -170,6 +171,6 @@ Sections with no content are omitted. No GUIDs appear in the output.
 
 The `@` import causes Codex and GitHub Copilot to load the schema automatically on every request from `AGENTS.md`, and Claude Code to load it via the `CLAUDE.md` → `AGENTS.md` import chain.
 
-After every `flowline sync`, Flowline checks `AGENTS.md` and appends the import and link if missing (self-healing). The entry is never duplicated on repeated runs.
+After every `flowline pull`, Flowline checks `AGENTS.md` and appends the import and link if missing (self-healing). The entry is never duplicated on repeated runs.
 
-If `AGENTS.md` does not exist when `sync` runs, Flowline emits a warning and skips the mutation. Run `flowline clone` to scaffold it.
+If `AGENTS.md` does not exist when `pull` runs, Flowline emits a warning and skips the mutation. Run `flowline clone` to scaffold it.

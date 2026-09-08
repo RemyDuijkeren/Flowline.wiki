@@ -80,10 +80,10 @@ Passing `--extra-tables` again replaces the saved list.
 
 ```bash
 flowline generate ContosoSales -o ./Models
-flowline generate ContosoSales --dev https://contoso.crm4.dynamics.com -o ./Models
+flowline generate ContosoSales --env https://contoso.crm4.dynamics.com -o ./Models
 ```
 
-Without `--dev`, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--dev` when one is active.
+Without `--env`, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--env` when one is active.
 
 The namespace defaults to `ContosoSales.Models`. Use `--namespace` to override.
 Settings are not saved in standalone mode.

@@ -21,7 +21,7 @@ This guide covers migrating an existing spkl project to Flowline.
 | `spkl webresources` | `flowline push --scope webresources` |
 | `spkl plugins` + `spkl webresources` | `flowline push` |
 | `spkl earlybound` | `flowline generate` |
-| `spkl unpack` | `flowline clone` (first time) / `flowline sync` |
+| `spkl unpack` | `flowline clone` (first time) / `flowline pull` |
 | `spkl import` | `flowline deploy` |
 | `spkl whoami` | `flowline status` |
 | `spkl instrument` | No equivalent. `flowline clone` only covers the web resource side |
@@ -52,23 +52,23 @@ Replace spkl for plugin registration, web resource sync, and type generation usi
 
 ```bash
 # Plugins only
-flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --dev https://your-org.crm4.dynamics.com
+flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-org.crm4.dynamics.com
 
 # Web resources only
-flowline push MySolution --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+flowline push MySolution --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
 
 # Both at once
-flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
 
 # Type generation
-flowline generate MySolution --namespace MyNamespace --output ./Models --dev https://your-org.crm4.dynamics.com
+flowline generate MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
 ```
 
 Always verify with `--dry-run` first to confirm Flowline's plan matches what spkl was registering. Once phase 1 is stable, spkl is no longer needed for day-to-day pushes.
 
 **Phase 2, project structure** (when you're ready)
 
-Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline clone <solution> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
 
 `clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only. It *creates* a new publisher and solution, and would refuse a name that already exists.
 

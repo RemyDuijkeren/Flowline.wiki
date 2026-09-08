@@ -38,23 +38,23 @@ Replace PACX for plugin registration, web resource sync, and type generation usi
 
 ```bash
 # Plugins only
-flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --dev https://your-org.crm4.dynamics.com
+flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-org.crm4.dynamics.com
 
 # Web resources only
-flowline push MySolution --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+flowline push MySolution --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
 
 # Both at once
-flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
 
 # Type generation
-flowline generate MySolution --namespace MyNamespace --output ./Models --dev https://your-org.crm4.dynamics.com
+flowline generate MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
 ```
 
 Always verify with `--dry-run` first to confirm Flowline's plan matches what PACX was registering. Once phase 1 is stable, PACX is no longer needed for day-to-day plugin and web resource pushes (continue using PACX for table management and other non-overlapping operations).
 
 **Phase 2, project structure** (when you're ready)
 
-Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline clone <solution> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
 
 `clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only. It *creates* a new publisher and solution, and would refuse a name that already exists.
 
@@ -142,7 +142,7 @@ If you are not ready to adopt the full Flowline project structure, `flowline pus
 no `.flowline` config required:
 
 ```bash
-flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --dev https://contoso-dev.crm4.dynamics.com
+flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://contoso-dev.crm4.dynamics.com
 ```
 
 This is equivalent to `pacx plugin push` with the addition of automatic step registration.
@@ -237,11 +237,12 @@ PACX uses `.pacxproj` to store per-project auth profile and default solution:
 Flowline uses `.flowline` to store environment URLs and solution config. Initialize it with:
 
 ```bash
-# Existing solution
-flowline clone MySolution --prod https://contoso.crm4.dynamics.com --dev https://contoso-dev.crm4.dynamics.com
+# Existing solution: register PROD, then DEV
+flowline clone MySolution --env https://contoso.crm4.dynamics.com
+flowline clone MySolution --env https://contoso-dev.crm4.dynamics.com
 
 # New solution — creates the publisher and solution in DEV, then scaffolds
-flowline init MySolution --dev https://contoso-dev.crm4.dynamics.com --publisher-prefix cs
+flowline init MySolution --env https://contoso-dev.crm4.dynamics.com --publisher-prefix cs
 ```
 
 This creates `.flowline`, the solution folder structure, a `Plugins` project, and a `WebResources`

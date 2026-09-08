@@ -40,6 +40,11 @@ Files are `NN-Title.md`. The number sets the order in GitHub's page list and is 
 so it appears in links and URLs. Renaming or renumbering breaks every inbound link and any external
 URL, so don't.
 
+The one deliberate exception: `07-Sync.md` was renamed to `07-Pull.md` on 2026-09-09, when `pull`
+became the primary command name (`sync` stayed on as a permanent alias). Inbound links and prose
+across the wiki were updated in the same change. Treat this as a one-time exception, not a precedent;
+the rule above still holds for every other page.
+
 Adding a page means: pick the next number, write the file, and add a line to the `## Pages` list in
 `Home.md`. A page missing from that list is effectively unpublished.
 

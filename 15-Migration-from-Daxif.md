@@ -18,10 +18,10 @@ early-bound type generation) as a conventional CLI tool, with no F# knowledge re
 | `Plugin.Sync(env, dll, "", solution)` | `flowline push --scope plugins` |
 | `WebResource.Sync(env, folder, solution)` | `flowline push --scope webresources` |
 | Plugin + web resource sync | `flowline push` |
-| `Solution.Export(env, solution, outDir)` | `flowline sync` |
+| `Solution.Export(env, solution, outDir)` | `flowline pull` |
 | `Solution.Import(env, zipPath)` | `flowline deploy test` / `flowline deploy prod` |
-| `Solution.UpdateVersionNumber(...)` | Built into `flowline sync --bump` |
-| `Solution.Extract(...)` | Built into `flowline clone` / `flowline sync` |
+| `Solution.UpdateVersionNumber(...)` | Built into `flowline pull --bump` |
+| `Solution.Extract(...)` | Built into `flowline clone` / `flowline pull` |
 | `Solution.Pack(...)` | Built into `flowline deploy` |
 | `Solution.GenerateCSharpContext(...)` | `flowline generate --generator xrmcontext3` |
 | `Info.RetrieveVersion(env)` | `flowline status` |
@@ -50,23 +50,23 @@ Replace Daxif for plugin registration, web resource sync, and type generation us
 
 ```bash
 # Plugins only
-flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --dev https://your-org.crm4.dynamics.com
+flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-org.crm4.dynamics.com
 
 # Web resources only
-flowline push MySolution --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+flowline push MySolution --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
 
 # Both at once
-flowline push MySolution --pluginFile ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --dev https://your-org.crm4.dynamics.com
+flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
 
 # Type generation
-flowline generate MySolution --namespace MyNamespace --output ./Models --dev https://your-org.crm4.dynamics.com
+flowline generate MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
 ```
 
 Always verify with `--dry-run` first to confirm Flowline's plan matches what Daxif was registering. Once phase 1 is stable, Daxif is no longer needed for day-to-day pushes.
 
 **Phase 2, project structure** (when you're ready)
 
-Run `flowline clone <solution> --prod <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline clone <solution> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
 
 `clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only. It *creates* a new publisher and solution, and would refuse a name that already exists.
 
@@ -323,7 +323,7 @@ first run, so `flowline generate` on later runs needs no arguments.
 
 ## Step 4: replace solution operations
 
-### Export and sync
+### Export and pull
 
 ```fsharp
 // Daxif — export + unpack
@@ -332,7 +332,7 @@ Solution.Export(Env.dev, solution, outputDir, managed = false)
 Solution.Extract(Path.Daxif.unmanagedSolution, customizationsFolder, xmlMappingFile, projFile)
 
 // Flowline — one command
-flowline sync --bump patch
+flowline pull --bump patch
 ```
 
 ### Import and deploy
@@ -395,9 +395,9 @@ Replace with Flowline CLI calls:
 | `PluginSyncDev.fsx` | `flowline push --scope plugins` |
 | `WorkflowSyncDev.fsx` | `flowline push --scope plugins` (workflow activities in same assembly) |
 | `WebResourceSyncDev.fsx` | `flowline push --scope webresources` |
-| `SolutionExportDev.fsx` | `flowline sync` |
+| `SolutionExportDev.fsx` | `flowline pull` |
 | `SolutionImportArg.fsx` | `flowline deploy <target>` |
-| `SolutionExtract.fsx` | `flowline clone` (first time) / `flowline sync` |
+| `SolutionExtract.fsx` | `flowline clone` (first time) / `flowline pull` |
 | `SolutionPack.fsx` | Built into `flowline deploy` |
 | `GenerateCSharpContext.fsx` | `flowline generate` |
 | `SolutionCreateDev.fsx` | `flowline init` |
