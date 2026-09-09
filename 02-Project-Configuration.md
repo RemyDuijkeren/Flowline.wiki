@@ -67,6 +67,16 @@ A role you have not set yet stays `null`. Add one at any time by passing its URL
 flowline clone ContosoSales --env https://contoso-uat.crm4.dynamics.com
 ```
 
+The role comes from, in order: a Production environment is always `prod`; then a keyword in the URL's host name; then the same keyword in the environment's display name; then a Developer environment is `dev`. Recognised keywords, matched as a whole hyphen-separated part anywhere in the name, digits ignored, last one wins:
+
+| Role | Keywords |
+|---|---|
+| `dev` | `dev`, `develop`, `development` |
+| `test` | `test`, `tst`, `testing`, `qa`, `sit` |
+| `uat` | `uat`, `acc`, `acceptance`, `acceptatie`, `preprod`, `staging`, `stage`, `stg` |
+
+So `contoso-dev2`, `dev-contoso` and an org named "Contoso (Acceptance)" all resolve. A Sandbox with none of these in its URL or name is not inferred: an interactive run asks which role to save it under, a non-interactive run fails naming the `.flowline` key to add.
+
 Or let `provision` create the environment and fill in the URL for you:
 
 ```bash
