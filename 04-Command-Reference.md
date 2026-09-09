@@ -23,7 +23,7 @@ Two more flags appear only on commands that talk to Dataverse (`clone`, `init`, 
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Use it when the cache is stale, after creating a solution or switching PAC auth profiles. |
 | `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking. The switch is not restored afterward. See [[03-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
 
-`-e`, `--env <role\|url>` appears on exactly five commands: `clone`, `init`, `push`, `pull`, and `generate`, each documented in its own section below. `deploy`, `drift`, and `configure` take the target as a positional argument instead, and `provision` takes `--prod <url>`.
+`-e`, `--env <role\|url>` appears on six commands: `clone`, `init`, `push`, `pull`, `generate`, and `provision`, each documented in its own section below. On `provision` it names the Production environment to copy from, defaulting to `prod`. `deploy`, `drift`, and `configure` take the target as a positional argument instead.
 
 ---
 
@@ -84,7 +84,7 @@ Omit `[name]`, `--env`, or `--publisher-prefix` in an interactive session and Fl
 'Contoso Prod' (Production) isn't a Sandbox or Developer environment — create only runs against DEV-type environments.
 ```
 
-Need a DEV environment first? Run `flowline provision dev --prod <prod-url>`, or create one in the Power Platform admin center, then re-run `init`.
+Need a DEV environment first? Run `flowline provision dev --env <prod-url>`, or create one in the Power Platform admin center, then re-run `init`.
 
 ---
 
@@ -246,15 +246,15 @@ This is a long-running operation. Full Dataverse environment copies commonly tak
 **Why it exists:** Flowline treats PROD as the canonical baseline and Git as the delivery source. Dev, test, and UAT are meant to be short-lived workspaces provisioned from PROD, not permanent environments maintained by hand. `provision` is what makes that practical: one command instead of manually creating and refreshing environments in the admin center.
 
 ```bash
-flowline provision dev --prod https://contoso.crm4.dynamics.com
-flowline provision test --prod https://contoso.crm4.dynamics.com
-flowline provision uat --prod https://contoso.crm4.dynamics.com
+flowline provision dev --env https://contoso.crm4.dynamics.com
+flowline provision test --env https://contoso.crm4.dynamics.com
+flowline provision uat --env https://contoso.crm4.dynamics.com
 ```
 
 | Argument / Option | Description |
 |---|---|
 | `[role]` | Target role: `dev`, `test`, or `uat` (default: `dev`) |
-| `--prod <url>` | Production environment URL to copy from, read from `.flowline`. Only needed to override. |
+| `-e`, `--env <role\|url>` | Production environment to copy from: `prod` (default, read from `.flowline`) or a URL. Only needed to override. A new URL is saved to `.flowline` as the Production environment once confirmed Production; a non-Production URL or a `dev`/`test`/`uat` keyword is refused. |
 | `--copy <type>` | Copy type: `minimal` (no data) or `full` (with data). Default: `minimal` for `dev`, `full` for `test` and `uat`. |
 | `--suffix <text>` | Target URL/display-name suffix (default: role name, e.g. `Dev`/`Test`/`UAT`) |
 | `-f`, `--force <specifier>` | Approves `overwrite` (overwrite an existing target environment), `config`, or `all`. See [Global flags](#global-flags) |

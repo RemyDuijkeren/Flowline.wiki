@@ -120,8 +120,8 @@ is the config for project locations.
 Use `provision` to create a new sandbox environment by copying from the Production environment. This is a one-time operation per environment, and the new environment URL is saved to `.flowline` for future use:
 
 ```bash
-flowline provision dev --prod https://contoso.crm4.dynamics.com
-flowline provision test --prod https://contoso.crm4.dynamics.com
+flowline provision dev --env https://contoso.crm4.dynamics.com
+flowline provision test --env https://contoso.crm4.dynamics.com
 
 // refresh the dev environment from prod (destructive, overwrites dev; asks to confirm
 // interactively, pass --force overwrite to skip the prompt)
