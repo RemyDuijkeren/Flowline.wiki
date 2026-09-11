@@ -4,18 +4,15 @@ Features not yet implemented, ordered by target release.
 
 ---
 
-## `flowline configure`: inline single-value edits
+## Secret indirection in settings files
 
-`configure` reconciles an environment from a settings file today — see [[04-Command-Reference#configure]].
-Changing one value still means editing the file and re-running it. A form that sets a single value or
-toggles one component from the command line is planned:
+A settings file holds values literally, so a connection id or a variable value is as sensitive as the
+environment it came from — see [[04-Command-Reference#settings]]. Keeping a value out of the committed file
+and resolving it when the file is applied is planned, along with setting a plugin step's secure
+configuration the same way.
 
-```bash
-flowline configure prod flow "Approval Flow" --on
-```
-
-Secret indirection — keeping a value out of the committed file and resolving it at apply time — is being
-planned separately.
+Until that lands, reading a Secret-type environment variable with `flowline settings envvar` prints whatever
+the value row holds. Don't run it against a production variable in a pipeline that captures output.
 
 ---
 

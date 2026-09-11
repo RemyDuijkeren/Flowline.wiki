@@ -16,14 +16,14 @@ Available on every command:
 | `-v`, `--verbose` | Show detailed command output |
 | `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). `all` approves every hazard a command gates. `config` approves a `.flowline` config overwrite. Each command's section lists the hazards it gates. |
 
-Two more flags appear only on commands that talk to Dataverse (`clone`, `init`, `push`, `pull`, `deploy`, `provision`, `generate`, `drift`, `configure`):
+Two more flags appear only on commands that talk to Dataverse (`clone`, `init`, `push`, `pull`, `deploy`, `provision`, `generate`, `drift`, `settings`):
 
 | Flag | Description |
 |---|---|
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Use it when the cache is stale, after creating a solution or switching PAC auth profiles. |
 | `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking. The switch is not restored afterward. See [[03-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
 
-`-e`, `--env <role\|url>` appears on six commands: `clone`, `init`, `push`, `pull`, `generate`, and `provision`, each documented in its own section below. On `provision` it names the Production environment to copy from, defaulting to `prod`. `deploy`, `drift`, and `configure` take the target as a positional argument instead.
+`-e`, `--env <role\|url>` appears on six commands: `clone`, `init`, `push`, `pull`, `generate`, and `provision`, each documented in its own section below. On `provision` it names the Production environment to copy from, defaulting to `prod`. `deploy`, `drift`, and every `settings` operation take the target as a positional argument instead.
 
 ---
 
@@ -358,32 +358,61 @@ Run it inside a git repository, with the unpacked solution XML already in `Solut
 
 ---
 
-## configure
+## settings
 
-Applies a settings file to an environment: environment variable values, connection reference bindings, and the on/off state of cloud flows, classic workflows and plugin steps. These either differ per environment or get reset by an import, so they are what is left to fix after a `deploy`.
+Reads and changes what a solution import can't carry: environment variable values, connection reference
+bindings, and the on/off state of cloud flows, classic workflows and plugin steps. These either differ per
+environment or get reset by an import, so they are what's left to fix after a `deploy`.
 
 ```bash
-flowline configure test
-flowline configure prod --dry-run
-flowline configure test --settings-file deploymentSettings.test.json
-flowline configure test --pull
+flowline settings                       # list the operations
+flowline settings push test             # apply the settings file
+flowline settings pull test             # write the settings file
+flowline settings flow prod "Nightly reconciliation" --off
+flowline settings envvar test cr123_ApiUrl
 ```
 
-| Argument / Option | Description |
+Two operations work on the whole file, and five change one component without touching it:
+
+| Operation | What it does |
 |---|---|
-| `<target>` | Environment to configure: `prod`, `uat`, `test`, `dev`, or a URL |
+| `push <target>` | Apply a settings file to an environment |
+| `pull [target]` | Write a settings file from an environment. Omit the target to capture every configured one |
+| `flow <target> [name]` | Turn a cloud flow on or off, or read its state |
+| `workflow <target> [name]` | Turn a classic workflow on or off, or read its state |
+| `plugin <target> [name]` | Turn a plugin step on or off, or read its state |
+| `envvar <target> [name]` | Set an environment variable's value, or read it |
+| `connref <target> [name]` | Bind a connection reference, or read its binding |
+
+Every operation takes the environment first: `prod`, `uat`, `test`, `dev`, or a URL. `--solution-name` and
+`--dry-run` work on all of them. Running `flowline settings` with no operation lists them and exits `15`.
+
+### push
+
+```bash
+flowline settings push test
+flowline settings push prod --dry-run
+flowline settings push test --settings-file deploymentSettings.test.json
+```
+
+| Option | Description |
+|---|---|
 | `--settings-file <path>` | Apply this file instead of the one beside your `.cdsproj` |
-| `--pull [zip-or-folder]` | Capture the environment's configuration into the settings file instead of applying it. Pass a solution zip or unpacked folder to work outside a project |
 | `--solution-name <name>` | Solution unique name. Required outside a Flowline project, rejected inside one |
 | `--dry-run` | Report what would change and write nothing |
 
-Only the components the file names are touched. Anything the file leaves out keeps whatever state it has, so you declare the handful of things that matter and ignore the rest — the run tells you how many components it left alone. Applying the same file twice changes nothing the second time, which is what makes it safe to run on every pipeline run.
+Only the components the file names are touched. Anything the file leaves out keeps whatever state it has, so
+you declare the handful of things that matter and ignore the rest — the run tells you how many components it
+left alone. Applying the same file twice changes nothing the second time, which is what makes it safe to run
+on every pipeline run.
 
 ### The settings file
 
-Flowline reads `Solution/deploymentSettings.<env>.json` next to your `.cdsproj`, named for the target's role, and falls back to `Solution/deploymentSettings.json` when there is no role-specific file. Commit it.
+Flowline reads `Solution/deploymentSettings.<env>.json` next to your `.cdsproj`, named for the target's role,
+and falls back to `Solution/deploymentSettings.json` when there is no role-specific file. Commit it.
 
-`--pull` never takes that fallback: given a role it writes the role-named file, so the values it captures from one environment can't land in the file every environment reads.
+`pull` never takes that fallback: given a role it writes the role-named file, so the values it captures from
+one environment can't land in the file every environment reads.
 
 It is the file `pac solution create-settings` produces, plus three sections Flowline adds. PAC's own
 sections are arrays of objects; Flowline's are plain name-to-`true`/`false` maps, because a solution runs to
@@ -412,53 +441,106 @@ dozens of flows and this is the half of the file you edit by hand:
 An empty `Value` or `ConnectionId` means "not set here" and is left alone, which is what `create-settings` writes for an entry nobody has filled in yet.
 
 `CloudFlows` holds Power Automate flows and `Workflows` holds classic Dataverse workflows. Dataverse stores
-both in one table, but they are separate things to configure, so they get separate sections. Business process
-flows, business rules, dialogs and desktop flows live in that same table and `configure` leaves all of them
-alone — it never reads them, never writes them, and a pull never puts them in the file.
+both in one table, but they are separate things to set, so they get separate sections. Business process
+flows, business rules, dialogs and desktop flows live in that same table and Flowline leaves all of them
+alone — it never reads them, never writes them, and a capture never puts them in the file.
+
+`clone` and `pull` keep the shared `deploymentSettings.json` listing the environment variables and connection
+references your solution declares, regenerated from the unpacked source with empty values. Values you have
+filled in survive, a key that appeared is added, and a key whose component left the solution is reported
+rather than deleted. Component state is never written there.
 
 > [!WARNING]
 > The shared `deploymentSettings.json` is safe for `CloudFlows`, `Workflows` and `PluginSteps` only. A connection id belongs to one environment and most variable values differ per environment, so a shared file declaring them pushes one environment's values into another.
 
-### Capturing a file with `--pull`
+### pull
 
-`--pull` writes the file from the environment rather than applying it, which is how you get the first one and how you pick up components added since.
+Writes the file from the environment rather than applying it, which is how you get the first one and how you
+pick up components added since.
 
 ```bash
-flowline configure test --pull
-flowline configure https://contoso-test.crm4.dynamics.com/ --pull ContosoCustomizations.zip
+flowline settings pull test
+flowline settings pull
+flowline settings pull https://contoso-test.crm4.dynamics.com/ --from ContosoCustomizations.zip
 ```
+
+| Option | Description |
+|---|---|
+| `--from <zip-or-folder>` | Read the solution's component list from this zip or unpacked folder instead of the project |
+| `--settings-file <path>` | Write this file instead of the role-named one |
+| `--solution-name <name>` | Solution unique name. Required outside a Flowline project, rejected inside one |
+| `--dry-run` | Report what would be written and write nothing |
 
 It merges rather than overwrites. Values already in the file are kept, components that have appeared are added, and an entry whose component is no longer in the solution is reported and kept rather than deleted. For flows, workflows and plugin steps it writes only the ones currently off, since a `deploy` activates the rest anyway.
 
 Pulling the same environment twice produces an identical file, so a pull that changed nothing leaves nothing to commit.
 
+Omit the environment and it captures every environment your `.flowline` configures, writing one role-named
+file each and reporting each on its own line. One environment it can't reach doesn't lose the others: it
+names that one and exits `18`.
+
+Against a URL there's no role to name the file after, so it works one out from the environment's name. It
+says which role it picked. When it can't tell, it stops and asks for `--settings-file` rather than writing
+the shared file.
+
 > [!NOTE]
-> A flow Dataverse has **suspended** counts as off, so a pull writes it as `false`. Applying that
+> A flow Dataverse has **suspended** counts as off, so a capture writes it as `false`. Applying that
 > file back moves the flow to Draft, which is a real change the first time, and the run says the flow had been
 > suspended before it ran. After that the file and the environment agree. Declare the flow `true` instead if
-> you want `configure` to start it again.
+> you want `push` to start it again.
 
 > [!WARNING]
-> Secrets are never read. A Secret-type environment variable backed by Azure Key Vault stores a reference, not the secret, so that is pulled as-is. Every other secret store gets `<set-this-secret>` written in its place and a warning naming the variable — fill it in yourself, and don't commit it.
+> Secrets are never read on capture. A Secret-type environment variable backed by Azure Key Vault stores a reference, not the secret, so that is captured as-is. Every other secret store gets `<set-this-secret>` written in its place and a warning naming the variable — fill it in yourself, and don't commit it.
+
+### Changing one component
+
+Turning a flow on at go-live, or off during an incident, doesn't need the file at all:
+
+```bash
+flowline settings flow prod "Nightly reconciliation" --off
+flowline settings envvar prod cr123_ApiUrl --value https://api.contoso.com
+flowline settings connref test cr123_dataverse --value shared-commondataser-863397d0
+```
+
+| Option | Description |
+|---|---|
+| `--on` / `--off` | On `flow`, `workflow` and `plugin`. Give one, not both |
+| `--value <value>` | On `envvar` and `connref`. The value to set, or the connection id to bind |
+| `--dry-run` | Report what would change and write nothing |
+
+Leave the flag off and it reads instead, printing what's there and changing nothing:
+
+```bash
+flowline settings flow test "Nightly reconciliation"
+```
+
+Leave the name off too and it lists what's there and asks you to pick one — type any part of the name to
+filter. In a non-interactive run it prints the names and exits `15` instead, so a pipeline fails with the
+list rather than waiting for an answer.
+
+A change made this way writes the environment and not the file, so the next `settings push` puts it back.
+When that would happen, the run says so and names the file. Change the file too to make it stick.
 
 ### Naming components
 
-Environment variables are addressed by schema name and connection references by logical name. Cloud flows, classic workflows and plugin steps are addressed by the name shown in the output of `--pull`, which is what you should copy into the file.
+Environment variables are addressed by schema name and connection references by logical name. Cloud flows,
+classic workflows and plugin steps are addressed by the name a `pull` writes, which is what you should copy
+into the file. Display names are never addressable.
 
-Classic workflow names are not guaranteed unique. When a name matches more than one component, the run reports it and skips it rather than guessing — rename one of them in the maker portal.
+Classic workflow names are not guaranteed unique. When a name matches more than one component, the run reports both and changes nothing rather than guessing — rename one of them in the maker portal.
 
 ### Standalone
 
 Outside a Flowline project, name the solution:
 
 ```bash
-flowline configure https://contoso-test.crm4.dynamics.com/ --solution-name ContosoCustomizations
-flowline configure https://contoso-test.crm4.dynamics.com/ --pull ContosoCustomizations.zip
+flowline settings push https://contoso-test.crm4.dynamics.com/ --solution-name ContosoCustomizations
+flowline settings pull https://contoso-test.crm4.dynamics.com/ --from ContosoCustomizations.zip
 ```
 
-A `--pull` that names a zip or unpacked folder takes the solution name from it, and writes the settings file beside it. Role keywords need a project to resolve from, so pass the URL.
+A `--from` that names a zip or unpacked folder takes the solution name from it, and writes the settings file beside it. Role keywords need a project to resolve from, so pass the URL.
 
-Exit codes: `0` when everything applied or was already correct, `18` (Partial Success) when some components failed — the printed counts say how many — `19` (Inconclusive) when none of the declared components exist in the target, which usually means the wrong file or the wrong environment, `15` (Validation Failed) for flags that contradict each other, and `3` (Not Found) when there is no settings file to apply.
+Exit codes: `0` when everything applied or was already correct, `18` (Partial Success) when some components failed — the printed counts say how many — `19` (Inconclusive) when none of the declared components exist in the target, which usually means the wrong file or the wrong environment, `15` (Validation Failed) for a refused write or a missing argument, and `3` (Not Found) when there is no settings file to apply, or a name matches nothing.
 
 ---
 
