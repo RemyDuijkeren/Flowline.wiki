@@ -508,15 +508,32 @@ flowline settings connref test cr123_dataverse --value shared-commondataser-8633
 | `--value <value>` | On `envvar` and `connref`. The value to set, or the connection id to bind |
 | `--dry-run` | Report what would change and write nothing |
 
-Leave the flag off and it reads instead, printing what's there and changing nothing:
+Leave the flag off and it reads instead:
 
 ```bash
 flowline settings flow test "Nightly reconciliation"
 ```
 
-Leave the name off too and it lists what's there and asks you to pick one — type any part of the name to
-filter. In a non-interactive run it prints the names and exits `15` instead, so a pipeline fails with the
-list rather than waiting for an answer.
+At a terminal that read is the first half of a change — it prints what's there, then asks what it should
+be, with the opposite of the current state offered first. Pick `leave it as it is` to stop after the read.
+In a non-interactive run it prints what's there and stops, so a script can read a state without being
+asked anything.
+
+Leave the name off too and it lists what's there. At a terminal you pick one — type any part of the name
+to filter — and are then asked for the new state or value, the same as if you had named it. In a
+non-interactive run the list *is* the answer: the names go to stdout and the run exits `0`.
+
+On `connref`, the prompt for the new value is itself a picker: it lists the environment's connections for
+that reference's connector, so you pick a connection by its name instead of typing an id. Two further
+choices are always on the menu. **Enter a connection id by hand** covers the case the list cannot: a
+connection belongs to whoever made it, so one your colleague owns will not appear in yours. **Create a new
+connection in the maker portal** opens that environment's new-connection page in your browser and offers to
+list again once you are done. If `pac` can't reach the environment, the list comes back empty and you are
+asked for the id instead; the run does not fail.
+
+For `flow`, `workflow` and `plugin` each line carries the current state. For `envvar` and `connref` the
+list is names only — a value is printed only when you ask for one by name, so listing a solution never
+prints every variable's value at once.
 
 A change made this way writes the environment and not the file, so the next `settings push` puts it back.
 When that would happen, the run says so and names the file. Change the file too to make it stick.
@@ -540,7 +557,7 @@ flowline settings pull https://contoso-test.crm4.dynamics.com/ --from ContosoCus
 
 A `--from` that names a zip or unpacked folder takes the solution name from it, and writes the settings file beside it. Role keywords need a project to resolve from, so pass the URL.
 
-Exit codes: `0` when everything applied or was already correct, `18` (Partial Success) when some components failed — the printed counts say how many — `19` (Inconclusive) when none of the declared components exist in the target, which usually means the wrong file or the wrong environment, `15` (Validation Failed) for a refused write or a missing argument, and `3` (Not Found) when there is no settings file to apply, or a name matches nothing.
+Exit codes: `0` when everything applied or was already correct, `18` (Partial Success) when some components failed — the printed counts say how many — `19` (Inconclusive) when none of the declared components exist in the target, which usually means the wrong file or the wrong environment, `15` (Validation Failed) for a refused write, contradictory flags, or a missing *required* argument — omitting the optional component name is not one, it lists instead, and `3` (Not Found) when there is no settings file to apply, or a name matches nothing.
 
 ---
 
