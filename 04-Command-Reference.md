@@ -508,6 +508,9 @@ flowline settings envvar prod cr123_ApiUrl --value https://api.contoso.com
 flowline settings connref test cr123_dataverse --value shared-commondataser-863397d0
 ```
 
+The operation comes before the environment, the same way `deploy <target>` and `drift <target>` read. If
+you type it the other way round, the error says so and prints the line to run.
+
 | Option | Description |
 |---|---|
 | `--on` / `--off` | On `flow`, `workflow` and `plugin`. Give one, not both |
