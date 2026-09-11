@@ -537,7 +537,21 @@ connection in the maker portal** opens that environment's new-connection page in
 list again once you are done. If `pac` can't reach the environment, the list comes back empty and you are
 asked for the id instead; the run does not fail.
 
-For `flow`, `workflow` and `plugin` each line carries the current state. For `envvar` and `connref` the
+For `flow`, `workflow` and `plugin` the state comes first, as a shape and a word, and the list is ordered
+suspended, then off, then on, so the ones worth acting on are at the top:
+
+```text
+◐ suspended  Nightly reconciliation
+○ off        [SalesOrderDetail] OnCreate | Create WorkOrder
+● on         DWE_Base.Plugins.CalculateTax.CalculateInvoiceTaxPostCreatePlugin: Create of invoicedetail
+```
+
+The state leads because a plugin step is named for its class and message and runs past a hundred
+characters, so a state at the end wrapped onto a line of its own. In the picker the shape is coloured too,
+green, yellow and red, and because the word is part of the label you can type `off` to filter the list to
+the ones that are.
+
+For `envvar` and `connref` the
 list is names only — a value is printed only when you ask for one by name, so listing a solution never
 prints every variable's value at once.
 
