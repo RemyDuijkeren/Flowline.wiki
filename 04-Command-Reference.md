@@ -385,7 +385,7 @@ Two operations work on the whole file, and five change one component without tou
 | `connref <target> [name]` | Bind a connection reference, or read its binding |
 
 Every operation takes the environment first: `prod`, `uat`, `test`, `dev`, or a URL. `--solution-name` and
-`--dry-run` work on all of them. Running `flowline settings` with no operation lists them and exits `15`.
+`--dry-run` work on all of them. Running `flowline settings` with no operation prints the branch's help, the same as `flowline sln`.
 
 ### push
 
