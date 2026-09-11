@@ -377,7 +377,7 @@ Two operations work on the whole file, and five change one component without tou
 | Operation | What it does |
 |---|---|
 | `push <target>` | Apply a settings file to an environment |
-| `pull [target]` | Write a settings file from an environment. Omit the target to capture every configured one |
+| `pull [target]` | Write a settings file from an environment. Omit the target to pick from the configured ones |
 | `flow <target> [name]` | Turn a cloud flow on or off, or read its state |
 | `workflow <target> [name]` | Turn a classic workflow on or off, or read its state |
 | `plugin <target> [name]` | Turn a plugin step on or off, or read its state |
@@ -475,9 +475,15 @@ It merges rather than overwrites. Values already in the file are kept, component
 
 Pulling the same environment twice produces an identical file, so a pull that changed nothing leaves nothing to commit.
 
-Omit the environment and it captures every environment your `.flowline` configures, writing one role-named
-file each and reporting each on its own line. One environment it can't reach doesn't lose the others: it
+Omit the environment and it asks which ones to capture, listing every role your `.flowline` configures
+with the URL each resolves to. All of them start selected, so pressing Enter captures the lot; space
+toggles one off, and picking none captures nothing and exits `0`. It writes one role-named file per
+environment and reports each on its own line. One environment it can't reach doesn't lose the others: it
 names that one and exits `18`.
+
+In a non-interactive run, omitting the environment fails with exit `15` and tells you to name one, the
+same as `push`. Capturing every configured environment means an auth flow and a connection per role, so a
+script that meant one environment finds out immediately instead of waiting for four.
 
 Against a URL there's no role to name the file after, so it works one out from the environment's name. It
 says which role it picked. When it can't tell, it stops and asks for `--settings-file` rather than writing
