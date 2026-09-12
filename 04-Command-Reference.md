@@ -391,7 +391,7 @@ a new one becomes another `--type` value rather than another command.
 | `flow` | Power Automate cloud flows |
 | `workflow` | Classic Dataverse workflows |
 | `rule` | Business rules |
-| `bpf` | Business process flows |
+| `bpf` | Business process flows, addressed by display name |
 | `action` | Custom process actions |
 | `plugin` | Plugin steps |
 
@@ -597,6 +597,30 @@ suspended, then off, then on, so the ones worth acting on are at the top whateve
 
 Because the picker's search matches the whole line, the type is also a filter: type `rule` to see only
 business rules, or `off` to see only what is off.
+
+Under `--type`, the type column disappears: it would say the same word on every row.
+
+In the picker, components whose names start with the same text are gathered under a heading, so the part
+every sibling repeats is written once and the rows below carry only what differs:
+
+```text
+  ○ off  [SalesOrderDetail] OnCreate | Create WorkOrder
+  ● on   [Account] OnCreate | Create Contact and set Primary Contact
+  DWE_Base.Plugins.SyncOrderLines.
+     ● on   OrderLineDeleteGuardPreDeletePlugin: Delete of salesorderdetail
+     ● on   OrderLineFromWorkOrderProductPostCreatePlugin: Create of msdyn_workorderproduct
+```
+
+A heading is not a component and cannot be picked; only the rows under it can be turned on or off.
+
+Nothing is configured. The shared text is found by cutting names at `.`, `]`, `|` and `:`, so a heading is
+never half a word, and a group only forms when it saves more characters than the line its heading costs.
+Nine plugin steps sharing a namespace are worth a heading; two flows sharing `[SalesOrderDetail]` are not,
+and stay in the list. A solution whose names share nothing gets no headings at all.
+
+Ordering still puts what needs attention first, with a group ranked by the most interesting thing inside
+it, since a group is one block and cannot be split across the list. A suspended or off component on its
+own sorts above a group that merely contains one.
 
 The state leads because a plugin step is named for its class and message and runs past a hundred
 characters, so a state at the end wrapped onto a line of its own. In the picker the shape is coloured too,
