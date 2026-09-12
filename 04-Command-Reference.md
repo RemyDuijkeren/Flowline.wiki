@@ -361,28 +361,42 @@ Run it inside a git repository, with the unpacked solution XML already in `Solut
 ## settings
 
 Reads and changes what a solution import can't carry: environment variable values, connection reference
-bindings, and the on/off state of cloud flows, classic workflows and plugin steps. These either differ per
-environment or get reset by an import, so they are what's left to fix after a `deploy`.
+bindings, and the on/off state of cloud flows, classic workflows, business rules, business process flows,
+actions and plugin steps. These either differ per environment or get reset by an import, so they are what's
+left to fix after a `deploy`.
 
 ```bash
 flowline settings                       # list the operations
 flowline settings push test             # apply the settings file
 flowline settings pull test             # write the settings file
-flowline settings flow prod "Nightly reconciliation" --off
-flowline settings envvar test cr123_ApiUrl
+flowline settings state prod "Nightly reconciliation" --off
+flowline settings value test cr123_ApiUrl
 ```
 
-Two operations work on the whole file, and five change one component without touching it:
+Two operations work on the whole file, and two change one component without touching it:
 
 | Operation | What it does |
 |---|---|
 | `push <target>` | Apply a settings file to an environment |
 | `pull [target]` | Write a settings file from an environment. Omit the target to pick from the configured ones |
-| `flow <target> [name]` | Turn a cloud flow on or off, or read its state |
-| `workflow <target> [name]` | Turn a classic workflow on or off, or read its state |
-| `plugin <target> [name]` | Turn a plugin step on or off, or read its state |
-| `envvar <target> [name]` | Set an environment variable's value, or read it |
-| `connref <target> [name]` | Bind a connection reference, or read its binding |
+| `state <target> [name]` | Turn a component on or off, or read its state |
+| `value <target> [name]` | Set an environment variable's value or bind a connection reference, or read either |
+
+The component operations are named for what they do rather than for what they address, and `--type`
+narrows them. That is what keeps the command list still: Dataverse adds process categories over time, and
+a new one becomes another `--type` value rather than another command.
+
+| `--type` on `state` | What it addresses |
+|---|---|
+| `flow` | Power Automate cloud flows |
+| `workflow` | Classic Dataverse workflows |
+| `rule` | Business rules |
+| `bpf` | Business process flows |
+| `action` | Custom process actions |
+| `plugin` | Plugin steps |
+
+`value` takes `--type envvar` or `--type connref`. Omit `--type` on either command and it addresses
+everything that command covers.
 
 Every operation takes the environment first: `prod`, `uat`, `test`, `dev`, or a URL. `--solution-name` and
 `--dry-run` work on all of them. Running `flowline settings` with no operation prints the branch's help, the same as `flowline sln`.
@@ -481,6 +495,20 @@ toggles one off, and picking none captures nothing and exits `0`. It writes one 
 environment and reports each on its own line. One environment it can't reach doesn't lose the others: it
 names that one and exits `18`.
 
+Once the file is written, a pull offers to fill in what it could not: an environment variable with no
+value anywhere, and a connection reference with nothing bound. It asks once per file before starting, so
+you can decline, and it asks nothing at all when there is nothing missing. A connection reference gets the
+same picker `settings connref` uses, listing the environment's connections for that connector. A blank
+answer skips that entry.
+
+A variable holding the `<set-this-secret>` placeholder is never asked for. Typing a secret at a prompt
+would put it in a file the team commits, so those keep the warning the capture prints and stay for you to
+handle another way.
+
+The file is saved before any of this, so abandoning the questions costs the answers you had not typed and
+never the capture. In a non-interactive run nothing is asked; the run reports how many entries still need
+a value and exits `0`, because a file with blanks is inert rather than wrong.
+
 In a non-interactive run, omitting the environment fails with exit `15` and tells you to name one, the
 same as `push`. Capturing every configured environment means an auth flow and a connection per role, so a
 script that meant one environment finds out immediately instead of waiting for four.
@@ -503,25 +531,41 @@ the shared file.
 Turning a flow on at go-live, or off during an incident, doesn't need the file at all:
 
 ```bash
-flowline settings flow prod "Nightly reconciliation" --off
-flowline settings envvar prod cr123_ApiUrl --value https://api.contoso.com
-flowline settings connref test cr123_dataverse --value shared-commondataser-863397d0
+flowline settings state prod "Nightly reconciliation" --off
+flowline settings value prod cr123_ApiUrl --value https://api.contoso.com
+flowline settings value test cr123_dataverse --value shared-commondataser-863397d0
 ```
+
+> [!IMPORTANT]
+> A settings file has sections for cloud flows, classic workflows and plugin steps, and for environment
+> variables and connection references. It has none for business rules, business process flows or actions.
+> Those three are readable and switchable here, but a `pull` never writes them and a `push` never touches
+> them, so a business rule you turn off stays off. The "the file will put this back" warning below applies
+> only to the classes the file can declare.
 
 The operation comes before the environment, the same way `deploy <target>` and `drift <target>` read. If
 you type it the other way round, the error says so and prints the line to run.
 
 | Option | Description |
 |---|---|
-| `--on` / `--off` | On `flow`, `workflow` and `plugin`. Give one, not both |
-| `--value <value>` | On `envvar` and `connref`. The value to set, or the connection id to bind |
+| `--type <type>` | Narrow to one class. On `state`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`. On `value`: `envvar`, `connref` |
+| `--on` / `--off` | On `state`. Give one, not both |
+| `--value <value>` | On `value`. The value to set, or the connection id to bind |
 | `--dry-run` | Report what would change and write nothing |
 
 Leave the flag off and it reads instead:
 
 ```bash
-flowline settings flow test "Nightly reconciliation"
+flowline settings state test "Nightly reconciliation"
 ```
+
+**Esc** backs out of any list and stops the run with exit `130`, so Ctrl+C is no longer the only way out.
+The prompts you type into rather than pick from have no Esc, because Spectre does not offer one there; a
+blank answer is the way out of those, and `n` out of a yes/no.
+
+A name is matched across every class the command covers, so you rarely need `--type` to address one. When
+a name matches in two classes, the run stops and names both with their types rather than guessing, and
+`--type` is how you say which you meant.
 
 At a terminal that read is the first half of a change — it prints what's there, then asks what it should
 be, with the opposite of the current state offered first. Pick `leave it as it is` to stop after the read.
@@ -540,21 +584,26 @@ connection in the maker portal** opens that environment's new-connection page in
 list again once you are done. If `pac` can't reach the environment, the list comes back empty and you are
 asked for the id instead; the run does not fail.
 
-For `flow`, `workflow` and `plugin` the state comes first, as a shape and a word, and the list is ordered
-suspended, then off, then on, so the ones worth acting on are at the top:
+On `state` the state comes first, as a shape and a word, then the type, then the name. The list is ordered
+suspended, then off, then on, so the ones worth acting on are at the top whatever kind of thing they are:
 
 ```text
-◐ suspended  Nightly reconciliation
-○ off        [SalesOrderDetail] OnCreate | Create WorkOrder
-● on         DWE_Base.Plugins.CalculateTax.CalculateInvoiceTaxPostCreatePlugin: Create of invoicedetail
+◐ suspended  workflow  Order - set full date
+○ off        flow      [SalesOrderDetail] OnCreate | Create WorkOrder
+○ off        rule      show/hide contactpersoon rit bedrijven
+● on         bpf       Rijopdracht intake
+● on         plugin    Contoso.Plugins.CalculateTax.PostCreate: Create of invoicedetail
 ```
+
+Because the picker's search matches the whole line, the type is also a filter: type `rule` to see only
+business rules, or `off` to see only what is off.
 
 The state leads because a plugin step is named for its class and message and runs past a hundred
 characters, so a state at the end wrapped onto a line of its own. In the picker the shape is coloured too,
 green, yellow and red, and because the word is part of the label you can type `off` to filter the list to
 the ones that are.
 
-For `envvar` and `connref` the
+On `value` the
 list is names only — a value is printed only when you ask for one by name, so listing a solution never
 prints every variable's value at once.
 
