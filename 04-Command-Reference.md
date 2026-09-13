@@ -362,8 +362,8 @@ Run it inside a git repository, with the unpacked solution XML already in `Solut
 
 Reads and changes what a solution import can't carry: environment variable values, connection reference
 bindings, and the on/off state of cloud flows, classic workflows, business rules, business process flows,
-actions and plugin steps. These either differ per environment or get reset by an import, so they are what's
-left to fix after a `deploy`.
+actions, plugin steps, main forms and public views. These either differ per environment or get reset by an
+import, so they are what's left to fix after a `deploy`.
 
 ```bash
 flowline settings                       # list the operations
@@ -390,13 +390,49 @@ a new one becomes another `--type` value rather than another command.
 |---|---|
 | `flow` | Power Automate cloud flows |
 | `workflow` | Classic Dataverse workflows |
-| `rule` | Business rules |
-| `bpf` | Business process flows, addressed by display name |
+| `rule` | Business rules, addressed as `table.rule name` |
+| `bpf` | Business process flows, addressed and declared by display name |
 | `action` | Custom process actions |
 | `plugin` | Plugin steps |
+| `form` | Main forms, addressed as `table.form name` |
+| `view` | Public views, addressed as `table.view name` |
 
 `value` takes `--type envvar` or `--type connref`. Omit `--type` on either command and it addresses
 everything that command covers.
+
+### Forms and views
+
+Forms and views exist here for one job: releasing a change that is already deployed. Import the new form
+and view with everything else, leave them inactive, and switch them on when the release goes live,
+switching the old ones off in the same run.
+
+They are addressed by table and name together, because a bare form name addresses nothing: every table
+has an Information form.
+
+```
+flowline settings state prod "account.Account v2" --on
+flowline settings state prod "account.Account" --off
+```
+
+Four things behave differently here than for the other classes:
+
+- **Main forms only.** Quick create forms refuse to be deactivated; quick view and card forms accept the
+  change and ignore it. Admitting them would let a file declare something that silently never happens.
+- **A form change needs a publish, and Flowline runs it.** The write lands, but an app keeps showing the
+  old state until the table is published, so the run publishes the tables it changed forms on and says
+  which. Be aware of the scope: publishing a table republishes *every* pending customization on it, not
+  only your form, because the publish request has no node for a single form. A view change is live
+  immediately and provokes no publish. A refused publish is reported but does not fail the run: the state
+  change stands and re-publishing is safe.
+- **A table must keep one active main form.** Dataverse refuses the write that would leave it with none,
+  which is why `push` runs every activation before any deactivation: a swap declared in one file raises
+  the new form before lowering the old.
+- **A default view cannot be deactivated at all.** Make another view the default first.
+
+A `pull` never writes these two sections, and `push` never reports a form or view as undeclared. A
+solution holds dozens of each and nearly all of them are in the state they should be in, so capturing
+them would bury the entries a file is actually for. They reach the file one at a time: switch one, and an
+interactive run offers to record it. Entries already there are preserved by every later `pull`.
 
 Every operation takes the environment first: `prod`, `uat`, `test`, `dev`, or a URL. `--solution-name` and
 `--dry-run` work on all of them. Running `flowline settings` with no operation prints the branch's help, the same as `flowline sln`.
@@ -536,19 +572,20 @@ flowline settings value prod cr123_ApiUrl --value https://api.contoso.com
 flowline settings value test cr123_dataverse --value shared-commondataser-863397d0
 ```
 
-> [!IMPORTANT]
-> A settings file has sections for cloud flows, classic workflows and plugin steps, and for environment
-> variables and connection references. It has none for business rules, business process flows or actions.
-> Those three are readable and switchable here, but a `pull` never writes them and a `push` never touches
-> them, so a business rule you turn off stays off. The "the file will put this back" warning below applies
-> only to the classes the file can declare.
+After a change, an interactive run offers to bring the settings file into line with it, so the change
+sticks past the next `push`. Where the file already says something different you get three answers:
+declare the new state, stop declaring the component at all, or leave the file alone. Declaring and not
+declaring are different things — an entry saying `true` makes every push assert it, which is what you
+want when an import keeps turning a flow off, while removing the entry hands the component back to the
+environment. Where the file is silent you are offered the entry. A dry run and a non-interactive run
+never write the file; the latter keeps the warning it always printed.
 
 The operation comes before the environment, the same way `deploy <target>` and `drift <target>` read. If
 you type it the other way round, the error says so and prints the line to run.
 
 | Option | Description |
 |---|---|
-| `--type <type>` | Narrow to one class. On `state`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`. On `value`: `envvar`, `connref` |
+| `--type <type>` | Narrow to one class. On `state`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`, `form`, `view`. On `value`: `envvar`, `connref` |
 | `--on` / `--off` | On `state`. Give one, not both |
 | `--value <value>` | On `value`. The value to set, or the connection id to bind |
 | `--dry-run` | Report what would change and write nothing |
