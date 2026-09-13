@@ -329,7 +329,7 @@ Exit codes: `0` after a completed comparison, whether or not orphans were found;
 
 ## diff
 
-Reports which solution components changed between two points in git history, using the same change tree `pull` prints. Git is the only axis: no Dataverse connection, no authentication, no network.
+Reports which solution components changed between two points in git history, using the same change tree `pull` prints. Reads git alone, so it works offline and needs no environment or sign-in.
 
 ```bash
 flowline diff
