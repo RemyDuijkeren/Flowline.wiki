@@ -3,6 +3,9 @@
 Flowline delegates all auth to PAC CLI and never stores credentials in its own config files.
 Set up a PAC auth profile once and Flowline picks it up automatically from then on.
 
+Flowline follows PAC CLI for one more setting: `pac telemetry disable` turns Flowline's telemetry
+off too. See [[18-Telemetry]].
+
 Don't have PAC CLI yet? → [Install Power Platform CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction)
 
 ---

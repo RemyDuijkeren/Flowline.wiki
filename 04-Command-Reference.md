@@ -23,6 +23,9 @@ Two more flags appear only on commands that talk to Dataverse (`clone`, `init`, 
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Use it when the cache is stale, after creating a solution or switching PAC auth profiles. |
 | `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking. The switch is not restored afterward. See [[03-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
 
+Telemetry has no flag of its own. It's controlled per user and per machine, not per run: see
+[[18-Telemetry]].
+
 `-e`, `--env <role\|url>` appears on six commands: `clone`, `init`, `push`, `pull`, `generate`, and `provision`, each documented in its own section below. On `provision` it names the Production environment to copy from, defaulting to `prod`. `deploy`, `drift`, and every `settings` operation take the target as a positional argument instead.
 
 ---
