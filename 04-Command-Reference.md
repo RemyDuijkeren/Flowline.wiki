@@ -372,8 +372,8 @@ import, so they are what's left to fix after a `deploy`.
 flowline settings                       # list the operations
 flowline settings push test             # apply the settings file
 flowline settings pull test             # write the settings file
-flowline settings state prod "Nightly reconciliation" --off
-flowline settings value test cr123_ApiUrl
+flowline settings toggle prod "Nightly reconciliation" --off
+flowline settings set test cr123_ApiUrl
 ```
 
 Two operations work on the whole file, and two change one component without touching it:
@@ -382,14 +382,14 @@ Two operations work on the whole file, and two change one component without touc
 |---|---|
 | `push <target>` | Apply a settings file to an environment |
 | `pull [target]` | Write a settings file from an environment. Omit the target to pick from the configured ones |
-| `state <target> [name]` | Turn a component on or off, or read its state |
-| `value <target> [name]` | Set an environment variable's value or bind a connection reference, or read either |
+| `toggle <target> [name]` | Turn a component on or off, or read its state |
+| `set <target> [name]` | Set an environment variable's value or bind a connection reference, or read either |
 
 The component operations are named for what they do rather than for what they address, and `--type`
 narrows them. That is what keeps the command list still: Dataverse adds process categories over time, and
 a new one becomes another `--type` value rather than another command.
 
-| `--type` on `state` | What it addresses |
+| `--type` on `toggle` | What it addresses |
 |---|---|
 | `flow` | Power Automate cloud flows |
 | `workflow` | Classic Dataverse workflows |
@@ -400,7 +400,7 @@ a new one becomes another `--type` value rather than another command.
 | `form` | Main forms, addressed as `table.form name` |
 | `view` | Public views, addressed as `table.view name` |
 
-`value` takes `--type envvar` or `--type connref`. Omit `--type` on either command and it addresses
+`set` takes `--type envvar` or `--type connref`. Omit `--type` on either command and it addresses
 everything that command covers.
 
 ### Forms and views
@@ -413,8 +413,8 @@ They are addressed by table and name together, because a bare form name addresse
 has an Information form.
 
 ```
-flowline settings state prod "account.Account v2" --on
-flowline settings state prod "account.Account" --off
+flowline settings toggle prod "account.Account v2" --on
+flowline settings toggle prod "account.Account" --off
 ```
 
 Four things behave differently here than for the other classes:
@@ -570,9 +570,9 @@ the shared file.
 Turning a flow on at go-live, or off during an incident, doesn't need the file at all:
 
 ```bash
-flowline settings state prod "Nightly reconciliation" --off
-flowline settings value prod cr123_ApiUrl --value https://api.contoso.com
-flowline settings value test cr123_dataverse --value shared-commondataser-863397d0
+flowline settings toggle prod "Nightly reconciliation" --off
+flowline settings set prod cr123_ApiUrl --value https://api.contoso.com
+flowline settings set test cr123_dataverse --value shared-commondataser-863397d0
 ```
 
 After a change, an interactive run offers to bring the settings file into line with it, so the change
@@ -588,15 +588,15 @@ you type it the other way round, the error says so and prints the line to run.
 
 | Option | Description |
 |---|---|
-| `--type <type>` | Narrow to one class. On `state`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`, `form`, `view`. On `value`: `envvar`, `connref` |
-| `--on` / `--off` | On `state`. Give one, not both |
-| `--value <value>` | On `value`. The value to set, or the connection id to bind |
+| `--type <type>` | Narrow to one class. On `toggle`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`, `form`, `view`. On `set`: `envvar`, `connref` |
+| `--on` / `--off` | On `toggle`. Give one, not both |
+| `--value <value>` | On `set`. The value to set, or the connection id to bind |
 | `--dry-run` | Report what would change and write nothing |
 
 Leave the flag off and it reads instead:
 
 ```bash
-flowline settings state test "Nightly reconciliation"
+flowline settings toggle test "Nightly reconciliation"
 ```
 
 **Esc** backs out of any list and stops the run with exit `130`, so Ctrl+C is no longer the only way out.
@@ -624,7 +624,7 @@ connection in the maker portal** opens that environment's new-connection page in
 list again once you are done. If `pac` can't reach the environment, the list comes back empty and you are
 asked for the id instead; the run does not fail.
 
-On `state` the state comes first, as a shape and a word, then the type, then the name. The list is ordered
+On `toggle` the state comes first, as a shape and a word, then the type, then the name. The list is ordered
 suspended, then off, then on, so the ones worth acting on are at the top whatever kind of thing they are:
 
 ```text
@@ -667,7 +667,7 @@ characters, so a state at the end wrapped onto a line of its own. In the picker 
 green, yellow and red, and because the word is part of the label you can type `off` to filter the list to
 the ones that are.
 
-On `value` the
+On `set` the
 list is names only — a value is printed only when you ask for one by name, so listing a solution never
 prints every variable's value at once.
 
