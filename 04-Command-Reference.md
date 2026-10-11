@@ -640,6 +640,10 @@ business rules, or `off` to see only what is off.
 
 Under `--type`, the type column disappears: it would say the same word on every row.
 
+Without `--type`, `toggle` leaves forms and views out of the list, because they are switched at a release
+rather than day to day. A line says how many it left out. Pass `--type form` or
+`--type view` to list them, or name one in full: a name always resolves, listed or not.
+
 In the picker, components whose names start with the same text are gathered under a heading, so the part
 every sibling repeats is written once and the rows below carry only what differs:
 
