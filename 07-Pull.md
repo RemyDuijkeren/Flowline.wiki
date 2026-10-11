@@ -23,7 +23,6 @@ teams reach for `pac solution pack --map`, see
 
 ```bash
 flowline pull                  # pull the solution configured in .flowline
-flowline sync                  # alias for pull
 ```
 
 After pull completes, Flowline prints a readable summary of what changed: entities and components

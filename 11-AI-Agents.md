@@ -72,7 +72,7 @@ Each command description follows the **what + when + what-changes-after** patter
 | `clone` | Initialize project from an **existing** Dataverse solution | One-time setup per solution that already exists | Folder structure, unpacked XML, Plugins and WebResources projects, `AGENTS.md`, `CLAUDE.md`, `DATAVERSE_CONTEXT.md` |
 | `init` | Create publisher + empty unmanaged solution in DEV, then scaffold | One-time setup when the solution does **not** exist in Dataverse yet | Publisher and solution created in DEV; then everything `clone` produces; DEV URL saved to `.flowline` |
 | `push` | Register plugins and web resources to DEV | After plugin or web resource changes | DEV reflects current source; no pack/import involved |
-| `pull` | Export from DEV, bump version, unpack to XML (alias: `sync`) | After testing changes in DEV | `Solution/src/` updated; build version bumped; `DATAVERSE_CONTEXT.md` regenerated |
+| `pull` | Export from DEV, bump version, unpack to XML | After testing changes in DEV | `Solution/src/` updated; build version bumped; `DATAVERSE_CONTEXT.md` regenerated |
 | `deploy` | Pack and import into target environment | After `pull` + commit | Target environment updated with current solution version |
 | `provision` | Create environment by copying from PROD | One-time setup for new environments | Environment URL saved to `.flowline` |
 | `generate` | Generate early-bound C# types from solution | After adding or modifying entities or custom APIs | `Plugins/Models/` overwritten with generated `.cs` files |
