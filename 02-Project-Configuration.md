@@ -92,7 +92,7 @@ See [[04-Command-Reference#clone]] and [[04-Command-Reference#provision]] for th
 | Key | What it does | Set by |
 |---|---|---|
 | `UniqueName` | The solution's unique name in Dataverse | `clone` or `init` |
-| `IncludeManaged` | Export and unpack the managed solution alongside the unmanaged one | `clone --managed`, `pull --managed` |
+| `IncludeManaged` | Export and unpack the managed solution alongside the unmanaged one. Pull command execution will be twice as long! | `clone --managed`, `pull --managed` |
 | `PluginPackageMode` | How plugins are pushed: `Auto`, `Nupkg`, or `Dll` | Edit by hand |
 
 `PluginPackageMode` defaults to `Auto`, which picks the NuGet plugin package when your build produces one and the classic `.dll` otherwise. Set it to `Nupkg` to always push a package, or to `Dll` to always push the assembly, which is the option for on-premises environments.

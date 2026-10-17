@@ -361,113 +361,34 @@ Run it inside a git repository, with the unpacked solution XML already in `Solut
 
 ## settings
 
-Reads and changes what a solution import can't carry: environment variable values, connection reference
-bindings, and the on/off state of cloud flows, classic workflows, business rules, business process flows,
-actions, plugin steps, main forms and public views. These either differ per environment or get reset by an
-import, so they are what's left to fix after a `deploy`.
+Sets what a solution import doesn't carry: environment variable values, connection reference bindings,
+and whether flows, workflows, business rules, business process flows, actions, plugin steps, main forms
+and public views are on or off. Run it after a `deploy` to finish the job.
 
 ```bash
-flowline settings                       # list the operations
 flowline settings push test             # apply the settings file
-flowline settings pull test             # write the settings file
+flowline settings pull test             # write the settings file from an environment
 flowline settings toggle prod "Nightly reconciliation" --off
-flowline settings set test cr123_ApiUrl
+flowline settings set test cr123_ApiUrl --value https://api.contoso.com
 ```
-
-Two operations work on the whole file, and two change one component without touching it:
 
 | Operation | What it does |
 |---|---|
-| `push <target>` | Apply a settings file to an environment |
-| `pull [target]` | Write a settings file from an environment. Omit the target to pick from the configured ones |
-| `toggle <target> [name]` | Turn a component on or off, or read its state |
-| `set <target> [name]` | Set an environment variable's value or bind a connection reference, or read either |
+| `push <target>` | Apply the settings file to an environment |
+| `pull [target]` | Write the settings file from an environment. Omit the target to pick from the configured ones |
+| `toggle <target> [name]` | Turn one component on or off, or read its state. Omit the name to pick from a list |
+| `set <target> [name]` | Set one environment variable or bind one connection reference, or read it. Omit the name to pick from a list |
 
-The component operations are named for what they do rather than for what they address, and `--type`
-narrows them. That is what keeps the command list still: Dataverse adds process categories over time, and
-a new one becomes another `--type` value rather than another command.
-
-| `--type` on `toggle` | What it addresses |
-|---|---|
-| `flow` | Power Automate cloud flows |
-| `workflow` | Classic Dataverse workflows |
-| `rule` | Business rules, addressed as `table.rule name` |
-| `bpf` | Business process flows, addressed and declared by display name |
-| `action` | Custom process actions |
-| `plugin` | Plugin steps |
-| `form` | Main forms, addressed as `table.form name` |
-| `view` | Public views, addressed as `table.view name` |
-
-`set` takes `--type envvar` or `--type connref`. Omit `--type` on either command and it addresses
-everything that command covers.
-
-### Forms and views
-
-Forms and views exist here for one job: releasing a change that is already deployed. Import the new form
-and view with everything else, leave them inactive, and switch them on when the release goes live,
-switching the old ones off in the same run.
-
-They are addressed by table and name together, because a bare form name addresses nothing: every table
-has an Information form.
-
-```
-flowline settings toggle prod "account.Account v2" --on
-flowline settings toggle prod "account.Account" --off
-```
-
-Four things behave differently here than for the other classes:
-
-- **Main forms only.** Quick create forms refuse to be deactivated; quick view and card forms accept the
-  change and ignore it. Admitting them would let a file declare something that silently never happens.
-- **A form change needs a publish, and Flowline runs it.** The write lands, but an app keeps showing the
-  old state until the table is published, so the run publishes the tables it changed forms on and says
-  which. Be aware of the scope: publishing a table republishes *every* pending customization on it, not
-  only your form, because the publish request has no node for a single form. A view change is live
-  immediately and provokes no publish. A refused publish is reported but does not fail the run: the state
-  change stands and re-publishing is safe.
-- **A table must keep one active main form.** Dataverse refuses the write that would leave it with none,
-  which is why `push` runs every activation before any deactivation: a swap declared in one file raises
-  the new form before lowering the old.
-- **A default view cannot be deactivated at all.** Make another view the default first.
-
-A `pull` never writes these two sections, and `push` never reports a form or view as undeclared. A
-solution holds dozens of each and nearly all of them are in the state they should be in, so capturing
-them would bury the entries a file is actually for. They reach the file one at a time: switch one, and an
-interactive run offers to record it. Entries already there are preserved by every later `pull`.
-
-Every operation takes the environment first: `prod`, `uat`, `test`, `dev`, or a URL. `--solution-name` and
-`--dry-run` work on all of them. Running `flowline settings` with no operation prints the branch's help, the same as `flowline sln`.
-
-### push
-
-```bash
-flowline settings push test
-flowline settings push prod --dry-run
-flowline settings push test --settings-file deploymentSettings.test.json
-```
-
-| Option | Description |
-|---|---|
-| `--settings-file <path>` | Apply this file instead of the one beside your `.cdsproj` |
-| `--solution-name <name>` | Solution unique name. Required outside a Flowline project, rejected inside one |
-| `--dry-run` | Report what would change and write nothing |
-
-Only the components the file names are touched. Anything the file leaves out keeps whatever state it has, so
-you declare the handful of things that matter and ignore the rest — the run tells you how many components it
-left alone. Applying the same file twice changes nothing the second time, which is what makes it safe to run
-on every pipeline run.
+The target is `prod`, `uat`, `test`, `dev`, or a URL. Every operation takes `--solution-name` and
+`--dry-run`. `flowline settings` on its own prints the help.
 
 ### The settings file
 
-Flowline reads `Solution/deploymentSettings.<env>.json` next to your `.cdsproj`, named for the target's role,
-and falls back to `Solution/deploymentSettings.json` when there is no role-specific file. Commit it.
+Flowline uses `Solution/deploymentSettings.<role>.json` next to your `.cdsproj`, and falls back to
+`Solution/deploymentSettings.json` when there's no file for that role. Commit it.
 
-`pull` never takes that fallback: given a role it writes the role-named file, so the values it captures from
-one environment can't land in the file every environment reads.
-
-It is the file `pac solution create-settings` produces, plus three sections Flowline adds. PAC's own
-sections are arrays of objects; Flowline's are plain name-to-`true`/`false` maps, because a solution runs to
-dozens of flows and this is the half of the file you edit by hand:
+It's the file `pac solution create-settings` produces, plus sections for component state. Those are
+plain name-to-`true`/`false` maps:
 
 ```json
 {
@@ -480,222 +401,134 @@ dozens of flows and this is the half of the file you edit by hand:
   "CloudFlows": {
     "Nightly reconciliation": false
   },
-  "Workflows": {
-    "Escalate case": false
-  },
   "PluginSteps": {
     "Contoso.Plugins.OnCreate: Create of account": false
   }
 }
 ```
 
-An empty `Value` or `ConnectionId` means "not set here" and is left alone, which is what `create-settings` writes for an entry nobody has filled in yet.
-
-`CloudFlows` holds Power Automate flows and `Workflows` holds classic Dataverse workflows. Dataverse stores
-both in one table, but they are separate things to set, so they get separate sections. Business process
-flows, business rules, dialogs and desktop flows live in that same table and Flowline leaves all of them
-alone — it never reads them, never writes them, and a capture never puts them in the file.
-
-`clone` and `pull` keep the shared `deploymentSettings.json` listing the environment variables and connection
-references your solution declares, regenerated from the unpacked source with empty values. Values you have
-filled in survive, a key that appeared is added, and a key whose component left the solution is reported
-rather than deleted. Component state is never written there.
+The state sections are `CloudFlows`, `Workflows`, `BusinessRules`, `BusinessProcessFlows`, `Actions`,
+`PluginSteps`, `Forms` and `Views`. Only what the file names is touched; everything else keeps its
+current state. An empty `Value` or `ConnectionId` is skipped.
 
 > [!WARNING]
-> The shared `deploymentSettings.json` is safe for `CloudFlows`, `Workflows` and `PluginSteps` only. A connection id belongs to one environment and most variable values differ per environment, so a shared file declaring them pushes one environment's values into another.
+> Keep connection ids and environment-specific values out of the shared `deploymentSettings.json`.
+> Every environment reads it, so one environment's values end up in another.
+
+### push
+
+```bash
+flowline settings push test
+flowline settings push prod --dry-run
+```
+
+| Option | Description |
+|---|---|
+| `--settings-file <path>` | Apply this file instead of the role-named one |
+| `--solution-name <name>` | Solution unique name. Required outside a Flowline project |
+| `--dry-run` | Report what would change and write nothing |
+
+Running it twice changes nothing the second time, so it's safe in every pipeline run.
 
 ### pull
 
-Writes the file from the environment rather than applying it, which is how you get the first one and how you
-pick up components added since.
+Writes the file from an environment. Use it to create the first file and to pick up new components.
 
 ```bash
 flowline settings pull test
 flowline settings pull
-flowline settings pull https://contoso-test.crm4.dynamics.com/ --from ContosoCustomizations.zip
 ```
 
 | Option | Description |
 |---|---|
-| `--from <zip-or-folder>` | Read the solution's component list from this zip or unpacked folder instead of the project |
+| `--from <zip-or-folder>` | Read the solution's components from this zip or unpacked folder |
 | `--settings-file <path>` | Write this file instead of the role-named one |
-| `--solution-name <name>` | Solution unique name. Required outside a Flowline project, rejected inside one |
+| `--solution-name <name>` | Solution unique name. Required outside a Flowline project |
 | `--dry-run` | Report what would be written and write nothing |
 
-It merges rather than overwrites. Values already in the file are kept, components that have appeared are added, and an entry whose component is no longer in the solution is reported and kept rather than deleted. For flows, workflows and plugin steps it writes only the ones currently off, since a `deploy` activates the rest anyway.
+It merges into the existing file: your values stay, new components are added, and removed ones are
+reported but kept. Only components that are currently off are written, since a `deploy` turns the rest
+on anyway. Forms and views are never captured; add them with `toggle`.
 
-Pulling the same environment twice produces an identical file, so a pull that changed nothing leaves nothing to commit.
-
-Omit the environment and it asks which ones to capture, listing every role your `.flowline` configures
-with the URL each resolves to. All of them start selected, so pressing Enter captures the lot; space
-toggles one off, and picking none captures nothing and exits `0`. It writes one role-named file per
-environment and reports each on its own line. One environment it can't reach doesn't lose the others: it
-names that one and exits `18`.
-
-Once the file is written, a pull offers to fill in what it could not: an environment variable with no
-value anywhere, and a connection reference with nothing bound. It asks once per file before starting, so
-you can decline, and it asks nothing at all when there is nothing missing. A connection reference gets the
-same picker `settings connref` uses, listing the environment's connections for that connector. A blank
-answer skips that entry.
-
-A variable holding the `<set-this-secret>` placeholder is never asked for. Typing a secret at a prompt
-would put it in a file the team commits, so those keep the warning the capture prints and stay for you to
-handle another way.
-
-The file is saved before any of this, so abandoning the questions costs the answers you had not typed and
-never the capture. In a non-interactive run nothing is asked; the run reports how many entries still need
-a value and exits `0`, because a file with blanks is inert rather than wrong.
-
-In a non-interactive run, omitting the environment fails with exit `15` and tells you to name one, the
-same as `push`. Capturing every configured environment means an auth flow and a connection per role, so a
-script that meant one environment finds out immediately instead of waiting for four.
-
-Against a URL there's no role to name the file after, so it works one out from the environment's name. It
-says which role it picked. When it can't tell, it stops and asks for `--settings-file` rather than writing
-the shared file.
-
-> [!NOTE]
-> A flow Dataverse has **suspended** counts as off, so a capture writes it as `false`. Applying that
-> file back moves the flow to Draft, which is a real change the first time, and the run says the flow had been
-> suspended before it ran. After that the file and the environment agree. Declare the flow `true` instead if
-> you want `push` to start it again.
+Omit the target to capture several environments at once, one file each. At a terminal it then offers to
+fill in missing variable values and connection bindings.
 
 > [!WARNING]
-> Secrets are never read on capture. A Secret-type environment variable backed by Azure Key Vault stores a reference, not the secret, so that is captured as-is. Every other secret store gets `<set-this-secret>` written in its place and a warning naming the variable — fill it in yourself, and don't commit it.
+> Secrets are never read. A secret environment variable gets `<set-this-secret>` in the file. Fill it in
+> yourself, and don't commit it. Key Vault references are captured as-is.
 
 ### Changing one component
 
-Turning a flow on at go-live, or off during an incident, doesn't need the file at all:
+Turn a flow on at go-live or off during an incident without editing the file:
 
 ```bash
 flowline settings toggle prod "Nightly reconciliation" --off
-flowline settings set prod cr123_ApiUrl --value https://api.contoso.com
+flowline settings toggle test "Nightly reconciliation"        # read the state
 flowline settings set test cr123_dataverse --value shared-commondataser-863397d0
 ```
 
-After a change, an interactive run offers to bring the settings file into line with it, so the change
-sticks past the next `push`. Where the file already says something different you get three answers:
-declare the new state, stop declaring the component at all, or leave the file alone. Declaring and not
-declaring are different things — an entry saying `true` makes every push assert it, which is what you
-want when an import keeps turning a flow off, while removing the entry hands the component back to the
-environment. Where the file is silent you are offered the entry. A dry run and a non-interactive run
-never write the file; the latter keeps the warning it always printed.
-
-The operation comes before the environment, the same way `deploy <target>` and `drift <target>` read. If
-you type it the other way round, the error says so and prints the line to run.
-
 | Option | Description |
 |---|---|
-| `--type <type>` | Narrow to one class. On `toggle`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`, `form`, `view`. On `set`: `envvar`, `connref` |
-| `--on` / `--off` | On `toggle`. Give one, not both |
-| `--value <value>` | On `set`. The value to set, or the connection id to bind |
+| `--type <type>` | Narrow to one kind. `toggle`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`, `form`, `view`. `set`: `envvar`, `connref` |
+| `--on` / `--off` | On `toggle`. Give one |
+| `--value <value>` | On `set`. The value, or the connection id to bind |
 | `--dry-run` | Report what would change and write nothing |
 
-Leave the flag off and it reads instead:
+Leave out `--on`/`--off` or `--value` and it shows the current state, then asks what it should be. Leave
+out the name too and you pick from a list; type `off`, `rule` or part of a name to filter it. On a
+connection reference you pick from the environment's connections. In a non-interactive run it only
+prints.
+
+The list leaves out forms and views unless you pass `--type form` or `--type view`.
+
+This changes the environment, not the file, so the next `settings push` would undo it. At a terminal the
+run offers to update the file to match.
+
+### Forms and views
+
+Use these to switch a release on: deploy the new form or view inactive, then turn it on and the old one
+off when you go live. Address them as `table.name`:
 
 ```bash
-flowline settings toggle test "Nightly reconciliation"
+flowline settings toggle prod "account.Account v2" --on
+flowline settings toggle prod "account.Account" --off
 ```
 
-**Esc** backs out of any list and stops the run with exit `130`, so Ctrl+C is no longer the only way out.
-The prompts you type into rather than pick from have no Esc, because Spectre does not offer one there; a
-blank answer is the way out of those, and `n` out of a yes/no.
-
-A name is matched across every class the command covers, so you rarely need `--type` to address one. When
-a name matches in two classes, the run stops and names both with their types rather than guessing, and
-`--type` is how you say which you meant.
-
-At a terminal that read is the first half of a change — it prints what's there, then asks what it should
-be, with the opposite of the current state offered first. Pick `leave it as it is` to stop after the read.
-In a non-interactive run it prints what's there and stops, so a script can read a state without being
-asked anything.
-
-Leave the name off too and it lists what's there. At a terminal you pick one — type any part of the name
-to filter — and are then asked for the new state or value, the same as if you had named it. In a
-non-interactive run the list *is* the answer: the names go to stdout and the run exits `0`.
-
-On `connref`, the prompt for the new value is itself a picker: it lists the environment's connections for
-that reference's connector, so you pick a connection by its name instead of typing an id. Two further
-choices are always on the menu. **Enter a connection id by hand** covers the case the list cannot: a
-connection belongs to whoever made it, so one your colleague owns will not appear in yours. **Create a new
-connection in the maker portal** opens that environment's new-connection page in your browser and offers to
-list again once you are done. If `pac` can't reach the environment, the list comes back empty and you are
-asked for the id instead; the run does not fail.
-
-On `toggle` the state comes first, as a shape and a word, then the type, then the name. The list is ordered
-suspended, then off, then on, so the ones worth acting on are at the top whatever kind of thing they are:
-
-```text
-◐ suspended  workflow  Order - set full date
-○ off        flow      [SalesOrderDetail] OnCreate | Create WorkOrder
-○ off        rule      show/hide contactpersoon rit bedrijven
-● on         bpf       Rijopdracht intake
-● on         plugin    Contoso.Plugins.CalculateTax.PostCreate: Create of invoicedetail
-```
-
-Because the picker's search matches the whole line, the type is also a filter: type `rule` to see only
-business rules, or `off` to see only what is off.
-
-Under `--type`, the type column disappears: it would say the same word on every row.
-
-Without `--type`, `toggle` leaves forms and views out of the list, because they are switched at a release
-rather than day to day. A line says how many it left out. Pass `--type form` or
-`--type view` to list them, or name one in full: a name always resolves, listed or not.
-
-In the picker, components whose names start with the same text are gathered under a heading, so the part
-every sibling repeats is written once and the rows below carry only what differs:
-
-```text
-  ○ off  [SalesOrderDetail] OnCreate | Create WorkOrder
-  ● on   [Account] OnCreate | Create Contact and set Primary Contact
-  DWE_Base.Plugins.SyncOrderLines.
-     ● on   OrderLineDeleteGuardPreDeletePlugin: Delete of salesorderdetail
-     ● on   OrderLineFromWorkOrderProductPostCreatePlugin: Create of msdyn_workorderproduct
-```
-
-A heading is not a component and cannot be picked; only the rows under it can be turned on or off.
-
-Nothing is configured. The shared text is found by cutting names at `.`, `]`, `|` and `:`, so a heading is
-never half a word, and a group only forms when it saves more characters than the line its heading costs.
-Nine plugin steps sharing a namespace are worth a heading; two flows sharing `[SalesOrderDetail]` are not,
-and stay in the list. A solution whose names share nothing gets no headings at all.
-
-Ordering still puts what needs attention first, with a group ranked by the most interesting thing inside
-it, since a group is one block and cannot be split across the list. A suspended or off component on its
-own sorts above a group that merely contains one.
-
-The state leads because a plugin step is named for its class and message and runs past a hundred
-characters, so a state at the end wrapped onto a line of its own. In the picker the shape is coloured too,
-green, yellow and red, and because the word is part of the label you can type `off` to filter the list to
-the ones that are.
-
-On `set` the
-list is names only — a value is printed only when you ask for one by name, so listing a solution never
-prints every variable's value at once.
-
-A change made this way writes the environment and not the file, so the next `settings push` puts it back.
-When that would happen, the run says so and names the file. Change the file too to make it stick.
+- Main forms only.
+- A table needs at least one active main form, so turn the new one on before the old one off.
+- A default view can't be turned off. Make another view the default first.
+- After a form change Flowline publishes the table, which also publishes any other pending changes on it.
 
 ### Naming components
 
-Environment variables are addressed by schema name and connection references by logical name. Cloud flows,
-classic workflows and plugin steps are addressed by the name a `pull` writes, which is what you should copy
-into the file. Display names are never addressable.
+| Component | Name to use |
+|---|---|
+| Environment variable | Schema name |
+| Connection reference | Logical name |
+| Business process flow | Display name |
+| Business rule, form, view | `table.name` |
+| Everything else | The name `settings pull` writes |
 
-Classic workflow names are not guaranteed unique. When a name matches more than one component, the run reports both and changes nothing rather than guessing — rename one of them in the maker portal.
+When a name matches more than one component, the run stops and lists them. Pass `--type`, or rename one.
 
 ### Standalone
 
-Outside a Flowline project, name the solution:
+Outside a Flowline project, use a URL and name the solution:
 
 ```bash
 flowline settings push https://contoso-test.crm4.dynamics.com/ --solution-name ContosoCustomizations
 flowline settings pull https://contoso-test.crm4.dynamics.com/ --from ContosoCustomizations.zip
 ```
 
-A `--from` that names a zip or unpacked folder takes the solution name from it, and writes the settings file beside it. Role keywords need a project to resolve from, so pass the URL.
+`--from` takes the solution name from the zip or folder.
 
-Exit codes: `0` when everything applied or was already correct, `18` (Partial Success) when some components failed — the printed counts say how many — `19` (Inconclusive) when none of the declared components exist in the target, which usually means the wrong file or the wrong environment, `15` (Validation Failed) for a refused write, contradictory flags, or a missing *required* argument — omitting the optional component name is not one, it lists instead, and `3` (Not Found) when there is no settings file to apply, or a name matches nothing.
+| Exit code | Meaning |
+|---|---|
+| `0` | Applied, or already correct |
+| `3` | No settings file, or a name matches nothing |
+| `15` | Invalid input, or a write Dataverse refused |
+| `18` | Some components or environments failed |
+| `130` | Cancelled with Esc |
 
 ---
 

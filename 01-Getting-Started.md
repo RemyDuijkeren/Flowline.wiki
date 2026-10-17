@@ -1,6 +1,6 @@
 # Getting Started
 
-Flowline runs on Windows, Mac, and Linux. Mac and Linux support is expected to work but not yet
+Flowline runs on Windows, Mac, and Linux. Mac support is expected to work but not yet
 officially tested. If you hit a platform-specific issue, please [open an issue](https://github.com/RemyDuijkeren/Flowline/issues).
 
 ## Prerequisites
