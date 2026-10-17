@@ -2,13 +2,8 @@
 
 <!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From spkl" section. An edit to either side should prompt a check of the other. -->
 
-Flowline is the natural successor to [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl).
-spkl is effectively abandoned (last commit 2021).
-
-Flowline covers the same attribute-driven plugin registration and web resource push, and extends it with Custom APIs,
- a single-assembly model, and a full Git-based ALM workflow.
-
-This guide covers migrating an existing spkl project to Flowline.
+This guide moves an existing [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl) project to Flowline. Flowline covers
+the same attribute-driven plugin registration and web resource push.
 
 ---
 
@@ -44,11 +39,11 @@ attributes, and both packages can coexist during migration.
 
 ## Two-phase migration strategy
 
-Running everything in one pass is possible, but splitting the migration into two phases reduces risk. Only one thing changes at a time, so problems are easier to diagnose.
+You can do it in one pass, but two phases change one thing at a time.
 
 **Phase 1, standalone** (no project restructuring required)
 
-Replace spkl for plugin registration, web resource sync, and type generation using Flowline's standalone mode. Flowline reads your existing build output directly, so you need no `.flowline` config and no folder restructuring. Run these from a folder that does **not** contain a `.flowline` file.
+Replace spkl for plugin registration, web resource sync, and type generation using standalone mode, with no `.flowline` and no restructuring. Run these from a folder that is **not** under a `.flowline` file.
 
 ```bash
 # Plugins only
@@ -64,15 +59,13 @@ flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresource
 flowline generate MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
 ```
 
-Always verify with `--dry-run` first to confirm Flowline's plan matches what spkl was registering. Once phase 1 is stable, spkl is no longer needed for day-to-day pushes.
+Run with `--dry-run` first to check the plan matches what spkl registered.
 
 **Phase 2, project structure** (when you're ready)
 
-Run `flowline clone <solution> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline clone <solution> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). `--env` is required on this first run. After that, `flowline push` needs no flags.
 
-`clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only. It *creates* a new publisher and solution, and would refuse a name that already exists.
-
-The steps below cover Phase 2 in detail.
+Use `clone`, not `init`: your solution already exists in Dataverse.
 
 ---
 
@@ -97,8 +90,7 @@ Remove `CrmPluginConfigurationAttribute.cs` if spkl added it to your project. Th
 
 ### Class naming
 
-spkl puts everything in one attribute on any class name. Flowline reads the _stage_ and _message_ from
-the class name. You pick the naming; Flowline parses it.
+Flowline reads the _stage_ and _message_ from the class name.
 
 | Stage | Message | Class name pattern |
 |---|---|---|
@@ -189,9 +181,9 @@ public class InvoicePostUpdateAsyncPlugin : IPlugin { ... }
 | `FilteringAttributes` (5th arg) | `[Filter("col1", "col2")]` |
 | `stepName` (6th arg) | Not needed. Flowline generates step names |
 | `ExecutionOrder` (7th arg) | `[Step(..., Order = 1)]` |
-| `IsolationMode` (8th arg) | Flowline only supports online only (Sandbox) |
+| `IsolationMode` (8th arg) | Sandbox only |
 | `UnSecureConfiguration` | `[Step(..., Config = "...")]` |
-| `SecureConfiguration` | No equivalent, you don't want to store sensitive information in code |
+| `SecureConfiguration` | No equivalent |
 | `Image1Name/Type/Attributes` | `[PreImage("col1", "col2")]` |
 | `Image2Name/Type/Attributes` | `[PostImage("col1", "col2")]` |
 | `DeleteAsyncOperation` | `[Step(..., DeleteJobOnSuccess = true)]` (default: true) |
@@ -257,7 +249,7 @@ spkl requires an explicit file mapping in `spkl.json`:
 Flowline derives the Dataverse name from the folder structure, with no mapping file:
 
 ```
-// default (files in the root of dist are prefixed with the plubisher and solution name)
+// default (files in the root of dist are prefixed with the publisher and solution name)
 WebResources/dist/js/form.js   →  new_mysolution/js/form.js
 
 // or explicit subfolder (Flowline uses the subfolder name as-is)
@@ -284,8 +276,6 @@ spkl earlybound
 flowline generate
 ```
 
-spkl used `CrmSvcUtil` (the old SDK tool). Flowline wraps `pac modelbuilder build` with opinionated defaults.
-
 ### Config migration
 
 spkl `earlyboundtypes` section in `spkl.json`:
@@ -302,14 +292,13 @@ spkl `earlyboundtypes` section in `spkl.json`:
 }
 ```
 
-Flowline equivalent, run once and saved to `.flowline`:
+Flowline equivalent, run once:
 
 ```bash
 flowline generate --namespace TestPlugin --extra-tables account,contact,quote
 ```
 
-The namespace and extra tables are saved to `.flowline` after the first run, so later `flowline generate`
-calls pick them up automatically. No separate config file.
+Both are saved to `.flowline`, so later runs are a plain `flowline generate`.
 
 Generated types land in `Plugins/Models/` alongside your plugin code.
 
@@ -317,9 +306,7 @@ Generated types land in `Plugins/Models/` alongside your plugin code.
 
 ## Step 4: replace authentication
 
-spkl stored its own credentials or accepted connection strings on the command line.
-
-Flowline reuses the PAC CLI token cache, so you get modern OAuth without passwords:
+Flowline uses PAC CLI auth profiles instead of spkl's credentials and connection strings:
 
 ```bash
 # Authenticate once

@@ -1,10 +1,10 @@
 # AI Agents
 
-AI agents (Claude Code, GitHub Copilot Workspace, CI scripts) can drive Flowline without parsing free-form output. Two contracts make that work: structured exit codes, and error messages that include the corrective action. There's also an agent plugin for Claude Code and Codex that makes Flowline commands available without extra prompting.
+AI agents and CI scripts can drive Flowline through its exit codes and error messages, which name the corrective action. There's also an agent plugin for Claude Code and Codex.
 
 ## Claude Code / Codex plugin
 
-Install Flowline as an agent plugin so Claude Code or Codex already knows how to drive it before you've even cloned a project:
+Install the plugin so Claude Code or Codex knows how to drive Flowline:
 
 ```bash
 # Claude Code
@@ -16,17 +16,17 @@ codex plugin marketplace add RemyDuijkeren/Flowline
 codex plugin add flowline@flowline
 ```
 
-Ships five skills. Each carries its own trigger conditions, so the agent loads the relevant one without being told which. Edit a plugin class and the plugin-authoring skill applies itself.
+It ships five skills, and the agent loads the relevant one on its own.
 
-- **`flowline`** covers the core loop this page documents: detect a project, edit code with attributes/annotations, `push --dry-run` → `push` → `pull` → `deploy`, branch on exit codes. Triggers on a `.flowline` file at the repo root, or on any mention of Dataverse plugins, web resources, Custom APIs, or solution deploy.
-- **`flowline-plugins`** covers authoring plugin steps and Custom APIs: the class-naming convention that determines message, stage, and processing mode, the `[Step]` / `[Filter]` / `[PreImage]` / `[PostImage]` / `[CustomApi]` attributes, and how registrations are verified. Triggers when writing, renaming, splitting, or reviewing a C# plugin class in a repo referencing `Flowline.Attributes`, when converting a Power Automate flow or workflow into a plugin, or when `push` reports a step it could not parse or that landed on the wrong message or stage. See [Push Plugins and Custom APIs](05-Push-Plugins-and-Custom-APIs).
-- **`flowline-webresources`** covers authoring web resources: how a file under `dist/` becomes a Dataverse web resource name, the IIFE global a form event handler is registered against, and the `// flowline:onload` / `onsave` / `onchange` / `tabstatechange` / `onreadystatecomplete` / `depends` annotations that wire forms and dependencies without a Maker Portal visit. Triggers when writing or reviewing a script, image, or HTML page under `WebResources/`, when a handler is not firing on a form, or when `push` reports a malformed annotation, a form it cannot find, or a name collision. See [Push WebResources](06-Push-WebResources).
-- **`flowline-generate`** covers early-bound types: whether they are needed at all, where the generated models land, which settings persist to `.flowline`, and the three generators (`pac`, `xrmcontext`, `xrmcontext3`). Triggers when a plugin references a table or column that will not compile, when `Models/` is missing or stale after a schema change, when choosing between late-bound and early-bound, or when output lands in an unexpected folder or namespace. See [Generate Early-Bound Types](11-Generate-Early-Bound-Types).
-- **`flowline-migration`** detects an existing spkl, Daxif, PACX, or ALM Accelerator project unprompted (a `spkl.json`, a Daxif `_Config.fsx` or `*.daxif`, a `.pacxproj`, or an Azure DevOps pipeline using Power Platform Build Tools, with no `.flowline` yet), walks you through the matching migration guide ([spkl](16-Migration-from-spkl), [Daxif](17-Migration-from-Daxif), [ALM Accelerator](18-Migration-from-ALM-Accelerator), [PACX](19-Migration-from-PACX)), then verifies the result by actually running `flowline push --dry-run` / `pull` instead of trusting that the steps were followed.
+- **`flowline`**: the core loop, `push --dry-run` → `push` → `pull` → `deploy`, and branching on exit codes.
+- **`flowline-plugins`**: plugin steps and Custom APIs, class naming and attributes. See [Push Plugins and Custom APIs](05-Push-Plugins-and-Custom-APIs).
+- **`flowline-webresources`**: web resource naming, form event handlers and `// flowline:` annotations. See [Push WebResources](06-Push-WebResources).
+- **`flowline-generate`**: early-bound types and the generators. See [Generate Early-Bound Types](11-Generate-Early-Bound-Types).
+- **`flowline-migration`**: detects a spkl, Daxif, PACX, or ALM Accelerator project and walks through the matching guide ([spkl](16-Migration-from-spkl), [Daxif](17-Migration-from-Daxif), [ALM Accelerator](18-Migration-from-ALM-Accelerator), [PACX](19-Migration-from-PACX)), then checks the result with `push --dry-run` and `pull`.
 
 ## Exit codes
 
-Exit codes are a stable public API and don't change across versions. Renumbering would be a breaking change and requires a release note.
+Exit codes are stable across versions.
 
 Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10 to 21 are Flowline-specific.
 
@@ -55,7 +55,7 @@ Codes 2 and 5 are intentionally unused.
 
 ## Error messages
 
-Every error message states what happened and what to do next. For the three most actionable codes, the corrective command is included verbatim in the message, so agents can extract the fix directly without consulting a lookup table:
+Every error message says what happened and what to do next. These include the fix verbatim:
 
 | Code | Message includes |
 |------|-----------------|
@@ -64,8 +64,6 @@ Every error message states what happened and what to do next. For the three most
 | 17 (ForceRequired) | `Use --force <specifier> to proceed`, and the specifier named is always valid for the command that raised it |
 
 ## Command selection
-
-Each command description follows the **what + when + what-changes-after** pattern:
 
 | Command | What it does | When to run | What changes after |
 |---------|-------------|-------------|-------------------|
@@ -76,9 +74,9 @@ Each command description follows the **what + when + what-changes-after** patter
 | `deploy` | Pack and import into target environment | After `pull` + commit | Target environment updated with current solution version |
 | `provision` | Create environment by copying from PROD | One-time setup for new environments | Environment URL saved to `.flowline` |
 | `generate` | Generate early-bound C# types from solution | After adding or modifying entities or custom APIs | `Plugins/Models/` overwritten with generated `.cs` files |
-| `settings push <target>` | Apply a settings file: environment variable values, connection reference bindings, flow, workflow and plugin step state | After `deploy` | Only the components the file names change; re-running the same file changes nothing. `--dry-run` writes nothing |
+| `settings push <target>` | Apply a settings file: environment variable values, connection reference bindings, component state | After `deploy` | Only the components the file names change; re-running the same file changes nothing. `--dry-run` writes nothing |
 | `settings pull <target>` | Write a settings file from an environment | To create the file, or refresh it | Name the environment: omitting it exits 15 in a non-interactive run, and only prompts for which to capture at a terminal. Merges rather than overwrites. Secrets are never read; a placeholder is written instead |
-| `settings toggle <target> [name]` | Turn one component on or off, or read its state | To toggle a component without a redeploy or a file edit | Give `--on` or `--off` to write, neither to read. `--type flow\|workflow\|rule\|bpf\|action\|plugin` narrows it. Omit the name in a non-interactive run and it lists the components and exits 0, one per line as `<glyph> <state>  <type>  <name>` (`● on`, `◐ suspended`, `○ off`), ordered suspended then off then on. Forms and views are left out unless `--type form` or `--type view` is given; a full name still resolves them. Business rules, BPFs and actions are switchable but never in a settings file, so nothing puts them back |
+| `settings toggle <target> [name]` | Turn one component on or off, or read its state | To toggle a component without a redeploy or a file edit | Give `--on` or `--off` to write, neither to read. `--type flow\|workflow\|rule\|bpf\|action\|plugin` narrows it. Omit the name in a non-interactive run and it lists the components and exits 0, one per line as `<glyph> <state>  <type>  <name>` (`● on`, `◐ suspended`, `○ off`), ordered suspended then off then on. Forms and views are left out unless `--type form` or `--type view` is given; a full name still resolves them |
 | `settings set <target> [name]` | Set one value or binding, or read it | To change one value without a redeploy or a file edit | Give `--value` to write, omit it to read. `--type envvar\|connref` narrows it. An empty value is refused. Omit the name in a non-interactive run and it lists the names, without their values, and exits 0 |
 | `drift` | Report what `deploy`'s orphan cleanup would delete | Before `deploy`, or as a standalone check on `prod`/`test` | Read-only, nothing changes |
 | `diff` | Report which solution components changed between two points in git history | Before a commit, or between two tags to read what a release contains | Read-only, nothing changes unless `--write` is passed |
@@ -101,16 +99,16 @@ flowline deploy prod               # promote to PROD
 
 ## Rules
 
-- **Use Flowline, not `pac solution` directly.** Flowline wraps PAC commands with correct sequencing, version bumping, and cleanup.
-- **Pick `init` vs `clone` by whether the solution already exists in Dataverse.** `init` creates one and refuses a unique name that's already taken; `clone` adopts an existing one and never creates. Guessing wrong costs a round-trip, not data.
-- **`init` runs against Sandbox and Developer environments only.** It's an allow-list, so Production, Trial, Default and unknown types are all refused with exit `15`. It also never creates a `pac auth` profile; if none matches the target it errors naming `pac auth create`.
-- **`init` never prompts in a non-interactive run.** Pass `<name>`, `--env <url>`, and `--publisher-prefix <prefix>`. Each missing one fails naming the flag rather than hanging on a prompt.
+- **Use Flowline, not `pac solution` directly.**
+- **Pick `init` vs `clone` by whether the solution already exists in Dataverse.** `init` creates one and refuses a unique name that's already taken; `clone` adopts an existing one.
+- **`init` runs against Sandbox and Developer environments only.** Anything else is refused with exit `15`.
+- **`init` never prompts in a non-interactive run.** Pass `<name>`, `--env <url>`, and `--publisher-prefix <prefix>`. Each missing one fails naming the flag.
 - **`-e`/`--env <role|url>` targets `clone`, `init`, `push`, `pull`, and `generate`.** `init`, `push`, and `pull` accept DEV only: the `dev` keyword, the saved DEV URL, or a URL Flowline reads as DEV (not Production, and not named `-test`/`-uat`); passing anything else fails naming that. `generate` accepts any role; `clone` accepts any role too, since it's usually reading from PROD. A URL not yet in `.flowline` gets saved under the role Flowline infers from it, or the one you pick interactively.
 - **`pull` requires a clean working directory.** Exits `12` if there are uncommitted changes in `Solution/src/`. Commit or stash first.
-- **`deploy` packs from source, not from a previous export.** If local changes exist that haven't been synced to DEV, deploy would overwrite them. Flowline detects this drift and exits `15`. Run `pull` first.
-- **`--force <specifier>` is required for destructive operations in non-interactive mode.** `--force` always takes a value naming the exact hazard being approved (e.g. `--force dirty`, `--force config`, `--force overwrite`). A bare `--force` is a parse error, and an unrecognized value fails listing the ones valid for that command. Without it, Flowline exits `17` rather than asking for confirmation, which is safe for scripted use. See [[04-Command-Reference]] for the per-command `--force` vocabulary.
-- **`status` is always safe to run.** Read-only; use it to verify connectivity and auth before running other commands.
-- **Unknown flags fail strictly.** An option Flowline doesn't recognize, including an old or removed spelling, fails with `Error: Unknown option '<name>'.` and exit `15`, rather than being silently ignored.
+- **`deploy` packs from source, not from a previous export.** Local changes not yet synced to DEV exit `15`. Run `pull` first.
+- **`--force <specifier>` is required for destructive operations in non-interactive mode.** `--force` always takes a value naming the exact hazard being approved (e.g. `--force dirty`, `--force config`, `--force overwrite`). Without it, Flowline exits `17`. See [[04-Command-Reference]] for the per-command `--force` vocabulary.
+- **`status` is read-only.** Use it to check connectivity and auth.
+- **Unknown flags fail strictly.** An option Flowline doesn't recognize, including an old or removed spelling, fails with `Error: Unknown option '<name>'.` and exit `15`.
 
 ## Project structure
 
@@ -126,7 +124,7 @@ AGENTS.md                              ← scaffolded by flowline clone / init (
 CLAUDE.md                              ← scaffolded by flowline clone / init (`@AGENTS.md` import)
 ```
 
-Need a genuine second solution in one repo? Two documented patterns: a separate repo per solution (default), or a nested `solutions/<Name>/` folder inside one repo containing multiple independent, self-contained Flowline projects (each with its own `.flowline`, `Solution/`, `Plugins/`, `WebResources/`). This works via Flowline's existing upward `.flowline` discovery, with no code changes required.
+Need a genuine second solution in one repo? Two documented patterns: a separate repo per solution (default), or a nested `solutions/<Name>/` folder inside one repo containing multiple independent, self-contained Flowline projects (each with its own `.flowline`, `Solution/`, `Plugins/`, `WebResources/`).
 
 ## AGENTS.md scaffolding
 
@@ -137,7 +135,7 @@ Need a genuine second solution in one repo? Two documented patterns: a separate 
 - Exit code reference table
 - Rules for this project
 
-If `AGENTS.md` already exists, Flowline skips the write and logs an info message. It will not overwrite a customized file.
+An existing `AGENTS.md` is never overwritten.
 
 GitHub Copilot and Codex load `AGENTS.md` automatically on project open. Claude Code does not read `AGENTS.md` directly, it only auto-loads `CLAUDE.md`, so `flowline clone` also scaffolds a one-line `CLAUDE.md` containing `@AGENTS.md`, which Claude Code resolves as an import. Same skip-if-exists behavior applies. Keep `AGENTS.md` accurate as the project evolves.
 
@@ -174,6 +172,4 @@ Sections with no content are omitted. No GUIDs appear in the output.
 
 The `@` import causes Codex and GitHub Copilot to load the schema automatically on every request from `AGENTS.md`, and Claude Code to load it via the `CLAUDE.md` → `AGENTS.md` import chain.
 
-After every `flowline pull`, Flowline checks `AGENTS.md` and appends the import and link if missing (self-healing). The entry is never duplicated on repeated runs.
-
-If `AGENTS.md` does not exist when `pull` runs, Flowline emits a warning and skips the mutation. Run `flowline clone` to scaffold it.
+Every `flowline pull` adds the import and link back if they're missing. Without an `AGENTS.md`, `pull` warns; run `flowline clone` to scaffold it.

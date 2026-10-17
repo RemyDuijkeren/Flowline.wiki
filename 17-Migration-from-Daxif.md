@@ -2,12 +2,9 @@
 
 <!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From Daxif" section. An edit to either side should prompt a check of the other. -->
 
-[Daxif](https://github.com/delegateas/Daxif) (Delegate Automated Xrm Installation Framework) is an F# library
-from Delegate A/S that provides a programmable Dataverse deployment pipeline via F# scripts. It is in
-maintenance mode (last meaningful release 2024) and requires F# tooling and knowledge to operate.
-
-Flowline covers the same core operations (plugin registration, web resource sync, solution pack/import,
-early-bound type generation) as a conventional CLI tool, with no F# knowledge required.
+This guide moves a [Daxif](https://github.com/delegateas/Daxif) project to Flowline. Flowline covers the same
+core operations (plugin registration, web resource sync, solution pack/import, early-bound types) as a CLI,
+with no F# scripts.
 
 ---
 
@@ -42,11 +39,11 @@ early-bound type generation) as a conventional CLI tool, with no F# knowledge re
 
 ## Two-phase migration strategy
 
-Running everything in one pass is possible, but splitting the migration into two phases reduces risk. Only one thing changes at a time, so problems are easier to diagnose.
+You can do it in one pass, but two phases change one thing at a time.
 
 **Phase 1, standalone** (no project restructuring required)
 
-Replace Daxif for plugin registration, web resource sync, and type generation using Flowline's standalone mode. No `.flowline` config and no folder restructuring, because Flowline reads your existing build output directly. Run these from a folder that does **not** contain a `.flowline` file.
+Replace Daxif for plugin registration, web resource sync, and type generation using standalone mode, with no `.flowline` and no restructuring. Run these from a folder that is **not** under a `.flowline` file.
 
 ```bash
 # Plugins only
@@ -62,24 +59,20 @@ flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresource
 flowline generate MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
 ```
 
-Always verify with `--dry-run` first to confirm Flowline's plan matches what Daxif was registering. Once phase 1 is stable, Daxif is no longer needed for day-to-day pushes.
+Run with `--dry-run` first to check the plan matches what Daxif registered.
 
 **Phase 2, project structure** (when you're ready)
 
-Run `flowline clone <solution> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). The environment flag is required on this first run, since there's no `.flowline` yet to read one from. From this point, `flowline push` reads from the project rather than requiring explicit flags.
+Run `flowline clone <solution> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). `--env` is required on this first run. After that, `flowline push` needs no flags.
 
-`clone` is the right command here: your solution already exists in Dataverse and clone adopts it. `flowline init` is for greenfield only. It *creates* a new publisher and solution, and would refuse a name that already exists.
-
-The steps below cover Phase 2 in detail.
+Use `clone`, not `init`: your solution already exists in Dataverse.
 
 ---
 
 ## Step 1: replace plugin registration
 
-This is the biggest task in the migration. Daxif requires plugins to inherit from its `Plugin` base
-class and declare steps in the constructor via a fluent API. Flowline uses attributes and detects any
-class that implements `IPlugin`, directly or through a base class, anywhere in its inheritance chain.
-Your own `PluginBase : IPlugin` works fine; Flowline will pick it up.
+This is the biggest task. Daxif declares steps in the constructor of its `Plugin` base class. Flowline
+uses attributes on any class that implements `IPlugin`, directly or through your own base class.
 
 ### From fluent registration to attributes
 
@@ -226,7 +219,7 @@ public class GetAccountRiskApi : IPlugin
 }
 ```
 
-If a Custom API is already live under a name that doesn't match what Flowline's class-name convention would derive, use `UniqueName` to pin the exact same value. Flowline validates it against the solution's publisher prefix and updates the existing record in place instead of creating a duplicate:
+If a Custom API is already live under a name that doesn't match what Flowline's class-name convention would derive, use `UniqueName` to pin the exact same value, and the existing record is updated in place:
 
 ```csharp
 // Live Custom API is "dev1_ApproveOrder", but the class doesn't derive to that name
@@ -248,10 +241,8 @@ Remove the Daxif NuGet package from your project once all registrations are conv
 
 ### Important: plugins not inheriting from Daxif's `Plugin` base class
 
-Daxif silently ignores any `IPlugin` class that does not inherit from its `Plugin` base class. If your
-project has plugins that bypass the base class, Daxif does not register them today, but Flowline
-will pick them up (any `IPlugin` implementor is eligible). Review for unintended registrations after
-the first `flowline push --dry-run`.
+Daxif ignores `IPlugin` classes that don't inherit from its `Plugin` base class. Flowline picks them up.
+Check the first `flowline push --dry-run` for registrations you didn't expect.
 
 ---
 
@@ -298,7 +289,7 @@ See [[10-WebResources-Project]] for a full guide to the TypeScript setup, Rollup
 
 ## Step 3: replace early-bound type generation
 
-Daxif uses XrmContext (a Delegate A/S tool) for C# generation and XrmDefinitelyTyped for TypeScript:
+Daxif uses XrmContext for C# generation:
 
 ```fsharp
 // Daxif — F# script
@@ -307,17 +298,14 @@ Solution.GenerateCSharpContext(Env.dev, pathToXrmContext, outputDir,
     entities = ["account"; "contact"])
 ```
 
-Flowline wraps `pac modelbuilder build`:
+Flowline:
 
 ```bash
 flowline generate --namespace MySolution.Models --extra-tables account,contact
 ```
 
-Generated types land in `Plugins/Models/`. The namespace and extra tables are saved to `.flowline` after the
-first run, so `flowline generate` on later runs needs no arguments.
-
-> **TypeScript generation** (XrmDefinitelyTyped) has no Flowline equivalent. Continue using XrmDefinitelyTyped
-> directly via `pac modelbuilder` or standalone tooling for TypeScript type generation.
+Generated types land in `Plugins/Models/`. The namespace and extra tables are saved to `.flowline`.
+To keep XrmContext's output style, use `--generator xrmcontext3` (or `xrmcontext`).
 
 ---
 
@@ -406,17 +394,14 @@ Replace with Flowline CLI calls:
 
 ## Extended Solution: what's covered, what's not
 
-Daxif's Extended Solution feature wraps solution import in three phases: pre-import orphan cleanup,
-standard import, and post-import state restoration. This solves the "additive-only import" problem
-inherent to Dataverse unmanaged solution import.
+Daxif's Extended Solution wraps solution import in pre-import orphan cleanup, the import, and
+post-import state restoration.
 
 | Extended Solution phase | Flowline equivalent |
 |---|---|
-| **PreImport**, deleting plugin steps, assemblies and web resources removed from source | Built into `flowline deploy` and automatic. `deploy` diffs the target against local `Solution.xml` before import and deletes what's gone. Anything blocked by a dependency retries right after import. Pass `--no-delete` to only report, not delete. See [[08-Deploy#orphan-cleanup]]. |
-| **PostImport**, restoring workflow `statecode`/`statuscode` | Not yet supported |
+| **PreImport**, deleting plugin steps, assemblies and web resources removed from source | Built into `flowline deploy`. Pass `--no-delete` to only report. See [[08-Deploy#orphan-cleanup]]. |
+| **PostImport**, restoring workflow `statecode`/`statuscode` | `flowline settings push <target>` after `deploy`. See [[09-Settings]] |
 | **PostImport**, reassigning workflow owners across environments | Not planned |
-
-`flowline push` is not affected. Direct push handles its own orphan cleanup independently of solution import.
 
 ---
 
@@ -425,8 +410,7 @@ inherent to Dataverse unmanaged solution import.
 ### Data export / import
 
 Daxif has a full data migration module (`Data.Export`, `Data.Import`) with GUID remapping, owner
-reassignment, delta export, and N:N association import. Flowline has no equivalent, and is intentionally
-focused on the ALM pipeline, not data migration. Use the [Configuration Migration Tool](https://learn.microsoft.com/en-us/power-platform/admin/manage-configuration-data) or [dataverse-utils](https://github.com/delegateas/dataverse-utils) for data migration.
+reassignment, delta export, and N:N association import. Flowline has no equivalent. Use the [Configuration Migration Tool](https://learn.microsoft.com/en-us/power-platform/admin/manage-configuration-data) or [dataverse-utils](https://github.com/delegateas/dataverse-utils) for data migration.
 
 ### Enable / disable plugin steps
 
@@ -445,6 +429,4 @@ flowline settings toggle test "Contoso.Plugins.OnCreate: Create of account" --of
 
 ### TypeScript type generation
 
-Daxif generates TypeScript context via XrmDefinitelyTyped. Flowline's `flowline generate` produces
-C# early-bound types only via `pac modelbuilder build`. Continue using XrmDefinitelyTyped directly
-for TypeScript.
+`flowline generate` produces C# only. Keep using XrmDefinitelyTyped for TypeScript.

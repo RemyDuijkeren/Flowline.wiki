@@ -1,9 +1,7 @@
 # Push WebResources
 
-`flowline push` does more than copy files to Dataverse: it reads `// flowline:...` comment
-annotations straight out of your built `dist/` files and uses them to auto-wire Dataverse metadata
-that would otherwise mean a Maker Portal visit: Form Event Handlers, Form Library entries, and web
-resource dependencies. Then it syncs `dist/` to Dataverse to match exactly.
+`flowline push` syncs `dist/` to Dataverse. It also reads `// flowline:...` comments in your built
+files to register Form Event Handlers, Form Library entries, and web resource dependencies.
 
 See [[10-WebResources-Project]] for how to scaffold the project and write the scripts themselves, or
 [[05-Push-Plugins-and-Custom-APIs]] for the plugin-side equivalent of this page.
@@ -12,10 +10,7 @@ See [[10-WebResources-Project]] for how to scaffold the project and write the sc
 
 ## Form event registration
 
-Normally you'd wire a script up to a form by hand in the maker portal's
-[Configure Event](https://learn.microsoft.com/en-us/power-apps/maker/model-driven-apps/configure-event-handlers-legacy)
-dialog. Flowline lets you declare it from your source instead, with a single-line comment above the
-handler or on top of the file, with no maker portal visit:
+Declare a form event handler with a one-line comment above the handler or at the top of the file:
 
 ```javascript
 // flowline:onload account "Account Main"
@@ -28,8 +23,7 @@ export function onSave(executionContext) { ... }
 export function onLoadAccount(executionContext) { ... }
 ```
 
-`flowline push` reads these and adds, updates, or removes the corresponding Form Event Handler and
-Form Library entries on the form automatically, keeping them in sync with your source on every push.
+Every push adds, updates, or removes the matching Form Event Handler and Form Library entries.
 
 ### Syntax
 
@@ -68,9 +62,8 @@ export function onReadyStateCompleteMyFrame(executionContext) { ... }
   token, then append the PascalCased scope token**, giving `onChange<Attribute>`,
   `tabStateChange<TabName>`, `onReadyStateComplete<ControlName>`, and `onLoad`/`onSave` with nothing
   appended. For `onchange` only, the attribute's publisher prefix is stripped first, so
-  `new_credit_limit` gives `onChangeCreditLimit`. Tab and IFRAME names are maker-assigned
-  form-design names rather than schema names, so nothing is stripped there. Name the function
-  explicitly to use a different exported one.
+  `new_credit_limit` gives `onChangeCreditLimit`. Name the function explicitly to use a different
+  exported one.
 - `(param1,param2)`: optional comma-separated parameter list passed to the handler, same as the
   Dataverse form editor's own "Comma separated list of parameters" field.
 - Only **Main** and **Quick Create** forms are supported.
@@ -78,8 +71,7 @@ export function onReadyStateCompleteMyFrame(executionContext) { ... }
 - Also recognized: `//! flowline:onload ...` and `/*! flowline:onload ... */` (same for the other
   directives). The `!` forms survive minification, same as `flowline:depends`.
 
-> For the rare case that needs more control, add modifiers between the scope token and the
-> function name: `[bulkEdit]` (`onload` only, also runs the handler during bulk edit form) or `[order:N]`
+> Modifiers go between the scope token and the function name: `[bulkEdit]` (`onload` only, also runs the handler during bulk edit form) or `[order:N]`
 > (forces run order when multiple handlers share an event, lower `N` first).
 
 ### If a form gets renamed
@@ -91,13 +83,8 @@ Renaming a form in the maker portal doesn't touch your annotation, so the next p
 
 ## Web resource dependencies
 
-Dataverse has a built-in [web resource dependencies](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/web-resource-dependencies)
-feature: associate one web resource with another so the platform loads them together, whether
-that's a shared utility, a library from another solution, or localization strings a script needs,
-without registering each one separately wherever the script is used.
-
-Flowline lets you declare these dependencies easily from your source, instead of clicking through the
-web resource form in the maker portal. Declare it anywhere in the file, but preferably at the top of the file:
+Declare a [web resource dependency](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/web-resource-dependencies)
+anywhere in the file, preferably at the top:
 
 ```javascript
 // flowline:depends av_ext/shared-library.js
@@ -107,7 +94,7 @@ export function onLoad(executionContext) { ... }
 
 `flowline push` reads these annotations and registers the dependency in Dataverse. During
 `flowline deploy`, any resource listed in a `// flowline:depends` annotation is protected from
-orphan cleanup. It will not be deleted even if it is absent from your local solution.
+orphan cleanup, even if it's absent from your local solution.
 
 ### Referencing a resource another solution owns
 
@@ -128,8 +115,7 @@ resource folder:
 export function onLoad(executionContext) { ... }
 ```
 
-If the file *is* still in your folder, the annotation is enough to keep the push working, since the
-file is skipped rather than pushed. Flowline still warns, because the file is doing nothing there:
+If the file is still in your folder, it's skipped with a warning:
 
 ```
 ! 'dh_/lib/validation.js' is owned by 'ContosoCore' — not pushed.
@@ -143,8 +129,8 @@ when it resolves to exactly one resource Flowline can see.
 
 - One logical name per line: `// flowline:depends <webresource-logical-name>`.
 - The logical name can include path separators: `av_ext/lib.js`, `av_ext/strings.1033.resx`.
-- Multiple annotations per file are allowed, anywhere in the file; duplicates across files are deduplicated automatically.
-- Also recognized: `//! flowline:depends <name>` and `/*! flowline:depends <name> */` to help with survival during minification. The last form is the best way to ensure annotations survive minification.
+- Multiple annotations per file are allowed, anywhere in the file.
+- Also recognized: `//! flowline:depends <name>` and `/*! flowline:depends <name> */`. Use the `/*! */` form if your minifier strips comments.
 
 ### RESX localization files
 
@@ -170,21 +156,16 @@ combined local and Dataverse resource set.
 
 ## File type detection
 
-Flowline determines a web resource's Dataverse type from its file extension: `.js`, `.html`,
-`.css`, and so on. Most projects never need to think about this.
-
-For legacy files with no extension (or one Dataverse doesn't recognize), Flowline tries to work it
-out automatically and warns you when it does, recommending you rename the file with a proper
-extension. If it can't work it out, the push fails with an error.
+The web resource type comes from the file extension. For a file with no extension, or one Dataverse
+doesn't recognize, Flowline guesses the type and warns you to rename it. If it can't, the push fails.
 
 ---
 
 ## Push
 
-`flowline push` will build the project, then sync the contents of `dist/` to Dataverse. It adds, updates, or removes web resources to match the local `dist/` folder exactly, and registers any form event handlers or web resource dependencies declared in the source.
+`flowline push` builds the project, then makes Dataverse match `dist/` exactly.
 
 ```bash
-npm run build
 flowline push --scope webresources
 ```
 
@@ -194,6 +175,6 @@ Or push everything (plugins + web resources) in one step:
 flowline push
 ```
 
-Building your project means calling `dotnet build` which runs `npm run build` automatically. If you already built and tested, `--no-build` skips the build and pushes the existing `dist/`.
+The build runs `npm run build` through `dotnet build`. `--no-build` pushes the existing `dist/` instead.
 
 See [[04-Command-Reference#push]] for all push options including `--dry-run` and `--no-delete`.

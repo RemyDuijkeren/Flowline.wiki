@@ -7,9 +7,9 @@ Add it to your Plugins project:
 <PackageReference Include="Flowline.Attributes" Version="1.0.0" PrivateAssets="all" />
 ```
 
-`PrivateAssets="all"` keeps this as a development-time dependency. The attributes compile directly into your assembly, so no extra DLL is shipped.
+The attributes compile into your assembly, so no extra DLL ships.
 
-Run `flowline push` and Flowline inspects your compiled assembly, then creates or updates all registrations in Dataverse. No Plugin Registration Tool needed.
+`flowline push` reads your compiled assembly and creates or updates the registrations in Dataverse.
 
 ---
 
@@ -19,16 +19,7 @@ Flowline registers **[exactly one](#why-one-class-per-step)** plugin step per `I
 
 The _message, stage, and processing mode_ come from the **class name**; the _table and options_ come from **attributes**.
 
-Any class that implements `IPlugin`, directly or through a base class, is eligible. Using your own `PluginBase : IPlugin` works fine; Flowline walks the full inheritance chain.
-
-### The pipeline
-
-| Stage keyword    | When it runs                 | In transaction? | Use for                                              |
-|------------------|------------------------------|-----------------|------------------------------------------------------|
-| `Validation`     | Before the transaction opens | No              | Throwing to reject the operation cleanly             |
-| `Pre`            | Before the record is saved   | Yes             | Enriching or correcting incoming data                |
-| `Post` (sync)    | After the record is saved    | Yes             | Follow-up writes that must be atomic                 |
-| `Post` + `Async` | After the transaction closes | No              | Notifications, external API calls, long-running work |
+Any class that implements `IPlugin`, directly or through your own base class, is eligible.
 
 ### Class naming convention
 
@@ -45,9 +36,9 @@ Any class that implements `IPlugin`, directly or through a base class, is eligib
 
 The `{DescriptiveName}` describes what the plugin does, it can have the table name but it doesn't need to. The table is declared on `[Step]`.
 
-For `{Stage keyword}` we use the shortened versions **Pre**, **Post** and **Validation** to match the Dataverse pipeline terminology (PreOperation, PostOperation, PreValidation) because it makes the class names more concise and readable, like `SetNamePostCreatePlugin`. To make it async you add the `Async` suffix, like the normal C# convention.
+`{Stage keyword}` is **Pre**, **Post** or **Validation** (PreOperation, PostOperation, PreValidation). Add `Async` for an asynchronous step.
 
-The `{Message}` is the Dataverse message, like Create, Update, Delete, Associate, Disassociate, AddToQueue, etc. The message is case-sensitive and must match the Dataverse message exactly. See also [Available events](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/event-framework#available-events).
+`{Message}` is the Dataverse message name, case-sensitive and exact. See [Available events](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/event-framework#available-events).
 
 Classes without `[Step]` are skipped for step registration. Classes with `[Step]` must follow the naming convention. Flowline fails fast when it cannot parse the stage and message, or when invalid combinations are used.
 
@@ -63,8 +54,6 @@ Specifies the table logical name. Without it, Flowline ignores the class.
 [Step("account")]
 public class SetNamePostCreatePlugin : IPlugin { ... }
 ```
-
-The logical name is lowercase, found in the maker portal under **Table → Properties → Name**.
 
 **Use the early-bound constant instead of a string literal** when the table has a generated type. `flowline generate` emits `EntityLogicalName` as a `const string`, so it is legal in an attribute. Typos become compile errors, and Find All References tells you which plugins touch a table:
 
@@ -134,7 +123,7 @@ images. Any other message is an error.
 
 Violations are errors, and Flowline throws during `flowline push`.
 
-Specify only the columns your plugin needs. Omitting columns fetches all of them, which negatively impacts performance.
+List only the columns your plugin needs. Omitting them fetches all columns.
 
 ```csharp
 [Step("account")]
@@ -246,8 +235,6 @@ Use `--no-delete` to suppress all deletions for a run. Use `--dry-run` to previe
 
 ## Custom APIs
 
-A  [Custom API](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/custom-api)  is a custom endpoint invoked explicitly by name, from Power Automate, a canvas app, a web resource, or another plugin.
-
 Add `[CustomApi]` to an `IPlugin` class to register it as a Custom API.
 
 ### Class naming
@@ -340,8 +327,6 @@ public class GetAccountRiskApi : IPlugin
 }
 ```
 
-Always check `Contains` before reading an optional input.
-
 `[Input]` properties:
 
 | Property      | Type        | Default    | Notes                                                    |
@@ -375,8 +360,6 @@ Always check `Contains` before reading an optional input.
 
 ### Custom API Lifecycle
 
-Flowline treats the DLL as the source of truth for Custom APIs, the same as for steps.
-
 - **Created** when a class with `[CustomApi]` has no matching unique name in Dataverse.
 - **Updated** when mutable fields change (`DisplayName`, `Description`, `IsPrivate`, `ExecutePrivilege`).
 - **Deleted and recreated** when an immutable field changes (binding type, `IsFunction`, `AllowedStepType`, or a parameter's type or optionality). Flowline warns before doing this.
@@ -388,11 +371,7 @@ The `--no-delete` flag suppresses deletions the same way it does for steps.
 
 ## Why one class per step
 
-One step per class keeps `[Filter]` and the image attributes unambiguous, keeps `Execute` free of
-branching on which message fired, and makes Dataverse's error logs name the exact plugin that threw:
-`SetNamePostCreatePlugin` tells you what happened, `AccountPlugin` doesn't.
-
-It doesn't mean duplicating code. Put shared logic in a base class and declare one leaf class per step:
+It keeps `[Filter]` and images unambiguous, and error logs name the exact plugin that threw. Put shared logic in a base class and declare one leaf class per step:
 
 ```csharp
 public abstract class AccountSavePlugin : IPlugin
@@ -415,15 +394,13 @@ public class ContactPreCreatePlugin : AccountSavePlugin { }
 
 ## One assembly for everything
 
-Flowline supports `IPlugin` classes, `CodeActivity` workflow activities, and `[CustomApi]` classes all in the same assembly. One `Plugins` project, one build output (a classic `.dll` or a NuGet `.nupkg` package, see [`PluginPackageMode`](04-Command-Reference#push)), one `flowline push`. That's the default and the right shape for most solutions, but it is a default rather than a limit; see [More than one plugin project](#more-than-one-plugin-project).
+Flowline supports `IPlugin` classes, `CodeActivity` workflow activities, and `[CustomApi]` classes all in the same assembly. One `Plugins` project, one build output (a classic `.dll` or a NuGet `.nupkg` package, see [`PluginPackageMode`](04-Command-Reference#push)), one `flowline push`. You can split it; see [More than one plugin project](#more-than-one-plugin-project).
 
-> `CodeActivity` classes need the classic `.dll` path, because Dataverse's Dependent Assemblies feature only auto-creates plugin records for `IPlugin` classes, not workflow activities. If a `.nupkg` build contains a `CodeActivity` class, `push` rejects it before uploading and names the offending type; move workflow activities to a separate project built as a `.dll` (or force `PluginPackageMode: Dll` for that project).
+> `CodeActivity` classes need the classic `.dll` path. If a `.nupkg` build contains one, `push` rejects it and names the type; move workflow activities to a separate project built as a `.dll` (or force `PluginPackageMode: Dll` for that project).
 
 This also means:
 - No separate early-bound types project. Generated classes live directly in `Plugins/`.
 - No ILMerge. External references are resolved normally by the build.
-
-Microsoft's best practices [recommend consolidating plug-ins and custom workflow activities into a single assembly](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/best-practices/business-logic/optimize-assembly-development#consolidate-plug-ins-or-custom-workflow-activities-into-a-single-assembly).
 
 ---
 
@@ -431,19 +408,19 @@ Microsoft's best practices [recommend consolidating plug-ins and custom workflow
 
 A solution can hold several plugin projects, and one `flowline push` registers all of them. Each gets its own assembly, plugin types, steps, and Custom APIs under the same Dataverse solution.
 
-You don't configure this. `push` reads the solution file, takes every `.csproj` it references, and reflects each one's build output for `IPlugin` or `CodeActivity` types. Whatever has them is a plugin project. Whatever doesn't, like a shared library or your web resources project, is skipped. Run with `--verbose` to see what was skipped and why.
+There's nothing to configure. Every project in the solution file whose build output has `IPlugin` or `CodeActivity` types is a plugin project; the rest are skipped. `--verbose` shows what was skipped and why.
 
-That also means the folder and project names are yours. `Plugins/<SolutionName>.Plugins.csproj` is what `clone` scaffolds, not what `push` requires. A custom `<AssemblyName>`, a build output with no `publish/` subfolder, a project called `Contoso.Sales.Plugins` in a folder called `Sales`: all fine, as long as the solution file references it.
+Folder, project and assembly names are yours, as long as the solution file references the project.
 
 **Renaming an existing project** changes the assembly's identity as far as Dataverse is concerned. It registers as a new assembly, and the old one and its steps stay behind as orphans. `push` reports them; `--force delete-orphans` clears them. Steps and Custom APIs re-derive from your source attributes, so nothing is lost.
 
-**When to split.** Two reasons come up in practice: separating business areas that change on different cadences, and the `CodeActivity` case above, where workflow activities need the classic `.dll` path, so a solution using `.nupkg` packaging can put them in their own project rather than giving up packaging everywhere.
+**When to split:** business areas that change on different cadences, or workflow activities that need the `.dll` path while the rest uses `.nupkg`.
 
 ### What push deletes, with several projects
 
-`push` removes registrations that no longer have source behind them. Assemblies and steps and Custom APIs follow different rules, because the underlying records aren't shaped the same way.
+`push` removes registrations that no longer have source behind them. Custom APIs follow different rules from assemblies and steps.
 
-**Assemblies and steps.** Anything in the solution that no discovered project produces is an orphan. It's reported on every push, and deleted only with `--force delete-orphans`. A sibling project's assembly is never mistaken for an orphan.
+**Assemblies and steps.** Anything in the solution that no discovered project produces is an orphan. It's reported on every push, and deleted only with `--force delete-orphans`.
 
 **Adding or removing a plugin project in a `.nupkg` package.** Both work. `push` handles the registration either way, names the assembly it acted on, and `--dry-run` previews it first.
 
@@ -451,7 +428,7 @@ That also means the folder and project names are yours. `Plugins/<SolutionName>.
 
 **Orphans left behind by a `.nupkg` project.** An assembly belonging to a plugin package can't be deleted on its own. When every assembly a package owns is an orphan, `--force delete-orphans` deletes the package and the assemblies go with it. When the package still owns something live, `push` leaves it alone and names it. Remove that package yourself once you're sure.
 
-**Custom APIs are different.** A Custom API *points at* a plugin type rather than belonging to one, and can exist with no implementation at all. So `push` deletes a Custom API only when it can prove the API is its own:
+**Custom APIs** are deleted only when `push` owns their plugin type:
 
 | The API's implementation | What push does |
 |---|---|
@@ -459,8 +436,6 @@ That also means the folder and project names are yours. `Plugins/<SolutionName>.
 | A plugin type this push doesn't own | Never deleted, with or without `--force`. `--verbose` says why it was left |
 | Nothing, no plugin type set | Left alone; deleted only with `--force delete-orphans` |
 
-A Custom API is a public API surface that other people's code calls, so the bar to delete one is higher than for a step.
+**Push the whole solution, not a subset.** All projects in the solution are pushed together.
 
-**Push the whole solution, not a subset.** All the projects a solution contains are discovered and pushed together, which is what keeps the orphan set correct.
-
-**One failure stops the run.** If a project fails to push, the error names it, lists which assemblies already reached the org, and lists which were not attempted. Nothing is skipped quietly. Fix the named project and push again. The ones that already landed are idempotent.
+**One failure stops the run.** If a project fails, the error names it and lists which assemblies already landed. Fix it and push again.

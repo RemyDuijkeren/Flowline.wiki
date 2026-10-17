@@ -3,9 +3,6 @@
 `flowline generate` produces early-bound C# types for your solution's entities, option sets, and
 Custom APIs, and puts them in `Plugins/Models/` ready to use in your plugin code.
 
-Under the hood it calls `pac modelbuilder build`, but with automatic entity and Custom API
-discovery so you don't have to maintain a manual filter list.
-
 ## When to run
 
 - After `clone` or `init`, to get types before writing any plugin code
@@ -32,18 +29,14 @@ Models/
 └── XrmContext.cs          # OrganizationServiceContext for LINQ queries
 ```
 
-Flowline queries Dataverse to discover which entities and Custom APIs belong to your solution,
-then passes that list to `pac modelbuilder build` as the entity and message filter. You get only
-what your solution contains, without noise from unrelated tables.
+You get only the entities and Custom APIs in your solution, plus any [extra tables](#including-extra-tables).
 
 > **Note:** `Models/` is overwritten on each run. If you have uncommitted changes there, Flowline
 > warns before proceeding. Commit or discard them first.
 
 ### Separate models project
 
-Keeping models in the plugin project is the simplest setup and what Flowline defaults to.
-If you prefer a dedicated models project, common in larger solutions, pass `--output` once. It is
-saved to `.flowline` and used automatically on every later run:
+For a dedicated models project, pass `--output` once. It's saved to `.flowline`:
 
 ```bash
 flowline generate --output ../ContosoSales.Models/Models
@@ -115,12 +108,11 @@ filters from what your solution actually contains. To reach EBG's other settings
 `builderSettings.json` at your project root. Flowline overwrites only the keys it derives and keeps
 the rest.
 
-Authentication needs nothing extra: `ebg` reuses the connection Flowline already opened.
+`ebg` needs no extra sign-in.
 
 **`xrmcontext` auth**: Flowline picks up your PAC auth profile automatically. Personal account profiles
-open a browser once, then the token is cached for later runs. Service principal profiles require
-the client secret separately via `--client-secret` or the `AZURE_CLIENT_SECRET` env var; Flowline
-injects the credentials into XrmContext as environment variables.
+open a browser once, then the token is cached for later runs. Service principal profiles need
+the client secret separately, via `--client-secret` or the `AZURE_CLIENT_SECRET` env var.
 
 ```bash
 flowline generate --generator xrmcontext --client-secret <your-secret>
@@ -129,8 +121,7 @@ flowline generate --generator xrmcontext --client-secret <your-secret>
 Flowline runs XrmContext without a global install. You can install it globally with `dotnet tool install -g XrmContext` if you want to run it directly.
 
 **`xrmcontext3` auth**: same PAC auth profile behaviour as `xrmcontext`, a browser for personal
-accounts and `--client-secret` for service principals. Windows only, and no new investment goes
-into it, so use `xrmcontext` for new projects.
+accounts and `--client-secret` for service principals. Windows only; use `xrmcontext` for new projects.
 
 > **Required NuGet package:** Generated code references `System.ComponentModel.DataAnnotations`.
 > Add it to your plugin project or it won't compile:
@@ -146,8 +137,3 @@ flowline generate --generator xrmcontext --client-id <app-id> --client-secret <s
 
 → Full auth details and CI/CD setup: [[03-Authentication]]
 
-## Further reading
-
-- [pac modelbuilder reference](https://learn.microsoft.com/power-platform/developer/cli/reference/modelbuilder) for the full parameter list
-- [Generate early-bound classes](https://learn.microsoft.com/power-apps/developer/data-platform/org-service/generate-early-bound-classes), Microsoft's tutorial
-- [Early-bound programming](https://learn.microsoft.com/power-apps/developer/data-platform/org-service/early-bound-programming) on using generated types in plugin code

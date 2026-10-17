@@ -1,7 +1,6 @@
 # Deploy
 
 `flowline deploy` packs the solution from the repo and imports it into a target environment.
-It is the promotion step: moving a tested solution from DEV through test, UAT, and into production.
 
 ```bash
 flowline deploy test
@@ -42,9 +41,8 @@ Each step below has its own section further down, with the flag that skips it:
 
 ## Managed vs unmanaged
 
-By default, `deploy` imports the **unmanaged** solution. Managed/unmanaged mode is configured
-exclusively via `clone --managed`/`pull --managed`, saved to `.flowline`. `deploy` only ever reads
-it, never sets it:
+By default, `deploy` imports the **unmanaged** solution. Managed mode is set with `clone --managed`
+or `pull --managed`, and saved to `.flowline`:
 
 ```bash
 flowline pull --managed   # opt into managed for this solution; pull --managed false reverts
@@ -52,14 +50,11 @@ flowline deploy prod      # uses whatever .flowline currently has configured
 ```
 
 For managed deploys, `deploy` checks whether the solution already exists in the target and imports
-it as a Dataverse **Upgrade** when it does, so obsolete components get removed automatically. A
-first-time install stays a plain import instead, since there's no prior version to upgrade from. See
-[Further reading](#further-reading) for why this matters and [Orphan cleanup](#orphan-cleanup) for
-what happens on unmanaged targets, where Upgrade doesn't apply.
+it as a Dataverse **Upgrade** when it does, so obsolete components get removed. A first install is a
+plain import. For unmanaged targets, see [Orphan cleanup](#orphan-cleanup).
 
 Unmanaged imports also publish all customizations in the target environment (`pac`'s
-`--publish-changes`), so UI-affecting changes like forms, views, and web resources take effect
-immediately. Managed deploys skip this, because managed customizations always import already published.
+`--publish-changes`), so forms, views, and web resources take effect immediately.
 
 ## First-import confirmation
 
@@ -71,7 +66,7 @@ without an uninstall. Skip it non-interactively with `--force first-import`; it 
 
 When `.flowline` defines multiple environment URLs, `deploy` enforces promotion order:
 
-- **Dev is blocked.** `deploy` refuses a `dev` target, telling you to use `push` for DEV instead. Use `flowline push` and `flowline pull` for the DEV environment.
+- **Dev is blocked.** Use `push` and `pull` for DEV.
 - **Existence check.** The solution must already exist in the nearest predecessor (e.g. Test before UAT, UAT before Prod). If it doesn't, deploy blocks.
 - **Version check.** The predecessor's installed version must be ≥ the local version. If it isn't, deploy blocks and shows both version numbers.
 
@@ -84,8 +79,7 @@ A notice prints when the gate is skipped, identifying which predecessor was bypa
 ## Missing-component gate
 
 Before importing, `deploy` asks the target which components the solution needs but doesn't have there
-yet: a table, a field, a form, a first-party app. You get the complete list up front, instead of
-one dependency per failed import.
+yet: a table, a field, a form, a first-party app.
 
 If anything is missing, deploy stops and names the first five components, each with the solution that
 owns it, plus the path to the full report next to the packed artifact.
@@ -94,8 +88,7 @@ The owner tells you which fix applies: a component from one of your own solution
 removing the dependency in DEV and running `pull`; one owned by a first-party Dynamics 365 app
 usually means installing that app in the target.
 
-A check that can't run at all, for want of privileges or a connection, gets its own exit code, so a
-permissions problem never reads as a broken solution.
+A check that can't run, for lack of privileges or a connection, gets its own exit code.
 
 ```bash
 flowline deploy prod --skip-component-check   # bypass the missing-component gate
@@ -105,7 +98,7 @@ flowline deploy prod --skip-component-check   # bypass the missing-component gat
 
 After packing, `deploy` runs `pac solution check` against the packed solution and blocks the deploy if any **Critical**-severity finding is reported. High/Medium/Low/Informational findings are reported but non-blocking.
 
-The full report is written to `artifacts/solution-check/`. Check there if you want details beyond the terminal summary.
+The full report is written to `artifacts/solution-check/`.
 
 ```bash
 flowline deploy prod --skip-solution-check   # bypass the solution checker gate
@@ -113,7 +106,7 @@ flowline deploy prod --skip-solution-check   # bypass the solution checker gate
 
 ## Pre-deploy backup
 
-After the solution checker gate passes, `deploy` takes a manual, on-demand backup of the target environment via `pac admin backup` before any pre-import Dataverse mutation. A backup failure aborts the deploy. This runs for every deploy target, not just Prod.
+Before changing anything, `deploy` takes an on-demand backup of the target, on every target. A failed backup stops the deploy.
 
 ```bash
 flowline deploy prod --no-backup   # bypass the pre-deploy backup
@@ -134,21 +127,18 @@ Every orphan is classified into a risk tier, shown in the report:
 |---|---|
 | **Prio1** | Blocks deployment: orphaned plugin assembly/type/step/step image |
 | **Prio2** | Still running deleted logic: active workflow, enabled plugin step, callable custom API, in-use connection reference, published bot |
-| **Prio3** | No functional impact if left: everything else. Just clutter, so leaving them means a less clean environment rather than a running problem. |
+| **Prio3** | No functional impact if left: everything else |
 
 ```bash
 flowline deploy test --no-delete   # print the orphan report without deleting anything
 ```
 
-**Managed** deploys print this report but delete nothing through it. Dataverse removes managed
-components on its own Upgrade path, which runs as part of the import when the target already has the
-solution (see [Managed vs unmanaged](#managed-vs-unmanaged)), so the report is a preview of what the
-Upgrade is about to remove.
+**Managed** deploys print this report but delete nothing through it: it previews what the Upgrade
+removes (see [Managed vs unmanaged](#managed-vs-unmanaged)).
 
 ### Where each orphan came from
 
-Every orphan in the report carries a verdict read from your repository's history, saying whether it
-was deliberately removed from source or was never there:
+Every orphan carries a verdict from your Git history:
 
 | Verdict | Reads as | Means |
 |---|---|---|
@@ -156,16 +146,12 @@ was deliberately removed from source or was never there:
 | Never in source | `Never in source — this repo never declared it.` | No commit here ever declared it. Made in the Maker Portal, or it predates your clone |
 | Unresolved | `Couldn't check history for this component.` | The lookup couldn't answer, so read it as unknown rather than as "never in source" |
 
-The commit subject is the point: removing a workflow is reversible from source, removing a column
-destroys the data in it.
-
 ## Package assembly check
 
 Add a plugin project to a `.nupkg` package that already exists in the target, and Dataverse puts the
-new assembly's content in the package without registering it — so it never runs.
+new assembly's content in the package without registering it, so it never runs.
 
-`deploy` takes care of this. Before importing, it registers any assembly the target is missing, and the
-import then wires up its plugin types. Nothing to do, no flag to pass.
+`deploy` registers any assembly the target is missing before the import. There's nothing to pass. See also bug https://remyduijkeren.com/writing/plug-in-package-ignores-new-assemblies/
 
 On a managed target `deploy` names the assembly instead and exits `AssemblyNotRegistered` (`21`), since
 the record has to be created there by hand:
@@ -179,10 +165,9 @@ Use the Plugin Registration Tool, the maker portal, or a Web API call, once per 
 
 Packed solution zips are written to `artifacts/`. `deploy` reuses the last packed zip when nothing's
 changed since in the package folder, the plugin projects, or the WebResources project file, so
-promoting through test → uat → prod builds it once. Every run prints whether it reused or repacked,
-and why.
+promoting through test → uat → prod builds it once.
 
-On Azure Pipelines and GitHub Actions, the packed zip is surfaced automatically, no setup required:
+On Azure Pipelines and GitHub Actions, the packed zip is surfaced automatically.
 Azure Pipelines attaches it as a build artifact (named with the solution's version); GitHub Actions
 exposes its path as step output `artifact-path-<SolutionName>` for your own upload step:
 
@@ -214,10 +199,8 @@ environment directly instead:
 flowline deploy https://contoso-uat.crm4.dynamics.com --path ContosoSales_unmanaged.zip
 ```
 
-Given a full URL and no project to find, `deploy` runs standalone: it reads the solution's identity
-from the zip and skips the Git and DTAP checks that only mean something in a checkout. Orphan cleanup
-still runs exactly as it does in project mode. See
-[[04-Command-Reference#standalone-deploy-and-drift]] for the full rules.
+With a full URL and no project, `deploy` runs standalone. See
+[[04-Command-Reference#standalone-deploy-and-drift]].
 
 ## Options
 
@@ -235,18 +218,13 @@ See [[04-Command-Reference#deploy]] for the full option reference.
 
 ## Why no solution mapping
 
-`pac solution pack`'s mapping file swaps in local build output at pack time instead of packing what
-`pull` captured from DEV. Flowline doesn't wire it up: `Solution/src` is what was pushed to DEV and
-exercised there, so `deploy` promotes what was tested, not what was built last. The full case is in
+Flowline doesn't use `pac solution pack`'s mapping file. `deploy` packs `Solution/src`, which is what
+`pull` captured from DEV. See
 [[14-Philosophy#1-code-flows-up-configuration-flows-down-dev-is-the-verification-gate]].
 
 ### Keeping binaries out of git
 
-If your goal is just to keep binaries out of git, which is the usual reason teams reach for `--map`,
-you don't need mapping to get it.
-
-Two steps: gitignore the build artifacts, then copy them into `Solution/src` after building. The
-packed zip then carries your locally built output, with no binaries in git.
+Gitignore the build artifacts, then copy them into `Solution/src` after building.
 
 **1. `.gitignore`:**
 
@@ -274,8 +252,3 @@ WebResources/dist/**     →  Solution/src/WebResources/<prefix>_<Solution>/
 `deploy` packs what you copied in. Note this ships what pack time built, not what ran in DEV, the same
 trade `--map` makes, and it only covers *changing existing* components; a brand-new step or web
 resource still needs `push` + `pull` to create its manifest.
-
-## Further reading
-
-- [Upgrade or update a solution](https://learn.microsoft.com/power-apps/maker/data-platform/update-solutions), Microsoft's own explanation of Update vs. Upgrade, and why only Upgrade removes components.
-- [Solution upgrade vs. solution import in Azure DevOps](https://rnwood.co.uk/posts/azdo-dataverse-solution-deployment-solution-upgrade-vs-solution-import/), Rob Wood on the same plain-import-defaults-to-Update gotcha in hand-rolled pipelines, and the conditional `--stage-and-upgrade` pattern `deploy` applies automatically.

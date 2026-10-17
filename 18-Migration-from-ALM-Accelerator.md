@@ -3,28 +3,18 @@
 <!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From ALM Accelerator" section. An edit to either side should prompt a check of the other. -->
 
 The [ALM Accelerator for Power Platform](https://learn.microsoft.com/en-us/power-platform/guidance/alm-accelerator/overview)
-was a Microsoft-built canvas app and Azure Pipelines YAML toolkit for automating solution export,
-branch management, solution checker runs, and multi-environment deployment. It was **deprecated in 2025**.
-Microsoft's stated replacements are [Pipelines for Power Platform](https://learn.microsoft.com/en-us/power-platform/alm/pipelines)
-(low-code GUI pipeline) and [Dataverse Git Integration](https://learn.microsoft.com/en-us/power-apps/maker/data-platform/git-integration/overview)
-(source-as-truth sync).
-
-Neither replacement supports code-first ALM: plugins, web resources, and Custom APIs. Flowline fills that gap.
+was deprecated in 2025. This guide moves its export and deploy pipeline, plus plugins and web
+resources, to Flowline.
 
 ---
 
 ## Deployment model: what changes
 
-This is the most important thing to understand before migrating.
-
 **ALM Accelerator** was designed for environments with **multiple makers you do not fully control**.
-It treated source control as the coordination layer: export from DEV → commit to branch → PR → solution
-checker → pipeline deploys. Makers worked in a shared DEV environment and the pipeline was the gatekeeper.
+Makers shared DEV, and the PR pipeline was the gatekeeper.
 
-**Flowline** assumes **your team owns the DEV environment**. DEV is truth. `flowline pull` pulls the
-current DEV state into source control as unpacked XML (git-diffable). `flowline deploy {env}` promotes
-to Test, UAT, or Prod. There is no PR-based promotion. You pull when DEV is ready, then deploy when
-the commit is tested.
+**Flowline** assumes **your team owns the DEV environment**. You `pull` when DEV is ready, then
+`deploy` when the commit is tested. There is no PR-based promotion.
 
 | | ALM Accelerator | Flowline |
 |---|---|---|
@@ -77,13 +67,12 @@ pipeline and manage code-first components separately.
 
 ## Two-phase migration strategy
 
-Running everything in one pass is possible, but splitting the migration into two phases reduces risk. Only one thing changes at a time, so problems are easier to diagnose.
+You can do it in one pass, but two phases change one thing at a time.
 
 **Phase 1, code-first components only** (ALM Acc pipeline stays running)
 
-Replace ALM Accelerator for plugin registration and web resource sync using Flowline's standalone mode.
-Your existing ALM Acc export and deploy pipeline keeps running unchanged. This is safe: `flowline push`
-only touches plugin steps and web resources. It does not interact with the solution packaging pipeline.
+Replace plugin registration and web resource sync using standalone mode. `flowline push` only touches
+plugins and web resources, so your ALM Acc pipeline keeps running unchanged.
 
 ```bash
 # Plugins only
@@ -96,18 +85,15 @@ flowline push MySolution --webresources ./WebResources/dist --env https://your-d
 flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-dev.crm4.dynamics.com
 ```
 
-Always verify with `--dry-run` first. Once phase 1 is stable, ALM Acc is no longer needed for
-code-first component management.
+Run with `--dry-run` first.
 
-> **Plugin registration attributes:** ALM Accelerator did not define its own plugin registration
-> attribute system. It deployed your existing assembly regardless of how steps were declared.
-> If you are currently using spkl, Daxif, or PACX attributes, see the corresponding migration guide
-> for the attribute replacement step. This guide focuses on the ALM pipeline.
+> **Plugin registration attributes:** if you use spkl, Daxif, or PACX attributes, see that tool's
+> migration guide for replacing them.
 
 **Phase 2, full pipeline replacement** (retire ALM Acc)
 
 Set up the Flowline project structure and replace ALM Acc's export and deploy pipeline stages with
-`flowline pull` and `flowline deploy`. The steps below cover Phase 2.
+`flowline pull` and `flowline deploy`.
 
 ---
 
@@ -129,14 +115,13 @@ This creates:
 - `Plugins/` holds `<SolutionName>.Plugins.csproj`
 - `WebResources/` holds `<SolutionName>.WebResources.csproj`
 
-The unpacked solution XML in `Solution/src/` is what you commit to source control, the same content
-ALM Acc exported and committed to ADO branches.
+Commit the unpacked solution XML in `Solution/src/`.
 
 ---
 
 ## Step 2: replace solution export
 
-ALM Accelerator exported the solution from DEV and committed the result to an ADO branch. `flowline pull` does the same in one command:
+`flowline pull` replaces the export-and-commit step:
 
 ```bash
 # ALM Accelerator flow:
@@ -146,9 +131,8 @@ ALM Accelerator exported the solution from DEV and committed the result to an AD
 flowline pull
 ```
 
-`flowline pull` exports the solution from DEV, auto-bumps the patch version, unpacks it to `Solution/src/`,
-and leaves the files ready for git commit. You control the commit and branch strategy. Flowline does
-not open PRs or manage branches.
+`flowline pull` exports from DEV, bumps the patch version, and unpacks to `Solution/src/`. Commits,
+branches and PRs are yours.
 
 ```bash
 # Typical pull → commit flow
@@ -167,7 +151,7 @@ flowline pull --bump none
 
 ## Step 3: replace solution deployment
 
-ALM Accelerator ran pack + import inside Azure Pipelines. `flowline deploy` does the same:
+`flowline deploy` replaces the pack and import stages:
 
 ```bash
 # ALM Accelerator pipeline:
@@ -179,17 +163,14 @@ flowline deploy uat
 flowline deploy prod
 ```
 
-`flowline deploy {env}` reads the environment URL from `.flowline`, packs the solution from `Solution/src/`,
-imports it to the target, and runs pre/post-import orphan cleanup automatically. The target environment
-must be authenticated (see Step 4).
+It packs from `Solution/src/`, imports to the target, and cleans up orphans. The target must be
+authenticated (see Step 4).
 
 ---
 
 ## Step 4: replace authentication
 
-ALM Accelerator stored service principal credentials in Azure Pipelines variable groups and connected
-them to environment service connections. Flowline reuses the PAC CLI token cache, so there are no credentials in
-Flowline's own config.
+Flowline uses PAC CLI auth profiles instead of variable groups and service connections.
 
 For interactive use (DEV, daily work):
 
@@ -221,8 +202,7 @@ Run `flowline status` to verify all environment connections are active.
 
 ## Step 5: wire up CI/CD
 
-ALM Accelerator provided Azure Pipelines YAML templates out of the box. Flowline has no generated
-templates yet. The examples below are starting points to adapt to your repo.
+Flowline has no generated pipeline templates. Adapt these to your repo.
 
 ### GitHub Actions
 
@@ -313,39 +293,19 @@ steps:
 ```
 
 Use [Environments](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/environments) in
-Azure Pipelines to gate UAT and Prod stages behind manual approvals while Flowline's native approval
-gate feature is not yet available.
+Azure Pipelines to gate UAT and Prod stages behind manual approvals.
 
 ---
 
 ## DTAP gates
 
-ALM Accelerator used ADO PR approval status to gate promotion between environments. Flowline enforces
-DTAP gates differently today:
+Flowline gates promotion like this:
 
-- **DEV block:** `flowline deploy` refuses to run against a DEV environment. Deployments always flow
-  from packed source (`Solution/src/`), never from DEV to another environment directly.
+- **DEV block:** `flowline deploy` refuses a DEV target.
 - **Version check:** deploying to UAT or Prod checks that the **predecessor** environment already
   carries the version being deployed, so you cannot skip environments. Deploying v1.2 to Prod fails if
   UAT is still on v1.1; promote to UAT first.
 
-There is no PR-based or tag-based approval gate in the current version of Flowline. Gating Prod deploys
-today means restricting who can trigger the pipeline stage that runs `flowline deploy prod`. Use
-Azure DevOps Environments approval or GitHub Actions `environment: production` protection rules.
+There's no approval gate. Restrict who can trigger `flowline deploy prod` with Azure DevOps Environments
+approvals or GitHub Actions `environment: production` protection rules.
 
----
-
-## Known gaps
-
-### PR-based approval gate
-
-ALM Accelerator gated Prod deployments on ADO pull request approval. Flowline's DTAP gate today is a
-version-check only. It verifies the source version is higher than the target, but does not require a
-separate approval action. Use your CI platform's environment protection rules as the gate until a native
-Flowline approval mechanism is available.
-
-### CI/CD templates
-
-Flowline does not yet generate CI/CD YAML from the project config. The examples in
-[Step 5](#step-5-wire-up-cicd) are starting points you maintain manually. Adapt the solution name,
-environment secrets, and project paths to match your repo.

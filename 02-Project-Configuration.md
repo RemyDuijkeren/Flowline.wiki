@@ -2,7 +2,7 @@
 
 A Flowline project is configured by two files at its root. The `.flowline` file holds your environment URLs and your solution settings, so you type them once and every command after that reads them back. The solution file (`.slnx` or `.sln`) tells Flowline where your projects live.
 
-Flowline writes the file for you. `clone` and `init` create it during setup, and `provision`, `pull`, and `generate` add to it as you go. It's plain JSON, so you can also open it in any editor and change it by hand.
+`clone` and `init` create `.flowline`, and `provision`, `pull`, and `generate` add to it as you go. It's plain JSON, so you can edit it by hand.
 
 ## Where it lives
 
@@ -19,7 +19,7 @@ WebResources/
 Commands work from any folder inside the project. Flowline walks up from wherever you are until it finds `.flowline`, and treats that folder as the project root.
 
 > [!TIP]
-> Commit `.flowline` to Git. Environment URLs and solution settings are the same for everyone on the team, and a fresh clone of the repo is ready to use straight away.
+> Commit `.flowline` to Git. It's the same for everyone on the team.
 
 ## What it looks like
 
@@ -46,9 +46,9 @@ Commands work from any folder inside the project. Flowline walks up from whereve
 }
 ```
 
-`SchemaVersion` records which config format the file uses. Leave it as Flowline wrote it.
+Leave `SchemaVersion` as Flowline wrote it.
 
-`Generate` appears after your first [`flowline generate`](11-Generate-Early-Bound-Types) run, which records the generator it used along with anything you passed a flag for.
+`Generate` appears after your first [`flowline generate`](11-Generate-Early-Bound-Types) run.
 
 ## Environment URLs
 
@@ -92,7 +92,7 @@ See [[04-Command-Reference#clone]] and [[04-Command-Reference#provision]] for th
 | Key | What it does | Set by |
 |---|---|---|
 | `UniqueName` | The solution's unique name in Dataverse | `clone` or `init` |
-| `IncludeManaged` | Export and unpack the managed solution alongside the unmanaged one. Pull command execution will be twice as long! | `clone --managed`, `pull --managed` |
+| `IncludeManaged` | Export and unpack the managed solution alongside the unmanaged one. Roughly doubles `pull` time | `clone --managed`, `pull --managed` |
 | `PluginPackageMode` | How plugins are pushed: `Auto`, `Nupkg`, or `Dll` | Edit by hand |
 
 `PluginPackageMode` defaults to `Auto`, which picks the NuGet plugin package when your build produces one and the classic `.dll` otherwise. Set it to `Nupkg` to always push a package, or to `Dll` to always push the assembly, which is the option for on-premises environments.
@@ -123,7 +123,7 @@ Next to `.flowline` sits your solution file, `ContosoSales.slnx`. Flowline reads
 | `Plugins/ContosoSales.Plugins.csproj` | Built by `push`, then scanned for `[Step]` and `[CustomApi]` classes to register. |
 | `WebResources/ContosoSales.WebResources.csproj` | Built by `push`, then its `dist/` folder syncs to Dataverse. |
 
-Each entry in the solution file gives Flowline the project's name and its path relative to the project root, so the solution file is the answer to "where does everything live". Move a project into `src/`, rename its folder, or split plugins across several projects: update the solution file in your IDE and every Flowline command follows along. Nothing else needs changing.
+Move a project into `src/`, rename its folder, or split plugins across several projects: update the solution file in your IDE and every Flowline command follows along.
 
 A project root holds exactly one `.cdsproj`, which is the one solution Flowline clones, pulls, and deploys. A second Dataverse solution gets its own Flowline project. Plugin projects and the WebResources project are found among the remaining entries.
 
@@ -136,7 +136,7 @@ flowline sln add Solution/ContosoSales.cdsproj
 `clone` and `init` create a `.slnx` when the repo has no solution file yet. An existing `.sln` is used as it is, never converted.
 
 > [!IMPORTANT]
-> Leave the `.cdsproj` without project references. Adding a `<ProjectReference>` from it to your `Plugins` or `WebResources` project is a pattern you may have seen elsewhere, but it breaks `dotnet build` on the `.cdsproj`. A reference to a Flowline plugin project fails with `Unable to find assembly registration configuration`, and a reference to the WebResources project fails with `MSB4057: The target "GetProjectOutputPath" does not exist`. Flowline never needs the reference: `push` registers plugins and web resources against Dataverse directly, and `deploy` packs from the solution source that `pull` wrote. The solution file already declares which projects belong together.
+> Don't add a `<ProjectReference>` from the `.cdsproj` to your `Plugins` or `WebResources` project. It breaks `dotnet build` with `Unable to find assembly registration configuration` or `MSB4057: The target "GetProjectOutputPath" does not exist`, and Flowline doesn't need it.
 
 ## Project mode and standalone mode
 
@@ -161,6 +161,6 @@ flowline generate ContosoSales --env https://contoso-dev.crm4.dynamics.com -o ./
 
 `push` and `generate` treat `--env` as optional: without it, the target is the environment of your currently active resource-specific PAC auth profile.
 
-This suits a CI job that only downloaded a build artifact, and it's the way to try Flowline against a repo you haven't set up yet. The [migration guides](16-Migration-from-spkl) use it to run Flowline alongside your current tool.
+Use it in a CI job that has only a build artifact, or to try Flowline on a repo you haven't set up yet. The [migration guides](16-Migration-from-spkl) use it to run Flowline alongside your current tool.
 
 See [[04-Command-Reference#standalone-push]] and [[04-Command-Reference#standalone-deploy-and-drift]] for what each command needs.

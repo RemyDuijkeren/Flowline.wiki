@@ -1,7 +1,6 @@
 # Getting Started
 
-Flowline runs on Windows, Mac, and Linux. Mac support is expected to work but not yet
-officially tested. If you hit a platform-specific issue, please [open an issue](https://github.com/RemyDuijkeren/Flowline/issues).
+Flowline runs on Windows, Mac, and Linux. Mac isn't officially tested yet.
 
 ## Prerequisites
 
@@ -24,7 +23,7 @@ dotnet tool install --global Flowline
 dotnet tool update --global Flowline
 ```
 
-Flowline checks NuGet for a newer release as part of its setup check and prints a one-line notice when you're behind, at most once a day, and only when you're at a terminal. Unattended runs (CI, agents) never see it and never make the call. Flowline never updates itself; it names the command and leaves the decision to you.
+At a terminal, Flowline tells you when a newer release is out, at most once a day.
 
 ## Authenticate
 
@@ -71,9 +70,8 @@ flowline deploy prod
 
 ## Greenfield workflow
 
-Instead of `clone`, use `init` to create a new solution in Dataverse and scaffold the repo.
-
-`flowline init` creates the publisher (reusing one if `--publisher-prefix` already exists) and an empty unmanaged solution directly via the Dataverse SDK, with no maker portal visit, then scaffolds the repo the same way `clone` does.
+For a new solution, use `init` instead of `clone`. It creates the publisher (or reuses the one with that
+prefix) and an empty unmanaged solution in DEV, then scaffolds the repo the same way `clone` does.
 
 ```bash
 # Create a publisher (or reuse one) + empty unmanaged solution in DEV, then scaffold the repo
@@ -108,22 +106,18 @@ these three projects by reading the Solution file `ContosoSales.slnx`. Move a pr
 (like `src/`), update the solution file in your IDE, and everything keeps working. The Solution file
 is the config for project locations.
 
-> [!TIP]
-> Flowline commands work from any directory inside the project, so you never have to `cd` back to the root. Flowline walks up from your current directory until it finds `.flowline` and uses that as the project root.
-
 `.flowline` holds your environment URLs and solution settings. See [[02-Project-Configuration]] for what's in it and how to change it.
 
 ---
 
 ## Provisioning a DEV or TEST environment
 
-Use `provision` to create a new sandbox environment by copying from the Production environment. This is a one-time operation per environment, and the new environment URL is saved to `.flowline` for future use:
+`provision` creates a sandbox by copying Production, and saves its URL to `.flowline`:
 
 ```bash
 flowline provision dev --env https://contoso.crm4.dynamics.com
 flowline provision test --env https://contoso.crm4.dynamics.com
 
-// refresh the dev environment from prod (destructive, overwrites dev; asks to confirm
-// interactively, pass --force overwrite to skip the prompt)
+# reset DEV to a fresh copy of prod (overwrites it; --force skips the confirmation)
 flowline provision dev --force overwrite
 ```
