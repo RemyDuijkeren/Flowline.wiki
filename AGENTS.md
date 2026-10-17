@@ -42,8 +42,13 @@ URL, so don't.
 
 The one deliberate exception: `07-Sync.md` was renamed to `07-Pull.md` on 2026-09-09, when `pull`
 became the primary command name (`sync` stayed on as an alias until 2026-10-11, then was dropped). Inbound links and prose
-across the wiki were updated in the same change. Treat this as a one-time exception, not a precedent;
-the rule above still holds for every other page.
+across the wiki were updated in the same change.
+
+The second exception: on 2026-10-17 the pages from 09 on were renumbered to insert `09-Settings.md`
+after Deploy and move Telemetry from 18 to 13. Links in this wiki and in the source repo (README,
+plugin skills, the CLI's telemetry notice) were updated in the same change; URLs in already released
+builds and installed plugins still point at the old names. Neither rename is a precedent: the rule
+above holds for every other change.
 
 Adding a page means: pick the next number, write the file, and add a line to the `## Pages` list in
 `Home.md`. A page missing from that list is effectively unpublished.
@@ -57,7 +62,7 @@ That list shows every `.md` file in this repo, so `AGENTS.md` and `CLAUDE.md` ap
 That's accepted: GitHub offers no way to exclude a page from the generated list, and they sort last
 anyway, below the numbered pages.
 
-`13-Planned-Features.md` holds what's coming. When a feature ships, delete its entry there and
+`15-Planned-Features.md` holds what's coming. When a feature ships, delete its entry there and
 document it on the page it belongs to. Never document something that isn't released as if it were.
 
 ## Page shape

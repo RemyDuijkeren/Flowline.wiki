@@ -93,7 +93,7 @@ Flowline doesn't hide complexity. It explains it once, then keeps it off the dai
 
 An AI agent is a first-class user of Flowline, not a bolt-on. The design question was never "can we add AI features?" but "can an agent drive this tool as confidently as a human, without extra prompting or guessing?" An agent that can't tell what happened can't be trusted to act on it, so the answer had to land in the command surface rather than beside it.
 
-Everything else follows from that. The tool speaks in structured exit codes an agent can branch on instead of parsing prose. Errors carry the exact command to run next. The repo stays honest about its own state, regenerating `DATAVERSE_CONTEXT.md` and `AGENTS.md` on every pull rather than leaving a stale opt-in. Flowline even ships as an [installable agent plugin](https://github.com/RemyDuijkeren/Flowline/wiki/11-AI-Agents) for Claude Code and Codex, so the agent knows how to drive it before you've cloned anything.
+Everything else follows from that. The tool speaks in structured exit codes an agent can branch on instead of parsing prose. Errors carry the exact command to run next. The repo stays honest about its own state, regenerating `DATAVERSE_CONTEXT.md` and `AGENTS.md` on every pull rather than leaving a stale opt-in. Flowline even ships as an [installable agent plugin](https://github.com/RemyDuijkeren/Flowline/wiki/12-AI-Agents) for Claude Code and Codex, so the agent knows how to drive it before you've cloned anything.
 
 ## 11. Idempotency as a constraint, not an afterthought
 

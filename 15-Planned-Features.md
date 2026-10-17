@@ -7,11 +7,11 @@ Features not yet implemented, ordered by target release.
 ## Secret indirection in settings files
 
 A settings file holds values literally, so a connection id or a variable value is as sensitive as the
-environment it came from — see [[04-Command-Reference#settings]]. Keeping a value out of the committed file
+environment it came from — see [[09-Settings#the-settings-file]]. Keeping a value out of the committed file
 and resolving it when the file is applied is planned, along with setting a plugin step's secure
 configuration the same way.
 
-Until that lands, reading a Secret-type environment variable with `flowline settings envvar` prints whatever
+Until that lands, reading a Secret-type environment variable with `flowline settings set` and no `--value` prints whatever
 the value row holds. Don't run it against a production variable in a pipeline that captures output.
 
 ---
@@ -23,5 +23,6 @@ environment may be deactivated. Flowline does not restore their activation state
 
 `--restore-state` will re-activate workflows that were active before the import.
 
-**Workaround until then:** re-activate manually via the maker portal or Dataverse API after deploying.
+**Workaround until then:** turn them back on with `flowline settings toggle` after deploying. See
+[[09-Settings#changing-one-component]].
 

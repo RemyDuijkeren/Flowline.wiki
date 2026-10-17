@@ -19,7 +19,8 @@ relationships, data export, etc.) are out of scope, so continue using PACX for t
 | `pacx auth create` / `pacx auth select` | `pac auth create` / `pac auth select` |
 | `pacx plugin push --path MyPlugin.dll` | `flowline push --scope plugins` |
 | `pacx plugin step register ...` (per step, manual) | Automatic from `[Step]` attributes |
-| `pacx plugin step enable` / `disable` | No equivalent |
+| `pacx plugin step enable` / `disable` | `flowline settings toggle <target> <step> --on` / `--off` |
+| `pacx workflow activate` / `deactivate` | `flowline settings toggle <target> <flow> --on` / `--off` |
 | `pacx webresources push` | `flowline push --scope webresources` |
 | `pacx webresources push --no-action` | `flowline push --dry-run` |
 | `pacx webresources init` | `flowline clone` / `flowline init` |
@@ -218,7 +219,7 @@ export default {
 
 One authoritative source file, each solution's `dist/` gets its copy at build time. No Flowline config needed.
 
-See [[09-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
+See [[10-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
 
 ---
 
@@ -256,9 +257,7 @@ These commands have no Flowline equivalent, so keep using PACX for them:
 
 | PACX command | What it does |
 |---|---|
-| `pacx plugin step enable` / `disable` | Toggle a step on/off without unregistering |
 | `pacx webresources applyIcons` | Auto-assign SVG icons to custom tables |
-| `pacx workflow activate` / `deactivate` | Enable/disable Power Automate flows |
 | `pacx table`, `pacx column`, `pacx rel` | Schema management |
 | `pacx view`, `pacx forms` | UI component management |
 | `pacx solution component` | Solution component management |

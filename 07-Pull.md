@@ -43,7 +43,7 @@ for a PR description.
 To read that summary again later, or to compare two other points such as a pair of release tags, run `flowline diff` (see [[04-Command-Reference#diff]]). It works from git alone, so it needs no environment and no login.
 
 `docs/DATAVERSE_CONTEXT.md` is also regenerated on every successful pull. See
-[[11-AI-Agents#dataverse-schema-context]] for what it contains and how AI agents consume it.
+[[12-AI-Agents#dataverse-schema-context]] for what it contains and how AI agents consume it.
 
 Then commit the result:
 

@@ -4,7 +4,7 @@ Flowline delegates all auth to PAC CLI and never stores credentials in its own c
 Set up a PAC auth profile once and Flowline picks it up automatically from then on.
 
 Flowline follows PAC CLI for one more setting: `pac telemetry disable` turns Flowline's telemetry
-off too. See [[18-Telemetry]].
+off too. See [[13-Telemetry]].
 
 Don't have PAC CLI yet? → [Install Power Platform CLI](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction)
 
@@ -219,7 +219,7 @@ PAC auth profile:
 flowline generate --generator xrmcontext --client-id <app-id> --client-secret <secret>
 ```
 
-→ [Generator comparison and XrmContext setup](10-Generate-Early-Bound-Types)
+→ [Generator comparison and XrmContext setup](11-Generate-Early-Bound-Types)
 
 ---
 
@@ -286,5 +286,5 @@ dotnet tool update --global Microsoft.PowerApps.CLI.Tool
 
 - [[01-Getting-Started]] for install and first run
 - [[04-Command-Reference]] for all `generate` flags
-- [[10-Generate-Early-Bound-Types]] for the generator comparison and XrmContext setup
+- [[11-Generate-Early-Bound-Types]] for the generator comparison and XrmContext setup
 - [Power Platform CLI auth reference](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/auth)

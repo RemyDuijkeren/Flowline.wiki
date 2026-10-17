@@ -56,7 +56,7 @@ pipeline and manage code-first components separately.
 | Create a brand-new publisher + solution | `flowline init` | DEV-only (Sandbox/Developer); ALM Accelerator has no equivalent, since it assumes the solution exists |
 | Verify connection | `flowline status` | |
 | Service principal auth (CI/CD) | `pac auth create --kind ServicePrincipal` | |
-| Per-env deployment settings (conn refs, env vars) | **No equivalent** | See [Known gaps](#known-gaps) |
+| Per-env deployment settings (conn refs, env vars) | `flowline settings push <target>` | Run after `deploy`. Reads the `pac solution create-settings` format. See [[09-Settings]] |
 | Solution Checker in pipeline | `flowline deploy` (built-in gate) | Blocks on Critical findings automatically. See [[08-Deploy#solution-checker-gate]] |
 | PR / ADO approval gate | Partial: DTAP version-check | See [DTAP gates](#dtap-gates) |
 | Azure Pipelines YAML templates | Manual, see [Step 5](#step-5-wire-up-cicd) | No generator yet |
@@ -336,18 +336,6 @@ Azure DevOps Environments approval or GitHub Actions `environment: production` p
 ---
 
 ## Known gaps
-
-### Per-environment deployment settings
-
-ALM Accelerator's most-cited feature was its per-env deployment settings JSON, a file committed to
-source that mapped connection reference names to connection IDs, and environment variable names to
-values, per target environment. After import, the pipeline applied these settings automatically,
-enabling fully unattended CI deploys.
-
-Flowline has no equivalent today. After `flowline deploy test`, connection references and environment
-variable values must be configured manually in the target via the maker portal or PAC CLI.
-
-Tracked as a planned feature, see [[13-Planned-Features#flowline-configure-post-deploy-state-reconciliation]].
 
 ### PR-based approval gate
 

@@ -48,7 +48,7 @@ Commands work from any folder inside the project. Flowline walks up from whereve
 
 `SchemaVersion` records which config format the file uses. Leave it as Flowline wrote it.
 
-`Generate` appears after your first [`flowline generate`](10-Generate-Early-Bound-Types) run, which records the generator it used along with anything you passed a flag for.
+`Generate` appears after your first [`flowline generate`](11-Generate-Early-Bound-Types) run, which records the generator it used along with anything you passed a flag for.
 
 ## Environment URLs
 
@@ -111,7 +111,7 @@ These live under `Solution.Generate` and cover early-bound C# types. Each one is
 | `ServiceContextName` | Name of the generated service context class | `generate --service-context-name <name>` |
 | `OutputPath` | Where generated files land, relative to the project root | `generate --output <path>` |
 
-Full guide: [[10-Generate-Early-Bound-Types]].
+Full guide: [[11-Generate-Early-Bound-Types]].
 
 ## The solution file
 
@@ -161,6 +161,6 @@ flowline generate ContosoSales --env https://contoso-dev.crm4.dynamics.com -o ./
 
 `push` and `generate` treat `--env` as optional: without it, the target is the environment of your currently active resource-specific PAC auth profile.
 
-This suits a CI job that only downloaded a build artifact, and it's the way to try Flowline against a repo you haven't set up yet. The [migration guides](14-Migration-from-spkl) use it to run Flowline alongside your current tool.
+This suits a CI job that only downloaded a build artifact, and it's the way to try Flowline against a repo you haven't set up yet. The [migration guides](16-Migration-from-spkl) use it to run Flowline alongside your current tool.
 
 See [[04-Command-Reference#standalone-push]] and [[04-Command-Reference#standalone-deploy-and-drift]] for what each command needs.

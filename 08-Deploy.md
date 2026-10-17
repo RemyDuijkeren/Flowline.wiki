@@ -238,7 +238,7 @@ See [[04-Command-Reference#deploy]] for the full option reference.
 `pac solution pack`'s mapping file swaps in local build output at pack time instead of packing what
 `pull` captured from DEV. Flowline doesn't wire it up: `Solution/src` is what was pushed to DEV and
 exercised there, so `deploy` promotes what was tested, not what was built last. The full case is in
-[[12-Philosophy#1-code-flows-up-configuration-flows-down-dev-is-the-verification-gate]].
+[[14-Philosophy#1-code-flows-up-configuration-flows-down-dev-is-the-verification-gate]].
 
 ### Keeping binaries out of git
 

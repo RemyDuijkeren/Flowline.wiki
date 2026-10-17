@@ -73,7 +73,7 @@ The logical name is lowercase, found in the maker portal under **Table → Prope
 public class OrderLineDeleteGuardPreDeletePlugin : IPlugin { ... }
 ```
 
-See [Generate Early-Bound Types](10-Generate-Early-Bound-Types).
+See [Generate Early-Bound Types](11-Generate-Early-Bound-Types).
 
 **Registering on all tables:** pass `"none"` explicitly:
 

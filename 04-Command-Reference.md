@@ -24,7 +24,7 @@ Two more flags appear only on commands that talk to Dataverse (`clone`, `init`, 
 | `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking. The switch is not restored afterward. See [[03-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
 
 Telemetry has no flag of its own. It's controlled per user and per machine, not per run: see
-[[18-Telemetry]].
+[[13-Telemetry]].
 
 `-e`, `--env <role\|url>` appears on six commands: `clone`, `init`, `push`, `pull`, `generate`, and `provision`, each documented in its own section below. On `provision` it names the Production environment to copy from, defaulting to `prod`. `deploy`, `drift`, and every `settings` operation take the target as a positional argument instead.
 
@@ -270,7 +270,7 @@ The resulting environment URL is saved to `.flowline`, same as `--env` on `clone
 
 Generates early-bound C# entity types via `pac modelbuilder build` with opinionated defaults. Output lands in `Plugins/Models/`, with no separate assembly and no ILMerge. Running `generate` again fully replaces the folder.
 
-Full guide: [[10-Generate-Early-Bound-Types]]
+Full guide: [[11-Generate-Early-Bound-Types]]
 
 ```bash
 flowline generate
@@ -379,148 +379,19 @@ flowline settings set test cr123_ApiUrl --value https://api.contoso.com
 | `toggle <target> [name]` | Turn one component on or off, or read its state. Omit the name to pick from a list |
 | `set <target> [name]` | Set one environment variable or bind one connection reference, or read it. Omit the name to pick from a list |
 
-The target is `prod`, `uat`, `test`, `dev`, or a URL. Every operation takes `--solution-name` and
-`--dry-run`. `flowline settings` on its own prints the help.
+The target is `prod`, `uat`, `test`, `dev`, or a URL. `flowline settings` on its own prints the help.
 
-### The settings file
+| Option | On | Description |
+|---|---|---|
+| `--solution-name <name>` | all | Solution unique name. Required outside a Flowline project |
+| `--dry-run` | all | Report what would change and write nothing |
+| `--settings-file <path>` | `push`, `pull` | Use this file instead of the role-named one |
+| `--from <zip-or-folder>` | `pull` | Read the solution's components from this zip or unpacked folder |
+| `--type <type>` | `toggle`, `set` | Narrow to one kind. `toggle`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`, `form`, `view`. `set`: `envvar`, `connref` |
+| `--on` / `--off` | `toggle` | Give one. Omit both to read the state |
+| `--value <value>` | `set` | The value, or the connection id to bind. Omit it to read the current value |
 
-Flowline uses `Solution/deploymentSettings.<role>.json` next to your `.cdsproj`, and falls back to
-`Solution/deploymentSettings.json` when there's no file for that role. Commit it.
-
-It's the file `pac solution create-settings` produces, plus sections for component state. Those are
-plain name-to-`true`/`false` maps:
-
-```json
-{
-  "EnvironmentVariables": [
-    { "SchemaName": "cr123_ApiUrl", "Value": "https://api.contoso.com" }
-  ],
-  "ConnectionReferences": [
-    { "LogicalName": "cr123_dataverse", "ConnectionId": "shared-commondataser-863397d0" }
-  ],
-  "CloudFlows": {
-    "Nightly reconciliation": false
-  },
-  "PluginSteps": {
-    "Contoso.Plugins.OnCreate: Create of account": false
-  }
-}
-```
-
-The state sections are `CloudFlows`, `Workflows`, `BusinessRules`, `BusinessProcessFlows`, `Actions`,
-`PluginSteps`, `Forms` and `Views`. Only what the file names is touched; everything else keeps its
-current state. An empty `Value` or `ConnectionId` is skipped.
-
-> [!WARNING]
-> Keep connection ids and environment-specific values out of the shared `deploymentSettings.json`.
-> Every environment reads it, so one environment's values end up in another.
-
-### push
-
-```bash
-flowline settings push test
-flowline settings push prod --dry-run
-```
-
-| Option | Description |
-|---|---|
-| `--settings-file <path>` | Apply this file instead of the role-named one |
-| `--solution-name <name>` | Solution unique name. Required outside a Flowline project |
-| `--dry-run` | Report what would change and write nothing |
-
-Running it twice changes nothing the second time, so it's safe in every pipeline run.
-
-### pull
-
-Writes the file from an environment. Use it to create the first file and to pick up new components.
-
-```bash
-flowline settings pull test
-flowline settings pull
-```
-
-| Option | Description |
-|---|---|
-| `--from <zip-or-folder>` | Read the solution's components from this zip or unpacked folder |
-| `--settings-file <path>` | Write this file instead of the role-named one |
-| `--solution-name <name>` | Solution unique name. Required outside a Flowline project |
-| `--dry-run` | Report what would be written and write nothing |
-
-It merges into the existing file: your values stay, new components are added, and removed ones are
-reported but kept. Only components that are currently off are written, since a `deploy` turns the rest
-on anyway. Forms and views are never captured; add them with `toggle`.
-
-Omit the target to capture several environments at once, one file each. At a terminal it then offers to
-fill in missing variable values and connection bindings.
-
-> [!WARNING]
-> Secrets are never read. A secret environment variable gets `<set-this-secret>` in the file. Fill it in
-> yourself, and don't commit it. Key Vault references are captured as-is.
-
-### Changing one component
-
-Turn a flow on at go-live or off during an incident without editing the file:
-
-```bash
-flowline settings toggle prod "Nightly reconciliation" --off
-flowline settings toggle test "Nightly reconciliation"        # read the state
-flowline settings set test cr123_dataverse --value shared-commondataser-863397d0
-```
-
-| Option | Description |
-|---|---|
-| `--type <type>` | Narrow to one kind. `toggle`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`, `form`, `view`. `set`: `envvar`, `connref` |
-| `--on` / `--off` | On `toggle`. Give one |
-| `--value <value>` | On `set`. The value, or the connection id to bind |
-| `--dry-run` | Report what would change and write nothing |
-
-Leave out `--on`/`--off` or `--value` and it shows the current state, then asks what it should be. Leave
-out the name too and you pick from a list; type `off`, `rule` or part of a name to filter it. On a
-connection reference you pick from the environment's connections. In a non-interactive run it only
-prints.
-
-The list leaves out forms and views unless you pass `--type form` or `--type view`.
-
-This changes the environment, not the file, so the next `settings push` would undo it. At a terminal the
-run offers to update the file to match.
-
-### Forms and views
-
-Use these to switch a release on: deploy the new form or view inactive, then turn it on and the old one
-off when you go live. Address them as `table.name`:
-
-```bash
-flowline settings toggle prod "account.Account v2" --on
-flowline settings toggle prod "account.Account" --off
-```
-
-- Main forms only.
-- A table needs at least one active main form, so turn the new one on before the old one off.
-- A default view can't be turned off. Make another view the default first.
-- After a form change Flowline publishes the table, which also publishes any other pending changes on it.
-
-### Naming components
-
-| Component | Name to use |
-|---|---|
-| Environment variable | Schema name |
-| Connection reference | Logical name |
-| Business process flow | Display name |
-| Business rule, form, view | `table.name` |
-| Everything else | The name `settings pull` writes |
-
-When a name matches more than one component, the run stops and lists them. Pass `--type`, or rename one.
-
-### Standalone
-
-Outside a Flowline project, use a URL and name the solution:
-
-```bash
-flowline settings push https://contoso-test.crm4.dynamics.com/ --solution-name ContosoCustomizations
-flowline settings pull https://contoso-test.crm4.dynamics.com/ --from ContosoCustomizations.zip
-```
-
-`--from` takes the solution name from the zip or folder.
+Full guide: [[09-Settings]]
 
 | Exit code | Meaning |
 |---|---|

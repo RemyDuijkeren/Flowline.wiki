@@ -292,7 +292,7 @@ to confirm the names match before going live.
 > names and no longer match anything in `dist/`. See [[06-Push-WebResources#push]] for how push syncs
 > `dist/` to Dataverse.
 
-See [[09-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
+See [[10-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
 
 ---
 
@@ -436,8 +436,12 @@ Daxif supports enabling or disabling individual plugin steps without a full sync
 Plugin.EnableSolutionPluginSteps(env, solution, enable = false)
 ```
 
-Flowline has no equivalent. Use Plugin Registration Tool or a direct Dataverse API call for
-environment-specific step activation.
+Use `flowline settings toggle`, or list the step in the settings file's `PluginSteps` section so every
+`settings push` applies it. See [[09-Settings]].
+
+```bash
+flowline settings toggle test "Contoso.Plugins.OnCreate: Create of account" --off
+```
 
 ### TypeScript type generation
 

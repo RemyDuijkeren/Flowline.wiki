@@ -5,7 +5,7 @@ annotations straight out of your built `dist/` files and uses them to auto-wire 
 that would otherwise mean a Maker Portal visit: Form Event Handlers, Form Library entries, and web
 resource dependencies. Then it syncs `dist/` to Dataverse to match exactly.
 
-See [[09-WebResources-Project]] for how to scaffold the project and write the scripts themselves, or
+See [[10-WebResources-Project]] for how to scaffold the project and write the scripts themselves, or
 [[05-Push-Plugins-and-Custom-APIs]] for the plugin-side equivalent of this page.
 
 ---
