@@ -12,25 +12,27 @@ pac telemetry disable          # turns it off for Flowline too, and it sticks
 
 Every run sends:
 
-- The command name, its exit code and how long it took
+- The command you typed, with secrets removed, its exit code and how long it took
 - A timing for each phase the command goes through
 - Your operating system, and the Flowline, .NET, PAC CLI and Git versions
-- Whether you're on a CI agent
+- Whether you're on a CI agent, and which one
+- Your project folder, solution name and Git branch
+- Which environments your project configures, and their URLs
 - The run's log lines
 - When a run fails, the full error, including its stack trace
 
 Anything that could name you or a client is replaced by a hash before it leaves: URLs, hostnames,
 email addresses, solution names, Git branch names and the personal parts of file paths. Your machine
-shows up as a random ID created on first use, not as its name or yours.
+shows up as a random ID created on first use.
 
-What a command did to an environment isn't sent. That means no component names, records or solution
-contents.
+Everything Flowline prints goes into the log, so the log lines include what a command reports. A
+component name it prints, like the flow you just turned off, is sent as printed.
 
 ## See what was sent
 
-Flowline writes every run to a log file on your machine. The log lines it sends are the lines in
-that file, hashed the same way. Only the phase timings and the random machine ID travel alongside
-them. So when someone asks what Flowline sends about them, you can open the file and show them.
+Flowline writes every run to a log file on your machine, and that file is what it sends. Every line
+in it goes out, hashed exactly as you see it there. So when someone asks what Flowline
+sends about them, you can open the file and show them.
 
 When a command fails, it prints where the file is:
 
