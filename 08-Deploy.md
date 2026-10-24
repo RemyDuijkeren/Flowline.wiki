@@ -116,10 +116,11 @@ flowline deploy prod --no-backup   # bypass the pre-deploy backup
 
 Plain solution imports are additive, so components removed from the local solution since the last
 deploy don't get removed by the import itself. For **unmanaged** deploys, Flowline diffs the target
-against local `Solution.xml` before import and closes that gap directly:
+against local `Solution.xml` before import and closes that gap directly, the cleanup you'd otherwise only get from a managed upgrade:
 
-- **AUTO components** (plugin assemblies, steps, web resources, custom APIs, workflows) are deleted if solo, or removed from the solution if shared with other solutions.
-- **MANUAL components** (tables, columns, forms, views, roles, connection references, bots) are listed in the report but never touched. Remove them via the Maker Portal.
+- **Code components** (plugin assemblies, steps, step images, custom APIs) are deleted if solo, or removed from the solution if shared with other solutions.
+- **Web resources** are cleaned up the same way, but only when you pass `--force delete-orphans`. Without it they're listed in the report.
+- **Everything else** (tables, columns, forms, views, workflows, roles, connection references, bots) is listed in the report but never touched. Remove them via the Maker Portal.
 
 Every orphan is classified into a risk tier, shown in the report:
 
@@ -130,7 +131,8 @@ Every orphan is classified into a risk tier, shown in the report:
 | **Prio3** | No functional impact if left: everything else |
 
 ```bash
-flowline deploy test --no-delete   # print the orphan report without deleting anything
+flowline deploy test --no-delete               # print the orphan report without deleting anything
+flowline deploy test --force delete-orphans    # also delete orphaned web resources
 ```
 
 **Managed** deploys print this report but delete nothing through it: it previews what the Upgrade

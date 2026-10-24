@@ -399,7 +399,7 @@ post-import state restoration.
 
 | Extended Solution phase | Flowline equivalent |
 |---|---|
-| **PreImport**, deleting plugin steps, assemblies and web resources removed from source | Built into `flowline deploy`. Pass `--no-delete` to only report. See [[08-Deploy#orphan-cleanup]]. |
+| **PreImport**, deleting plugin steps, assemblies and web resources removed from source | Built into `flowline deploy`. Web resources need `--force delete-orphans`. Pass `--no-delete` to only report. See [[08-Deploy#orphan-cleanup]]. |
 | **PostImport**, restoring workflow `statecode`/`statuscode` | `flowline settings push <target>` after `deploy`. See [[09-Settings]] |
 | **PostImport**, reassigning workflow owners across environments | Not planned |
 

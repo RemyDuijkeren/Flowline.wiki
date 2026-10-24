@@ -60,6 +60,7 @@ flowline pull          # pull Dataverse changes back to source
 git commit -m "feat: add validation"
 
 # Promote
+flowline diff v1.2.0   # what changed since the last release
 flowline deploy test
 flowline deploy prod
 ```
