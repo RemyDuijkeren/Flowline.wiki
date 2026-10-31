@@ -181,6 +181,10 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 
 `deploy` has no `dev` target. Use `push` for DEV.
 
+A role target must point at the right kind of environment: `prod` at a Production environment, `test`
+and `uat` at a sandbox. Otherwise `deploy` exits `15` before importing. Pass the URL instead to
+deploy to an environment that's typed otherwise on purpose.
+
 By default, `deploy` imports the **unmanaged** solution. Managed/unmanaged mode is configured via
 `clone --managed`/`pull --managed`, not a `deploy` flag. `deploy` enforces promotion order (DTAP
 gate), confirms before a solution's first import to a target, checks the target for components the

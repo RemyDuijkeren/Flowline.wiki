@@ -28,7 +28,7 @@ synced to DEV yet (exit code 15; run `flowline pull` first, or pass `--force dri
 
 Each step below has its own section further down, with the flag that skips it:
 
-1. **Validate target.** Confirms the environment exists and its managed/unmanaged type matches what you're deploying.
+1. **Validate target.** Confirms the environment exists and its managed/unmanaged type matches what you're deploying. A role target must also point at the right kind of environment: `prod` at a Production environment, `test` and `uat` at a sandbox. Otherwise deploy stops with exit code 15. A URL target isn't type-checked.
 2. **DTAP gate.** The solution must already exist in the nearest predecessor environment, at an equal or higher version. *(`--skip-dtap-check`)*
 3. **Pack** the solution from `Solution/src`.
 4. **Missing-component gate.** Asks the target which components the packed solution needs and it doesn't have, and stops before anything is written. *(`--skip-component-check`)*
