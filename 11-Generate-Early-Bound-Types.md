@@ -88,7 +88,7 @@ Flowline supports multiple generators via `--generator`. The value is saved to `
 | Flag | Backing tool | Output style | Platform |
 |---|---|---|---|
 | `pac` _(default)_ | `pac modelbuilder build` | Microsoft-style (lowercase filenames, `OptionSetValue`) | Cross-platform |
-| `xrmcontext` | [XrmContext v4](https://www.nuget.org/packages/XrmContext) dotnet tool | Modern C# with typed enums, `ServiceContext`, PascalCase | Cross-platform |
+| `xrmcontext` | [XrmContext v4](https://www.nuget.org/packages/XrmContext) dotnet tool (preview, not released yet) | Modern C# with typed enums, `ServiceContext`, PascalCase | Cross-platform |
 | `xrmcontext3` | Delegate.XrmContext v3 F# exe | Same quality as `xrmcontext` but Windows-only | Windows only |
 | `ebg` | [Early Bound Generator V2](https://github.com/daryllabar/DLaB.Xrm.XrmToolBoxTools) in-process | PascalCase, typed enums, `ServiceContext`, one file per entity | Cross-platform |
 

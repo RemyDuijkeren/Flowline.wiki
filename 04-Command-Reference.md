@@ -263,7 +263,7 @@ flowline generate --namespace Contoso.Plugins.Models --extra-tables account,cont
 | `--extra-tables <tables>` | Comma-separated extra tables to include that are not in the solution |
 | `-e`, `--env <role\|url>` | Target environment: `dev` (default), `test`, `uat`, `prod`, or a URL. Only needed to override, or in standalone mode to target an environment other than your active PAC auth profile's. |
 | `-o`, `--output <path>` | Output folder (required outside a Flowline project) |
-| `--generator {pac\|xrmcontext3\|xrmcontext\|ebg}` | Generator to use. `pac` (default) uses `pac modelbuilder build`; `xrmcontext3` uses [Delegate.XrmContext](https://github.com/delegateas/XrmContext) v3 F# exe (Windows only, bridge); `xrmcontext` uses [XrmContext](https://www.nuget.org/packages/XrmContext) v4 dotnet tool (cross-platform); `ebg` runs [Early Bound Generator V2](https://github.com/daryllabar/DLaB.Xrm.XrmToolBoxTools) in-process, with no PAC CLI call and no second sign-in. Saved to `.flowline`. |
+| `--generator {pac\|xrmcontext3\|xrmcontext\|ebg}` | Generator to use. `pac` (default) uses `pac modelbuilder build`; `xrmcontext3` uses [Delegate.XrmContext](https://github.com/delegateas/XrmContext) v3 F# exe (Windows only, bridge); `xrmcontext` uses [XrmContext](https://www.nuget.org/packages/XrmContext) v4 dotnet tool (cross-platform, preview: not released yet); `ebg` runs [Early Bound Generator V2](https://github.com/daryllabar/DLaB.Xrm.XrmToolBoxTools) in-process, with no PAC CLI call and no second sign-in. Saved to `.flowline`. |
 
 ### Standalone generate
 
