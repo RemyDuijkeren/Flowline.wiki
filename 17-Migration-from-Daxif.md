@@ -47,23 +47,23 @@ Replace Daxif for plugin registration, web resource sync, and type generation us
 
 ```bash
 # Plugins only
-flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-org.crm4.dynamics.com
+flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-org.crm4.dynamics.com
 
 # Web resources only
-flowline push MySolution --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
+flowline push --solution-name MySolution --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
 
 # Both at once
-flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
+flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
 
 # Type generation
-flowline generate MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
+flowline generate --solution-name MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
 ```
 
 Run with `--dry-run` first to check the plan matches what Daxif registered.
 
 **Phase 2, project structure** (when you're ready)
 
-Run `flowline clone <solution> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). `--env` is required on this first run. After that, `flowline push` needs no flags.
+Run `flowline clone <solution-name> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). `--env` is required on this first run. After that, `flowline push` needs no flags.
 
 Use `clone`, not `init`: your solution already exists in Dataverse.
 
@@ -400,7 +400,7 @@ post-import state restoration.
 | Extended Solution phase | Flowline equivalent |
 |---|---|
 | **PreImport**, deleting plugin steps, assemblies and web resources removed from source | Built into `flowline deploy`. Web resources need `--force delete-orphans`. Pass `--no-delete` to only report. See [[08-Deploy#orphan-cleanup]]. |
-| **PostImport**, restoring workflow `statecode`/`statuscode` | `flowline settings push <target>` after `deploy`. See [[09-Settings]] |
+| **PostImport**, restoring workflow `statecode`/`statuscode` | `flowline settings apply <target>` after `deploy`. See [[09-Settings]] |
 | **PostImport**, reassigning workflow owners across environments | Not planned |
 
 ---
@@ -421,7 +421,7 @@ Plugin.EnableSolutionPluginSteps(env, solution, enable = false)
 ```
 
 Use `flowline settings toggle`, or list the step in the settings file's `PluginSteps` section so every
-`settings push` applies it. See [[09-Settings]].
+`settings apply` applies it. See [[09-Settings]].
 
 ```bash
 flowline settings toggle test "Contoso.Plugins.OnCreate: Create of account" --off

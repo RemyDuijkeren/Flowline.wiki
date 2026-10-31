@@ -5,11 +5,11 @@ reference bindings, and whether flows, workflows, business rules, business proce
 plugin steps, main forms and public views are on or off. Run it after a `deploy` to finish the job.
 
 ```bash
-flowline settings pull test             # write the settings file from an environment
-flowline settings push test             # apply it
+flowline settings capture test          # write the settings file from an environment
+flowline settings apply test            # apply it
 ```
 
-The target is `prod`, `uat`, `test`, `dev`, or a URL. Every operation takes `--solution-name` and
+The target is `prod`, `uat`, `test`, `dev`, or a full URL, and it comes first. Every operation takes `-n|--solution-name` and
 `--dry-run`. Exit codes are in [[04-Command-Reference#settings]].
 
 ## The settings file
@@ -48,8 +48,8 @@ current state. An empty `Value` or `ConnectionId` is skipped.
 ## Applying the file
 
 ```bash
-flowline settings push test
-flowline settings push prod --dry-run
+flowline settings apply test
+flowline settings apply prod --dry-run
 ```
 
 `--settings-file <path>` applies another file instead of the role-named one.
@@ -58,12 +58,12 @@ Running it twice changes nothing the second time, so it's safe in every pipeline
 
 ## Writing the file
 
-`settings pull` writes the file from an environment. Use it to create the first file and to pick up new
+`settings capture` writes the file from an environment. Use it to create the first file and to pick up new
 components.
 
 ```bash
-flowline settings pull test
-flowline settings pull
+flowline settings capture test
+flowline settings capture
 ```
 
 | Option | Description |
@@ -100,12 +100,13 @@ flowline settings set test cr123_dataverse --value shared-commondataser-863397d0
 
 Leave out `--on`/`--off` or `--value` and it shows the current state, then asks what it should be. Leave
 out the name too and you pick from a list; type `off`, `rule` or part of a name to filter it. On a
-connection reference you pick from the environment's connections. In a non-interactive run it only
-prints.
+connection reference you pick from the environment's connections. In a non-interactive run a read
+only prints, and a write without a name stops with exit 15 and prints your command with `<name>` to
+fill in.
 
 The list leaves out forms and views unless you pass `--type form` or `--type view`.
 
-This changes the environment, not the file, so the next `settings push` would undo it. At a terminal the
+This changes the environment, not the file, so the next `settings apply` would undo it. At a terminal the
 run offers to update the file to match.
 
 ## Forms and views
@@ -131,7 +132,7 @@ flowline settings toggle prod "account.Account" --off
 | Connection reference | Logical name |
 | Business process flow | Display name |
 | Business rule, form, view | `table.name` |
-| Everything else | The name `settings pull` writes |
+| Everything else | The name `settings capture` writes |
 
 When a name matches more than one component, the run stops and lists them. Pass `--type`, or rename one.
 
@@ -141,6 +142,6 @@ Outside a Flowline project, use a URL and pass `--solution-name`. With `--from`,
 from the zip or folder.
 
 ```bash
-flowline settings push https://contoso-test.crm4.dynamics.com/ --solution-name ContosoCustomizations
-flowline settings pull https://contoso-test.crm4.dynamics.com/ --from ContosoCustomizations.zip
+flowline settings apply https://contoso-test.crm4.dynamics.com/ --solution-name ContosoCustomizations
+flowline settings capture https://contoso-test.crm4.dynamics.com/ --from ContosoCustomizations.zip
 ```

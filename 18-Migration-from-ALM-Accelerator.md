@@ -46,7 +46,7 @@ pipeline and manage code-first components separately.
 | Create a brand-new publisher + solution | `flowline init` | DEV-only (Sandbox/Developer); ALM Accelerator has no equivalent, since it assumes the solution exists |
 | Verify connection | `flowline status` | |
 | Service principal auth (CI/CD) | `pac auth create --kind ServicePrincipal` | |
-| Per-env deployment settings (conn refs, env vars) | `flowline settings push <target>` | Run after `deploy`. Reads the `pac solution create-settings` format. See [[09-Settings]] |
+| Per-env deployment settings (conn refs, env vars) | `flowline settings apply <target>` | Run after `deploy`. Reads the `pac solution create-settings` format. See [[09-Settings]] |
 | Solution Checker in pipeline | `flowline deploy` (built-in gate) | Blocks on Critical findings automatically. See [[08-Deploy#solution-checker-gate]] |
 | PR / ADO approval gate | Partial: DTAP version-check | See [DTAP gates](#dtap-gates) |
 | Azure Pipelines YAML templates | Manual, see [Step 5](#step-5-wire-up-cicd) | No generator yet |
@@ -76,13 +76,13 @@ plugins and web resources, so your ALM Acc pipeline keeps running unchanged.
 
 ```bash
 # Plugins only
-flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-dev.crm4.dynamics.com
+flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-dev.crm4.dynamics.com
 
 # Web resources only
-flowline push MySolution --webresources ./WebResources/dist --env https://your-dev.crm4.dynamics.com
+flowline push --solution-name MySolution --webresources ./WebResources/dist --env https://your-dev.crm4.dynamics.com
 
 # Both at once
-flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-dev.crm4.dynamics.com
+flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-dev.crm4.dynamics.com
 ```
 
 Run with `--dry-run` first.

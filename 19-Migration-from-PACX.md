@@ -34,23 +34,23 @@ Replace PACX for plugin registration, web resource sync, and type generation usi
 
 ```bash
 # Plugins only
-flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-org.crm4.dynamics.com
+flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-org.crm4.dynamics.com
 
 # Web resources only
-flowline push MySolution --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
+flowline push --solution-name MySolution --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
 
 # Both at once
-flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
+flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
 
 # Type generation
-flowline generate MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
+flowline generate --solution-name MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
 ```
 
 Run with `--dry-run` first to check the plan matches what PACX registered.
 
 **Phase 2, project structure** (when you're ready)
 
-Run `flowline clone <solution> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root). `--env` is required on this first run. After that, `flowline push` needs no flags.
+Run `flowline clone <solution-name> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root). `--env` is required on this first run. After that, `flowline push` needs no flags.
 
 Use `clone`, not `init`: your solution already exists in Dataverse.
 
@@ -127,7 +127,7 @@ supported attributes including `[CustomApi]`, `[Input]`, and `[Output]`.
 Without a Flowline project, `flowline push` runs standalone:
 
 ```bash
-flowline push MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://contoso-dev.crm4.dynamics.com
+flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://contoso-dev.crm4.dynamics.com
 ```
 
 ---

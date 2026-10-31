@@ -35,7 +35,7 @@ Bootstraps an existing Dataverse solution into a new Git repo. Creates `.flowlin
 flowline clone ContosoSales --env https://contoso.crm4.dynamics.com
 ```
 
-**Interactive mode:** run `clone` with no `[solution]` and no environment configured, and it prompts: first a tenant-wide environment picker, then that environment's **unmanaged** solutions. Picking one confirms the `.flowline` role to save it under, defaulting to DEV. Pass a solution name and `--env` and clone runs without prompting.
+**Interactive mode:** run `clone` with no `[solution-name]` and no environment configured, and it prompts: first a tenant-wide environment picker, then that environment's **unmanaged** solutions. Picking one confirms the `.flowline` role to save it under, defaulting to DEV. Pass a solution name and `--env` and clone runs without prompting.
 
 With several environments already configured and no `--env`, clone asks which one to clone from interactively, or fails non-interactively naming `--env`.
 
@@ -43,7 +43,7 @@ Clone adopts a solution that already exists in Dataverse. To create one, use [`i
 
 | Argument / Option | Description |
 |---|---|
-| `[solution]` | Solution to clone. Omit to pick one interactively |
+| `[solution-name]` | Solution to clone. Omit to pick one interactively |
 | `-e`, `--env <role\|url>` | Environment to clone from: `dev`, `test`, `uat`, `prod`, or a URL, usually PROD, the default source of truth. Omit to use an already-configured environment. A URL not yet in `.flowline` is saved under the role Flowline infers from it (or the role you pick, interactively) |
 | `--managed [true\|false]` | Also clone the managed solution. `--managed` alone means true; `--managed false` means false. Saved to `.flowline` (unmanaged only by default) |
 
@@ -70,13 +70,13 @@ flowline init ContosoSales --env https://contoso-dev.crm4.dynamics.com --publish
 
 | Argument / Option | Description |
 |---|---|
-| `[name]` | Solution **unique name**. `[A-Za-z0-9_]` only, starts with a letter or underscore, at most 65 characters, and not a C# keyword (it becomes the plugin namespace). |
+| `[solution-name]` | Solution **unique name**. `[A-Za-z0-9_]` only, starts with a letter or underscore, at most 65 characters, and not a C# keyword (it becomes the plugin namespace). |
 | `-e`, `--env <role\|url>` | Target DEV environment: `dev` (default), the saved DEV URL, or a DEV environment URL. Omit for a tenant-wide picker listing the Sandbox and Developer environments in your tenant. |
-| `--display-name <text>` | Solution friendly name, at most 256 characters. Defaults to a humanized form of `<name>` (`DWE_Base` → `DWE Base`). |
+| `--display-name <text>` | Solution friendly name, at most 256 characters. Defaults to a humanized form of `<solution-name>` (`DWE_Base` → `DWE Base`). |
 | `--publisher-prefix <prefix>` | Reuses the existing publisher whose customization prefix matches, or creates one. 2 to 8 alphanumeric characters, starts with a letter, and must not start with `mscrm` (reserved by Dataverse). |
 | `--publisher-name <text>` | Friendly name for a **newly created** publisher. Defaults to the prefix. Ignored when the prefix matches an existing publisher. |
 
-Omit `[name]`, `--env`, or `--publisher-prefix` in an interactive session and Flowline prompts for each in turn; with no TTY it fails naming the missing one.
+Omit `[solution-name]`, `--env`, or `--publisher-prefix` in an interactive session and Flowline prompts for each in turn; with no TTY it fails naming the missing one.
 
 **DEV-only.** `init` runs against **Sandbox and Developer environments only**. Need one first? Run `flowline provision dev --env <prod-url>`, or create one in the Power Platform admin center, then re-run `init`.
 
@@ -92,7 +92,7 @@ flowline push
 
 | Argument / Option | Description |
 |---|---|
-| `[solution]` | Solution to push. Required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
+| `-n`, `--solution-name <name>` | Solution to push. Required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
 | `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `plugins`, or `assemblyonly`. Can be specified multiple times. `webresources` covers Form Event Handler registration too. |
 | `-p`, `--plugin-file <path>` | Prebuilt plugin assembly (`.dll`) or plugin package (`.nupkg`), for standalone use |
 | `-w`, `--webresources <path>` | Web resource folder, for standalone use |
@@ -115,9 +115,9 @@ Full guide: [[05-Push-Plugins-and-Custom-APIs]] · [[06-Push-WebResources]]
 [[02-Project-Configuration#project-mode-and-standalone-mode]] for how the two modes compare.
 
 ```bash
-flowline push ContosoSales --plugin-file ./bin/Release/MyPlugins.dll --env https://contoso-dev.crm4.dynamics.com
-flowline push ContosoSales --webresources ./dist --env https://contoso-dev.crm4.dynamics.com
-flowline push ContosoSales --plugin-file ./bin/Release/MyPlugins.dll --webresources ./dist --env https://contoso-dev.crm4.dynamics.com
+flowline push --solution-name ContosoSales --plugin-file ./bin/Release/MyPlugins.dll --env https://contoso-dev.crm4.dynamics.com
+flowline push --solution-name ContosoSales --webresources ./dist --env https://contoso-dev.crm4.dynamics.com
+flowline push --solution-name ContosoSales --plugin-file ./bin/Release/MyPlugins.dll --webresources ./dist --env https://contoso-dev.crm4.dynamics.com
 ```
 
 Standalone rules:
@@ -258,7 +258,7 @@ flowline generate --namespace Contoso.Plugins.Models --extra-tables account,cont
 
 | Argument / Option | Description |
 |---|---|
-| `[solution]` | Solution to generate types for. Required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
+| `-n`, `--solution-name <name>` | Solution to generate types for. Required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
 | `--namespace <ns>` | Model namespace, saved to `.flowline` for future runs |
 | `--extra-tables <tables>` | Comma-separated extra tables to include that are not in the solution |
 | `-e`, `--env <role\|url>` | Target environment: `dev` (default), `test`, `uat`, `prod`, or a URL. Only needed to override, or in standalone mode to target an environment other than your active PAC auth profile's. |
@@ -270,8 +270,8 @@ flowline generate --namespace Contoso.Plugins.Models --extra-tables account,cont
 Use outside a Flowline project by supplying `-o` and the solution name:
 
 ```bash
-flowline generate ContosoSales --namespace Contoso.Plugins.Models -o ./src/Models
-flowline generate ContosoSales --env https://contoso.crm4.dynamics.com --namespace Contoso.Plugins.Models -o ./src/Models
+flowline generate --solution-name ContosoSales --namespace Contoso.Plugins.Models -o ./src/Models
+flowline generate --solution-name ContosoSales --env https://contoso.crm4.dynamics.com --namespace Contoso.Plugins.Models -o ./src/Models
 ```
 
 Without `--env`, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--env` when one is active. An explicit `--env` always wins.
@@ -343,27 +343,27 @@ and whether flows, workflows, business rules, business process flows, actions, p
 and public views are on or off. Run it after a `deploy` to finish the job.
 
 ```bash
-flowline settings push test             # apply the settings file
-flowline settings pull test             # write the settings file from an environment
+flowline settings apply test            # apply the settings file
+flowline settings capture test          # write the settings file from an environment
 flowline settings toggle prod "Nightly reconciliation" --off
 flowline settings set test cr123_ApiUrl --value https://api.contoso.com
 ```
 
 | Operation | What it does |
 |---|---|
-| `push <target>` | Apply the settings file to an environment |
-| `pull [target]` | Write the settings file from an environment. Omit the target to pick from the configured ones |
-| `toggle <target> [name]` | Turn one component on or off, or read its state. Omit the name to pick from a list |
-| `set <target> [name]` | Set one environment variable or bind one connection reference, or read it. Omit the name to pick from a list |
+| `apply <target>` | Apply the settings file to an environment |
+| `capture [target]` | Write the settings file from an environment. Omit the target to pick from the configured ones |
+| `toggle <target> [name]` | Turn one component on or off, or read its state. Omit the name to pick from a list; a script that turns one on or off must name it |
+| `set <target> [name]` | Set one environment variable or bind one connection reference, or read it. Omit the name to pick from a list; a script that sets one must name it |
 
 The target is `prod`, `uat`, `test`, `dev`, or a URL.
 
 | Option | On | Description |
 |---|---|---|
-| `--solution-name <name>` | all | Solution unique name. Required outside a Flowline project. Inside one, leave it out or pass the project's own; a different name is an error |
+| `-n`, `--solution-name <name>` | all | Solution unique name. Required outside a Flowline project. Inside one, leave it out or pass the project's own; a different name is an error |
 | `--dry-run` | all | Report what would change and write nothing |
-| `--settings-file <path>` | `push`, `pull` | Use this file instead of the role-named one |
-| `--from <zip-or-folder>` | `pull` | Read the solution's components from this zip or unpacked folder |
+| `--settings-file <path>` | `apply`, `capture` | Use this file instead of the role-named one |
+| `--from <zip-or-folder>` | `capture` | Read the solution's components from this zip or unpacked folder |
 | `--type <type>` | `toggle`, `set` | Narrow to one kind. `toggle`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`, `form`, `view`. `set`: `envvar`, `connref` |
 | `--on` / `--off` | `toggle` | Give one. Omit both to read the state |
 | `--value <value>` | `set` | The value, or the connection id to bind. Omit it to read the current value |
@@ -374,7 +374,7 @@ Full guide: [[09-Settings]]
 |---|---|
 | `0` | Applied, or already correct |
 | `3` | No settings file, or a name matches nothing |
-| `15` | Invalid input, or a write Dataverse refused |
+| `15` | Invalid input (including a target that isn't a role or URL, or a scripted write with no name), or a write Dataverse refused |
 | `18` | Some components or environments failed |
 | `130` | Cancelled with Esc |
 
@@ -413,7 +413,7 @@ The command looks for a solution file (`.sln` or `.slnx`), and that one fact dec
 ```bash
 cd WebResources && npm install && npm run build
 pac auth create --environment <url>          # if you haven't
-flowline push <solution> --webresources ./WebResources/dist --env <url>
+flowline push --solution-name <solution> --webresources ./WebResources/dist --env <url>
 ```
 
 `scaffold plugins` skips when a plugin project is already there. A solution can hold several plugin projects, so a solution file that already records one doesn't refuse a second; it asks for `--name` to say which one this is.

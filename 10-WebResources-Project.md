@@ -20,7 +20,7 @@ folder without one, you get a generic `WebResources.csproj` and push its output 
 
 ```bash
 pac auth create --environment <url>          # if you haven't
-flowline push <solution> --webresources ./WebResources/dist --env <url>
+flowline push --solution-name <solution> --webresources ./WebResources/dist --env <url>
 ```
 
 `--output` picks the folder to scaffold into; `--name` names the project folder and its `.csproj`.

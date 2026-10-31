@@ -155,8 +155,8 @@ A `.flowline` file covers every folder underneath it, so running from a subfolde
 **Standalone mode** runs `push`, `deploy`, `drift`, and `generate` from a folder outside any Flowline project, with every input passed as a flag:
 
 ```bash
-flowline push ContosoSales --env https://contoso-dev.crm4.dynamics.com --plugin-file ./bin/Release/Contoso.Plugins.dll
-flowline generate ContosoSales --env https://contoso-dev.crm4.dynamics.com -o ./src/Models
+flowline push --solution-name ContosoSales --env https://contoso-dev.crm4.dynamics.com --plugin-file ./bin/Release/Contoso.Plugins.dll
+flowline generate --solution-name ContosoSales --env https://contoso-dev.crm4.dynamics.com -o ./src/Models
 ```
 
 `push` and `generate` treat `--env` as optional: without it, the target is the environment of your currently active resource-specific PAC auth profile.

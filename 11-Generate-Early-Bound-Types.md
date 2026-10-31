@@ -12,8 +12,8 @@ Custom APIs, and puts them in `Plugins/Models/` ready to use in your plugin code
 ## Usage
 
 ```bash
-flowline generate                 # reads solution from .flowline
-flowline generate ContosoSales    # optional — must match the configured solution's UniqueName (case-insensitive), errors on mismatch
+flowline generate                               # reads solution from .flowline
+flowline generate --solution-name ContosoSales  # optional: must match the configured solution's UniqueName (case-insensitive), errors on mismatch
 ```
 
 ## What gets generated
@@ -72,8 +72,8 @@ Passing `--extra-tables` again replaces the saved list.
 `generate` works without a `.flowline` project file. Inputs are provided explicitly (see [[02-Project-Configuration#project-mode-and-standalone-mode]]):
 
 ```bash
-flowline generate ContosoSales -o ./Models
-flowline generate ContosoSales --env https://contoso.crm4.dynamics.com -o ./Models
+flowline generate --solution-name ContosoSales -o ./Models
+flowline generate --solution-name ContosoSales --env https://contoso.crm4.dynamics.com -o ./Models
 ```
 
 Without `--env`, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--env` when one is active.
