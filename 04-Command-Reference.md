@@ -360,7 +360,7 @@ The target is `prod`, `uat`, `test`, `dev`, or a URL.
 
 | Option | On | Description |
 |---|---|---|
-| `--solution-name <name>` | all | Solution unique name. Required outside a Flowline project |
+| `--solution-name <name>` | all | Solution unique name. Required outside a Flowline project. Inside one, leave it out or pass the project's own; a different name is an error |
 | `--dry-run` | all | Report what would change and write nothing |
 | `--settings-file <path>` | `push`, `pull` | Use this file instead of the role-named one |
 | `--from <zip-or-folder>` | `pull` | Read the solution's components from this zip or unpacked folder |
