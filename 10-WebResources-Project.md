@@ -20,7 +20,7 @@ folder without one, you get a generic `WebResources.csproj` and push its output 
 
 ```bash
 pac auth create --environment <url>          # if you haven't
-flowline push --solution-name <solution> --webresources ./WebResources/dist --env <url>
+flowline push webresources --path ./WebResources/dist --solution-name <solution> --env <url>
 ```
 
 `--output` picks the folder to scaffold into; `--name` names the project folder and its `.csproj`.
@@ -83,9 +83,9 @@ dotnet build
 1. **`build:static`** copies `public/` to `dist/` unchanged (images, HTML)
 2. **`build:js`** runs Rollup, compiling every `.ts`/`.js` in `src/` to an IIFE in `dist/`
 
-`flowline push --scope webresources` builds the project by calling `dotnet build`, then syncs `dist/` to Dataverse.
+`flowline push webresources` builds the project by calling `dotnet build`, then syncs `dist/` to Dataverse.
 
-If you already built and tested, `flowline push --scope webresources --no-build` skips the build and
+If you already built and tested, `flowline push webresources --no-build` skips the build and
 pushes the existing `dist/`.
 
 Push refuses to run when `dist/` is missing or empty, since that would delete every web resource.

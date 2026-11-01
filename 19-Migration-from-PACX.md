@@ -12,11 +12,11 @@ This guide covers only where [PACX](https://github.com/neronotte/Greg.Xrm.Comman
 | PACX command | Flowline equivalent |
 |---|---|
 | `pacx auth create` / `pacx auth select` | `pac auth create` / `pac auth select` |
-| `pacx plugin push --path MyPlugin.dll` | `flowline push --scope plugins` |
+| `pacx plugin push --path MyPlugin.dll` | `flowline push plugins` |
 | `pacx plugin step register ...` (per step, manual) | Automatic from `[Step]` attributes |
 | `pacx plugin step enable` / `disable` | `flowline settings toggle <target> <step> --on` / `--off` |
 | `pacx workflow activate` / `deactivate` | `flowline settings toggle <target> <flow> --on` / `--off` |
-| `pacx webresources push` | `flowline push --scope webresources` |
+| `pacx webresources push` / `pacx wr push` | `flowline push webresources` / `flowline push wr` |
 | `pacx webresources push --no-action` | `flowline push --dry-run` |
 | `pacx webresources init` | `flowline clone` / `flowline init` |
 | `pacx publish all` | Built into `flowline push` |
@@ -34,13 +34,10 @@ Replace PACX for plugin registration, web resource sync, and type generation usi
 
 ```bash
 # Plugins only
-flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-org.crm4.dynamics.com
+flowline push plugins --path ./bin/Release/MyPlugins.dll --solution-name MySolution --env https://your-org.crm4.dynamics.com
 
 # Web resources only
-flowline push --solution-name MySolution --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
-
-# Both at once
-flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
+flowline push webresources --path ./WebResources/dist --solution-name MySolution --env https://your-org.crm4.dynamics.com
 
 # Type generation
 flowline generate --solution-name MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
@@ -92,7 +89,7 @@ pacx plugin step register --class "MyPlugin.AccountPreUpdatePlugin" --message Up
 pacx plugin step register --class "MyPlugin.AccountPostCreatePlugin" --message Create --table account --stage PostOperation
 
 # Flowline — push DLL and auto-register all steps from attributes
-flowline push --scope plugins
+flowline push plugins
 ```
 
 ### The key difference: automatic vs manual step registration
@@ -124,10 +121,10 @@ supported attributes including `[CustomApi]`, `[Input]`, and `[Output]`.
 
 ### Standalone push (without a Flowline project)
 
-Without a Flowline project, `flowline push` runs standalone:
+Without a Flowline project, `flowline push plugins --path` runs standalone:
 
 ```bash
-flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://contoso-dev.crm4.dynamics.com
+flowline push plugins --path ./bin/Release/MyPlugins.dll --solution-name MySolution --env https://contoso-dev.crm4.dynamics.com
 ```
 
 ---
@@ -139,7 +136,7 @@ flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.d
 pacx webresources push --solution MySolution
 
 # Flowline
-flowline push --scope webresources
+flowline push webresources
 ```
 
 ### Key differences

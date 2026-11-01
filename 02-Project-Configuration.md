@@ -155,7 +155,7 @@ A `.flowline` file covers every folder underneath it, so running from a subfolde
 **Standalone mode** runs `push`, `deploy`, `drift`, and `generate` from a folder outside any Flowline project, with every input passed as a flag:
 
 ```bash
-flowline push --solution-name ContosoSales --env https://contoso-dev.crm4.dynamics.com --plugin-file ./bin/Release/Contoso.Plugins.dll
+flowline push plugins --path ./bin/Release/Contoso.Plugins.dll --solution-name ContosoSales --env https://contoso-dev.crm4.dynamics.com
 flowline generate --solution-name ContosoSales --env https://contoso-dev.crm4.dynamics.com -o ./src/Models
 ```
 

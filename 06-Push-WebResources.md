@@ -166,7 +166,7 @@ doesn't recognize, Flowline guesses the type and warns you to rename it. If it c
 `flowline push` builds the project, then makes Dataverse match `dist/` exactly.
 
 ```bash
-flowline push --scope webresources
+flowline push webresources
 ```
 
 Or push everything (plugins + web resources) in one step:

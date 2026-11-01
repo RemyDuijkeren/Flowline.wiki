@@ -12,8 +12,8 @@ with no F# scripts.
 
 | Daxif | Flowline |
 |---|---|
-| `Plugin.Sync(env, dll, "", solution)` | `flowline push --scope plugins` |
-| `WebResource.Sync(env, folder, solution)` | `flowline push --scope webresources` |
+| `Plugin.Sync(env, dll, "", solution)` | `flowline push plugins` |
+| `WebResource.Sync(env, folder, solution)` | `flowline push webresources` |
 | Plugin + web resource sync | `flowline push` |
 | `Solution.Export(env, solution, outDir)` | `flowline pull` |
 | `Solution.Import(env, zipPath)` | `flowline deploy test` / `flowline deploy prod` |
@@ -47,13 +47,10 @@ Replace Daxif for plugin registration, web resource sync, and type generation us
 
 ```bash
 # Plugins only
-flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-org.crm4.dynamics.com
+flowline push plugins --path ./bin/Release/MyPlugins.dll --solution-name MySolution --env https://your-org.crm4.dynamics.com
 
 # Web resources only
-flowline push --solution-name MySolution --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
-
-# Both at once
-flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
+flowline push webresources --path ./WebResources/dist --solution-name MySolution --env https://your-org.crm4.dynamics.com
 
 # Type generation
 flowline generate --solution-name MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
@@ -274,7 +271,7 @@ Before: webResources/dg_MySolution/js/utils.js
 After:  WebResources/dist/js/utils.js
 ```
 
-Flowline derives the Dataverse name automatically from `.flowline`. Run `flowline push --scope webresources --dry-run`
+Flowline derives the Dataverse name automatically from `.flowline`. Run `flowline push webresources --dry-run`
 to confirm the names match before going live.
 
 > **Note on case:** Daxif preserves the exact folder name as the unique name prefix. Flowline lowercases
@@ -380,9 +377,9 @@ Replace with Flowline CLI calls:
 
 | Daxif script | Flowline command |
 |---|---|
-| `PluginSyncDev.fsx` | `flowline push --scope plugins` |
-| `WorkflowSyncDev.fsx` | `flowline push --scope plugins` (workflow activities in same assembly) |
-| `WebResourceSyncDev.fsx` | `flowline push --scope webresources` |
+| `PluginSyncDev.fsx` | `flowline push plugins` |
+| `WorkflowSyncDev.fsx` | `flowline push plugins` (workflow activities in same assembly) |
+| `WebResourceSyncDev.fsx` | `flowline push webresources` |
 | `SolutionExportDev.fsx` | `flowline pull` |
 | `SolutionImportArg.fsx` | `flowline deploy <target>` |
 | `SolutionExtract.fsx` | `flowline clone` (first time) / `flowline pull` |

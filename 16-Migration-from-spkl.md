@@ -12,8 +12,8 @@ the same attribute-driven plugin registration and web resource push.
 | spkl | Flowline |
 |---|---|
 | `[CrmPluginRegistration(...)]` | `[Step]`, `[Filter]`, `[PreImage]`, `[PostImage]` |
-| `spkl plugins` | `flowline push --scope plugins` |
-| `spkl webresources` | `flowline push --scope webresources` |
+| `spkl plugins` | `flowline push plugins` |
+| `spkl webresources` | `flowline push webresources` |
 | `spkl plugins` + `spkl webresources` | `flowline push` |
 | `spkl earlybound` | `flowline generate` |
 | `spkl unpack` | `flowline clone` (first time) / `flowline pull` |
@@ -47,13 +47,10 @@ Replace spkl for plugin registration, web resource sync, and type generation usi
 
 ```bash
 # Plugins only
-flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-org.crm4.dynamics.com
+flowline push plugins --path ./bin/Release/MyPlugins.dll --solution-name MySolution --env https://your-org.crm4.dynamics.com
 
 # Web resources only
-flowline push --solution-name MySolution --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
-
-# Both at once
-flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-org.crm4.dynamics.com
+flowline push webresources --path ./WebResources/dist --solution-name MySolution --env https://your-org.crm4.dynamics.com
 
 # Type generation
 flowline generate --solution-name MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
@@ -262,7 +259,7 @@ Convention: `{publisher_prefix}_{solution_name}/{relative_path_under_dist}`
 ### Moving files
 
 1. Copy your web resource files into `WebResources/dist/` maintaining the same subfolder structure.
-2. Run `flowline push --scope webresources --dry-run` to preview what Flowline will create.
+2. Run `flowline push webresources --dry-run` to preview what Flowline will create.
 
 ---
 

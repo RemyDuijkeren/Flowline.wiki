@@ -87,44 +87,58 @@ Omit `[solution-name]`, `--env`, or `--publisher-prefix` in an interactive sessi
 Builds the solution and syncs plugin assemblies and web resources to DEV. Files under `WebResources/dist/` are synced.
 
 ```bash
-flowline push
+flowline push                  # every target the project has
+flowline push plugins          # plugin assemblies, steps and Custom APIs only
+flowline push webresources     # web resources and Form Event Handlers only (alias: wr)
 ```
 
-| Argument / Option | Description |
+Bare `push` pushes every target the project has and skips one the project doesn't have. A named target the project doesn't have is an error.
+
+Every form of `push` takes these options, before or after the target name:
+
+| Option | Description |
 |---|---|
 | `-n`, `--solution-name <name>` | Solution to push. Required outside a Flowline project; optional in project mode, where a passed value is validated against the configured solution (error on mismatch) |
-| `-s`, `--scope <scope>` | Limit scope: `all`, `webresources`, `plugins`, or `assemblyonly`. Can be specified multiple times. `webresources` covers Form Event Handler registration too. |
-| `-p`, `--plugin-file <path>` | Prebuilt plugin assembly (`.dll`) or plugin package (`.nupkg`), for standalone use |
-| `-w`, `--webresources <path>` | Web resource folder, for standalone use |
 | `-e`, `--env <role\|url>` | Target DEV environment: `dev` (default), the saved DEV URL, or a DEV environment URL. Only needed to override, or in standalone mode. |
 | `--no-delete` | Push without deleting Dataverse assets missing from source |
-| `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Every plugin project needs Release output, and a plugin **package** must have been repacked, not only recompiled. No effect in standalone mode (`--plugin-file`/`--webresources`). |
-| `--no-publish` | Skip publishing web resources and Form Event Handlers after the push. Useful when pushing several solutions and publishing once at the end. The last push without the flag, or a `pac solution publish`, publishes them. |
+| `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Every plugin project needs Release output, and a plugin **package** must have been repacked, not only recompiled. No effect in standalone mode. |
 | `--dry-run` | Preview changes without touching Dataverse |
-| `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step, or the plugin package that owns it when the package owns nothing else; see [What push deletes](05-Push-Plugins-and-Custom-APIs#what-push-deletes-with-several-projects)), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](06-Push-WebResources#form-event-registration)), `config`, or `all`. See [Global flags](#global-flags) |
+| `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step, or the plugin package that owns it when the package owns nothing else; see [What push deletes](05-Push-Plugins-and-Custom-APIs#what-push-deletes-with-several-projects)), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](06-Push-WebResources#form-event-registration)), `config`, or `all`. `push plugins` takes only the plugin values and `push webresources` only `delete-form-handlers`; bare `push` takes them all. See [Global flags](#global-flags) |
+
+`push plugins` adds:
+
+| Option | Description |
+|---|---|
+| `-p`, `--path <path>` | Prebuilt plugin assembly (`.dll`) or plugin package (`.nupkg`), for standalone use |
+| `--assembly-only` | Updates only the assembly bytes, skipping step/Custom API registration. Useful for fast iteration when registrations haven't changed. |
+
+`push webresources` adds:
+
+| Option | Description |
+|---|---|
+| `-p`, `--path <path>` | Web resource folder, for standalone use |
+| `--no-publish` | Skip publishing web resources and Form Event Handlers after the push. Useful when pushing several solutions and publishing once at the end. The last push without the flag, or a `pac solution publish`, publishes them. |
 
 **Plugin packaging:** push supports both the classic `.dll` and NuGet plugin packages (`.nupkg`), auto-detected from the build output. Override via `.flowline`'s `PluginPackageMode` key (`Auto`/`Nupkg`/`Dll`).
-
-**`--scope assemblyonly`:** Updates only the assembly bytes, skipping step/Custom API registration. Useful for fast iteration when registrations haven't changed.
 
 Full guide: [[05-Push-Plugins-and-Custom-APIs]] · [[06-Push-WebResources]]
 
 ### Standalone push
 
-`push` works outside a Flowline project, with no `.flowline`, Git repo, or project structure. See
+`push plugins` and `push webresources` work outside a Flowline project, with no `.flowline`, Git repo, or project structure. See
 [[02-Project-Configuration#project-mode-and-standalone-mode]] for how the two modes compare.
 
 ```bash
-flowline push --solution-name ContosoSales --plugin-file ./bin/Release/MyPlugins.dll --env https://contoso-dev.crm4.dynamics.com
-flowline push --solution-name ContosoSales --webresources ./dist --env https://contoso-dev.crm4.dynamics.com
-flowline push --solution-name ContosoSales --plugin-file ./bin/Release/MyPlugins.dll --webresources ./dist --env https://contoso-dev.crm4.dynamics.com
+flowline push plugins --path ./bin/Release/MyPlugins.dll --solution-name ContosoSales --env https://contoso-dev.crm4.dynamics.com
+flowline push webresources --path ./dist --solution-name ContosoSales --env https://contoso-dev.crm4.dynamics.com
 ```
 
 Standalone rules:
+- One target per call: push plugins and web resources with two commands.
 - `--env` is optional: without it, the target is the environment of your currently active resource-specific PAC auth profile. A universal profile carries no environment URL, so pass `--env` when one is active.
-- `--plugin-file` must point to an already-built assembly (`.dll`) or plugin package (`.nupkg`).
-- `--webresources` points at the folder whose files should be synced.
-- Anywhere under a `.flowline` is project mode, so standalone flags can't be used there.
+- `push plugins --path` must point to an already-built assembly (`.dll`) or plugin package (`.nupkg`).
+- `push webresources --path` points at the folder whose files should be synced.
+- Anywhere under a `.flowline` is project mode, so `--path` can't be used there.
 - The target solution must be unmanaged.
 
 ---
@@ -417,7 +431,7 @@ The command looks for a solution file (`.sln` or `.slnx`), and that one fact dec
 ```bash
 cd WebResources && npm install && npm run build
 pac auth create --environment <url>          # if you haven't
-flowline push --solution-name <solution> --webresources ./WebResources/dist --env <url>
+flowline push webresources --path ./WebResources/dist --solution-name <solution> --env <url>
 ```
 
 `scaffold plugins` skips when a plugin project is already there. A solution can hold several plugin projects, so a solution file that already records one doesn't refuse a second; it asks for `--name` to say which one this is.

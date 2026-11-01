@@ -37,8 +37,8 @@ pipeline and manage code-first components separately.
 | Solution import to Test | `flowline deploy test` | Packs from source, imports unmanaged |
 | Solution import to UAT | `flowline deploy uat` | With DTAP version-check gate |
 | Solution import to Prod | `flowline deploy prod` | With DTAP version-check gate |
-| Plugin assembly deployment | `flowline push --scope plugins` | |
-| Web resource deployment | `flowline push --scope webresources` | |
+| Plugin assembly deployment | `flowline push plugins` | |
+| Web resource deployment | `flowline push webresources` | |
 | Plugin + web resource deployment | `flowline push` | |
 | Solution version increment | `flowline pull --bump patch` | Auto before export |
 | Early-bound type generation | `flowline generate` | |
@@ -76,13 +76,10 @@ plugins and web resources, so your ALM Acc pipeline keeps running unchanged.
 
 ```bash
 # Plugins only
-flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --env https://your-dev.crm4.dynamics.com
+flowline push plugins --path ./bin/Release/MyPlugins.dll --solution-name MySolution --env https://your-dev.crm4.dynamics.com
 
 # Web resources only
-flowline push --solution-name MySolution --webresources ./WebResources/dist --env https://your-dev.crm4.dynamics.com
-
-# Both at once
-flowline push --solution-name MySolution --plugin-file ./bin/Release/MyPlugins.dll --webresources ./WebResources/dist --env https://your-dev.crm4.dynamics.com
+flowline push webresources --path ./WebResources/dist --solution-name MySolution --env https://your-dev.crm4.dynamics.com
 ```
 
 Run with `--dry-run` first.
@@ -235,7 +232,7 @@ jobs:
         run: dotnet build Plugins/MySolution.Plugins.csproj -c Release
 
       - name: Push plugins
-        run: flowline push --scope plugins
+        run: flowline push plugins
 
       - name: Deploy to Test
         run: flowline deploy test
@@ -283,7 +280,7 @@ steps:
     displayName: Push plugins
     inputs:
       targetType: inline
-      script: flowline push --scope plugins
+      script: flowline push plugins
 
   - task: PowerShell@2
     displayName: Deploy to Test
