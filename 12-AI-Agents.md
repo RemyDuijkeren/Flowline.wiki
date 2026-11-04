@@ -49,7 +49,7 @@ Codes 3, 4, and 130 follow de facto CLI conventions (curl, git, rsync). Codes 10
 | 20 | WriteTargetOccupied | A file already occupies a path the command would write to: `scaffold` meeting an existing template file, or `--output` pointing at a file rather than a folder | Distinct from 11: nothing is missing or malformed, something valid is in the way. Move the named file aside, or run the command somewhere else |
 | 21 | AssemblyNotRegistered | Deploy completed but a plug-in package holds an assembly with no registration in the target, or one registered with no plugin types | Create the `pluginassembly` record under that package (sandbox isolation, matching version/culture/public key token), then deploy again so the content write populates its plugin types. This repeats every deploy until that record exists |
 | 22 | ChangesFound | `diff --exit-code` or `drift --exit-code` found changes between the two compared points | Not a failure: the comparison ran and something differs. Only returned when `--exit-code` is passed, so a run without it reports changes and still exits 0 |
-| 130 | Cancelled | Ctrl+C / SIGINT, the only way to reach this code | Re-run if needed |
+| 130 | Cancelled | Ctrl+C / SIGINT, the only way to reach this code. A second Ctrl+C quits without waiting for the run to unwind | Re-run if needed |
 
 Codes 2 and 5 are intentionally unused.
 

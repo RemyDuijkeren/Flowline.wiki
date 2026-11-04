@@ -12,13 +12,13 @@ Available on every command:
 |---|---|
 | `-h`, `--help` | Show help for the command |
 | `-v`, `--verbose` | Show detailed command output |
-| `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). `all` approves every hazard a command gates. `config` approves a `.flowline` config overwrite. Each command's section lists the hazards it gates. |
 
-Two more flags appear only on commands that talk to Dataverse (`clone`, `init`, `push`, `pull`, `deploy`, `provision`, `generate`, `drift`, `settings`):
+Three more flags appear only on commands that talk to Dataverse (`clone`, `init`, `push`, `pull`, `deploy`, `provision`, `generate`, `drift`, `settings`):
 
 | Flag | Description |
 |---|---|
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Use it when the cache is stale, after creating a solution or switching PAC auth profiles. |
+| `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). `all` approves every hazard a command gates. `config` approves a `.flowline` config overwrite. Each command's section lists the hazards it gates. |
 | `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking. The switch is not restored afterward. See [[03-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
 
 Telemetry is controlled per machine, not per run: see [[13-Telemetry]].
@@ -45,7 +45,7 @@ Clone adopts a solution that already exists in Dataverse. To create one, use [`i
 |---|---|
 | `[solution-name]` | Solution to clone. Omit to pick one interactively |
 | `-e`, `--env <role\|url>` | Environment to clone from: `dev`, `test`, `uat`, `prod`, or a URL, usually PROD, the default source of truth. Omit to use an already-configured environment. A URL not yet in `.flowline` is saved under the role Flowline infers from it (or the role you pick, interactively) |
-| `--managed [true\|false]` | Also clone the managed solution. `--managed` alone means true; `--managed false` means false. Saved to `.flowline` (unmanaged only by default) |
+| `--managed [true\|false]` | Also clone the managed solution. `--managed` alone means true; `--managed false` turns it off. Omit it to keep the saved value; a new solution starts at false. Saved to `.flowline` |
 
 Every `--env` URL you pass is saved to `.flowline` under its role, regardless of which environment the solution actually gets cloned from. So you can use `clone` to register any environment, not just the source. Re-run it later with just `--env <url>` for a new one (e.g. `flowline clone ContosoSales --env https://contoso-uat.crm4.dynamics.com`) to add it without repeating the rest of the setup.
 
@@ -156,7 +156,7 @@ flowline pull
 | Argument / Option | Description |
 |---|---|
 | `-e`, `--env <role\|url>` | Target DEV environment: `dev` (default), the saved DEV URL, or a DEV environment URL. Only needed to override. |
-| `--managed [true\|false]` | Export and unpack the managed solution in addition to unmanaged. `--managed false` resets to default. Saved to `.flowline` |
+| `--managed [true\|false]` | Export and unpack the managed solution in addition to unmanaged. `--managed` alone means true; `--managed false` turns it off. Omit it to keep the saved value; a new solution starts at false. Saved to `.flowline` |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping (default: `patch`) |
 | `--no-build` | Skip the `dotnet build` validation step after pulling |
 | `-f`, `--force <specifier>` | Approves `dirty` (overwrite uncommitted local `Solution/src/` changes), `config`, or `all`. See [Global flags](#global-flags) |
