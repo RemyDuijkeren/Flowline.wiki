@@ -204,6 +204,45 @@ flowline deploy https://contoso-uat.crm4.dynamics.com --path ContosoSales_unmana
 With a full URL and no project, `deploy` runs standalone. See
 [[04-Command-Reference#standalone-deploy-and-drift]].
 
+## Recording what's deployed
+
+After an import to `test`, `uat` or `prod`, deploy prints the git commands that move a
+`deployed/<role>` tag to the commit it deployed. Flowline doesn't run them. You do, so the tag is
+written with your own git rights:
+
+```bash
+git tag -f -a deployed/prod -m "ContosoSales 1.2.4.0" <commit> && git push -f origin refs/tags/deployed/prod
+```
+
+With the tag pushed, anyone with a clone can see what changed since that deploy, without
+connecting to Dataverse:
+
+```bash
+git fetch --force origin 'refs/tags/deployed/*:refs/tags/deployed/*'
+flowline diff deployed/prod
+```
+
+> [!WARNING]
+> A plain `git fetch` doesn't update a tag that moved. Fetch with the refspec above, or
+> `flowline diff deployed/prod` compares against an old deploy.
+
+A `--path` deploy and a URL target print no commands, because deploy doesn't know the commit or the
+role. In CI, add the step yourself, using the commit the job checked out:
+
+```yaml
+- name: Record deploy
+  run: |
+    git config user.name "github-actions[bot]"
+    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+    git tag -f -a deployed/prod -m "ContosoSales" "$GITHUB_SHA"
+    git push -f origin refs/tags/deployed/prod
+```
+
+An annotated tag needs a git identity, which a fresh CI runner doesn't have, hence the two
+`git config` lines. On Azure Pipelines use `$(Build.SourceVersion)` for the commit. The job needs rights to force-push
+tags: `contents: write` on GitHub Actions, or **Create tag** and **Force push** for the build
+identity on Azure Repos. A tag ruleset that blocks updates also blocks this step.
+
 ## Options
 
 | Option | Description |
