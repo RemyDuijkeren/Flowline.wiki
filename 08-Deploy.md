@@ -29,15 +29,16 @@ synced to DEV yet (exit code 15; run `flowline pull` first, or pass `--force dri
 Each step below has its own section further down, with the flag that skips it:
 
 1. **Validate target.** Confirms the environment exists and its managed/unmanaged type matches what you're deploying. A role target must also point at the right kind of environment: `prod` at a Production environment, `test` and `uat` at a sandbox. Otherwise deploy stops with exit code 15. A URL target isn't type-checked.
-2. **DTAP gate.** The solution must already exist in the nearest predecessor environment, at an equal or higher version. *(`--skip-dtap-check`)*
-3. **Pack** the solution from `Solution/src`.
-4. **Missing-component gate.** Asks the target which components the packed solution needs and it doesn't have, and stops before anything is written. *(`--skip-component-check`)*
-5. **Solution checker gate.** Blocks on any Critical finding. *(`--skip-solution-check`)*
-6. **Pre-deploy backup** of the target environment. *(`--no-backup`)*
-7. **Orphan cleanup (pre-import).** Reports, and for unmanaged solutions also deletes, components no longer in source. *(`--no-delete`)*
-8. **Import.** Runs as a Dataverse Upgrade if the managed solution already exists in the target, otherwise a plain import. Plugin steps and workflows are always activated on import; unmanaged imports also publish all customization changes (see [Managed vs unmanaged](#managed-vs-unmanaged)).
-9. **Orphan cleanup (post-import).** Retries anything deferred by a dependency in step 7.
-10. **Package assembly check (post-import).** Verifies every plugin-bearing assembly in each imported plug-in package actually got registered in the target, and reports what didn't. *(no skip flag)*
+2. **DTAP gate.** The solution must already exist in the nearest predecessor environment, at the same version you're deploying. *(`--skip-dtap-check`)*
+3. **Pending upgrade check.** On a managed upgrade, stops with exit code 15 if the target still holds a staged upgrade from an earlier deploy. See [Pending upgrade](#pending-upgrade).
+4. **Pack** the solution from `Solution/src`.
+5. **Missing-component gate.** Asks the target which components the packed solution needs and it doesn't have, and stops before anything is written. *(`--skip-component-check`)*
+6. **Solution checker gate.** Blocks on any Critical finding. *(`--skip-solution-check`)*
+7. **Pre-deploy backup** of the target environment. *(`--no-backup`)*
+8. **Orphan cleanup (pre-import).** Reports, and for unmanaged solutions also deletes, components no longer in source. *(`--no-delete`)*
+9. **Import.** Runs as a Dataverse Upgrade if the managed solution already exists in the target, otherwise a plain import. Plugin steps and workflows are always activated on import; unmanaged imports also publish all customization changes (see [Managed vs unmanaged](#managed-vs-unmanaged)).
+10. **Orphan cleanup (post-import).** Retries anything deferred by a dependency in step 8.
+11. **Package assembly check (post-import).** Verifies every plugin-bearing assembly in each imported plug-in package actually got registered in the target, and reports what didn't. *(no skip flag)*
 
 ## Managed vs unmanaged
 
@@ -56,6 +57,29 @@ plain import. For unmanaged targets, see [Orphan cleanup](#orphan-cleanup).
 Unmanaged imports also publish all customizations in the target environment (`pac`'s
 `--publish-changes`), so forms, views, and web resources take effect immediately.
 
+## Pending upgrade
+
+A managed upgrade that doesn't finish, because it timed out or failed, leaves a holding solution
+named `<Solution>_Upgrade` in the target. Dataverse blocks every later upgrade until it's gone, so
+`deploy` checks for it before packing and stops with exit code 15. The message names the staged
+version and both fixes, with your solution and environment filled in. Check **Solution history** in
+the target first: the reason the earlier run stopped decides which fix applies.
+
+- **It timed out:** the staged content is fine. Finish the upgrade:
+
+  ```bash
+  pac solution upgrade --solution-name ContosoSales --environment https://contoso-test.crm4.dynamics.com
+  ```
+
+- **It failed:** delete the holding solution, fix the cause in source, and deploy again. Data in
+  anything the staged version added is lost.
+
+  ```bash
+  pac solution delete --solution-name ContosoSales_Upgrade --environment https://contoso-test.crm4.dynamics.com
+  ```
+
+There's no flag to skip this check.
+
 ## First-import confirmation
 
 The first time a solution is imported to a target that doesn't have it yet, `deploy` asks for
@@ -68,7 +92,7 @@ When `.flowline` defines multiple environment URLs, `deploy` enforces promotion 
 
 - **Dev is blocked.** Use `push` and `pull` for DEV.
 - **Existence check.** The solution must already exist in the nearest predecessor (e.g. Test before UAT, UAT before Prod). If it doesn't, deploy blocks.
-- **Version check.** The predecessor's installed version must be ≥ the local version. If it isn't, deploy blocks and shows both version numbers.
+- **Version check.** The predecessor must have exactly the version you're deploying. A newer version there blocks too, so redeploying an older version needs `--skip-dtap-check`. If the versions differ, deploy blocks and shows both version numbers.
 
 ```bash
 flowline deploy prod --skip-dtap-check   # bypass existence and version checks

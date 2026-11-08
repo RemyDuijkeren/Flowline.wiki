@@ -201,7 +201,8 @@ deploy to an environment that's typed otherwise on purpose.
 
 By default, `deploy` imports the **unmanaged** solution. Managed/unmanaged mode is configured via
 `clone --managed`/`pull --managed`, not a `deploy` flag. `deploy` enforces promotion order (DTAP
-gate), confirms before a solution's first import to a target, checks the target for components the
+gate), confirms before a solution's first import to a target, stops a managed upgrade while the target
+still holds a staged one, checks the target for components the
 solution needs and it lacks, runs the solution checker, takes a pre-deploy backup, and cleans up
 orphaned components. See [[08-Deploy]].
 
