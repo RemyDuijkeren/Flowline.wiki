@@ -9,6 +9,9 @@ flowline deploy prod
 flowline deploy https://contoso-staging.crm4.dynamics.com   # or a direct URL
 ```
 
+To build the zip without importing it, for a CI artifact or a hand-off to a customer, use
+`flowline pack`, then import that same file later with `deploy --path`. See [Artifacts](#artifacts).
+
 ## The ALM loop
 
 ```
@@ -189,9 +192,13 @@ Use the Plugin Registration Tool, the maker portal, or a Web API call, once per 
 
 ## Artifacts
 
-Packed solution zips are written to `artifacts/`. `deploy` reuses the last packed zip when nothing's
-changed since in the package folder, the plugin projects, or the WebResources project file, so
-promoting through test → uat → prod builds it once.
+`deploy` packs the solution fresh on every run and writes the zip to `artifacts/` as
+`<Solution>_<version>_managed.zip` (or `_unmanaged.zip`), with the version from `Solution.xml`. It packs
+what's committed in `Solution/src`, not every file on disk, so an ignored or stray file never ends up in
+the zip, and the same commit packs the same files and contents on your machine and on CI.
+
+To build the zip once and import that same file into every environment, use `flowline pack` and
+`deploy --path`.
 
 On Azure Pipelines and GitHub Actions, the packed zip is surfaced automatically.
 Azure Pipelines attaches it as a build artifact (named with the solution's version); GitHub Actions
@@ -209,12 +216,13 @@ exposes its path as step output `artifact-path-<SolutionName>` for your own uplo
     path: ${{ steps.deploy.outputs.artifact-path-ContosoSales }}
 ```
 
-If each DTAP stage runs on its own CI job, pass the artifact explicitly instead of relying on reuse.
-Build it once with `pac solution pack`, then hand that same zip to every stage's `deploy --path`:
+If each DTAP stage runs on its own CI job, pack once with `flowline pack` and hand that same zip to
+every stage's `deploy --path`. `pack` needs no target environment, runs the solution checker, and
+surfaces the zip to the pipeline the same way `deploy` does:
 
 ```bash
-pac solution pack --zipfile artifacts/ContosoSales_unmanaged.zip --folder Solution/src --packagetype Unmanaged
-flowline deploy uat --path artifacts/ContosoSales_unmanaged.zip
+flowline pack
+flowline deploy uat --path artifacts/ContosoSales_1_2_0_0_unmanaged.zip
 ```
 
 That job still needs the repository checked out, because `uat` is a role keyword `deploy` resolves
@@ -222,7 +230,7 @@ through `.flowline`. A job that only downloaded the artifact has neither, and ca
 environment directly instead:
 
 ```bash
-flowline deploy https://contoso-uat.crm4.dynamics.com --path ContosoSales_unmanaged.zip
+flowline deploy https://contoso-uat.crm4.dynamics.com --path ContosoSales_1_2_0_0_unmanaged.zip
 ```
 
 With a full URL and no project, `deploy` runs standalone. See
@@ -283,13 +291,13 @@ See [[04-Command-Reference#deploy]] for the full option reference.
 
 ## Why no solution mapping
 
-Flowline doesn't use `pac solution pack`'s mapping file. `deploy` packs `Solution/src`, which is what
-`pull` captured from DEV. See
+Flowline doesn't use `pac solution pack`'s mapping file. `deploy` and `pack` pack the committed
+`Solution/src`, which is what `pull` captured from DEV. See
 [[14-Philosophy#1-code-flows-up-configuration-flows-down-dev-is-the-verification-gate]].
 
 ### Keeping binaries out of git
 
-Gitignore the build artifacts, then copy them into `Solution/src` after building.
+Gitignore the binaries, then pack them from the build with `--binaries-from-build`.
 
 **1. `.gitignore`:**
 
@@ -306,14 +314,20 @@ Solution/src/WebResources/**
 !Solution/src/WebResources/**/*.data.xml
 ```
 
-**2. Copy build output into `Solution/src` after building, before `flowline deploy`:**
+**2. Pack or deploy with `--binaries-from-build`:**
 
-```
-<plugin assembly .dll>   →  Solution/src/PluginAssemblies/<Assembly>/
-<plugin package .nupkg>  →  Solution/src/pluginpackages/<Package>/package/
-WebResources/dist/**     →  Solution/src/WebResources/<prefix>_<Solution>/
+```bash
+flowline pack --binaries-from-build
+flowline deploy test --binaries-from-build
 ```
 
-`deploy` packs what you copied in. Note this ships what pack time built, not what ran in DEV, the same
-trade `--map` makes, and it only covers *changing existing* components; a brand-new step or web
-resource still needs `push` + `pull` to create its manifest.
+It builds the plugin and WebResources projects the way `push` does, and puts each build output into
+the zip in place of the committed copy. The rest of the solution stays as committed, and your working
+tree isn't touched. The whole repository must be committed, since the build reads more than the
+solution folder. Pass `--no-build` as well when your pipeline already built and tested.
+
+Every pack and deploy needs the flag once the binaries are gitignored: without it, a component whose
+binary isn't committed fails the run. The flag ships what the build produced, not what ran in DEV, so
+it prints a warning saying so. It only covers *changing existing* components: a build output with no
+matching component in the solution fails with a hint to `push` + `pull` first, and so does a
+component in the solution with no build output.

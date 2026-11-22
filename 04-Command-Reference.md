@@ -170,6 +170,32 @@ subsequent pulls include it automatically. Pass `--managed false` to revert.
 
 ---
 
+## pack
+
+Packs the committed solution into a versioned zip without connecting to a target environment. Use it in
+CI to build the artifact once, attach it to a release or hand it to a customer, and import that same
+file later with `deploy --path`.
+
+```bash
+flowline pack
+flowline pack --output ./drop
+flowline pack --binaries-from-build --no-build
+```
+
+| Option | Description |
+|---|---|
+| `-o`, `--output <dir>` | Folder to write the zip to. Default: `artifacts/` next to the solution |
+| `--skip-solution-check` | Skip the solution checker gate |
+| `--binaries-from-build` | Pack plugin and web resource binaries from a fresh build instead of the committed copies. See [[08-Deploy#keeping-binaries-out-of-git]] |
+| `--no-build` | With `--binaries-from-build`: use the existing Release output instead of building |
+| `-f`, `--force <specifier>` | Approves `drift` (pack even though local build output differs from the committed binaries), or `all` |
+
+The zip is `<Solution>_<version>_managed.zip` (or `_unmanaged.zip`), managed or unmanaged as `.flowline`
+sets, with the version from `Solution.xml`. `pack` needs a clean git working tree and packs what's
+committed, not every file on disk. It runs the solution checker, which needs a PAC login but no
+target environment, and fails on Critical findings. On Azure Pipelines and GitHub Actions it surfaces the
+zip the same way `deploy` does; see [[08-Deploy#artifacts]].
+
 ## deploy
 
 Packs the solution from the repo and imports it into the target environment.
@@ -191,6 +217,8 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | `--skip-solution-check` | Skip the solution checker gate |
 | `--no-backup` | Skip the pre-deploy environment backup |
 | `--no-delete` | Report orphan components without deleting them |
+| `--binaries-from-build` | Pack plugin and web resource binaries from a fresh build instead of the committed copies. See [[08-Deploy#keeping-binaries-out-of-git]] |
+| `--no-build` | With `--binaries-from-build`: use the existing Release output instead of building |
 | `-f`, `--force <specifier>` | Approves `drift` (skip drift validation for local-only or plugin-size-mismatch changes), `first-import` (skip the first-import confirmation), or `all`. `config` is not one of `deploy`'s values; see [Global flags](#global-flags) |
 
 `deploy` has no `dev` target. Use `push` for DEV.
@@ -206,10 +234,9 @@ still holds a staged one, checks the target for components the
 solution needs and it lacks, runs the solution checker, takes a pre-deploy backup, and cleans up
 orphaned components. See [[08-Deploy]].
 
-When `--path` is omitted, repeated deploys of unchanged source reuse the last packed artifact instead
-of repacking (build once, promote through test/uat/prod); pass `--path` explicitly for CI pipelines
-that promote across separate jobs/runners. See [[08-Deploy#artifacts]] for details. Pass `--no-cache`
-to bust this reuse cache and force a fresh pack even when the source commit hasn't changed.
+Without `--path`, `deploy` packs the committed solution fresh on every run. To build once and promote
+the same zip through test, uat and prod, run [`pack`](#pack) and pass its zip to `deploy --path`. See
+[[08-Deploy#artifacts]].
 
 `deploy` registers any plugin assembly from an imported plugin package that's missing in the target. See
 [[08-Deploy#package-assembly-check]]. It exits `21` if one is still unregistered after the import, and
