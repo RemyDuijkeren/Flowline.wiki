@@ -58,7 +58,7 @@ git checkout -- Solution/src   # discard the unpacked source
 
 ## Managed solutions
 
-By default, Flowline pulls only the **unmanaged** solution. To deploy managed, pass `--managed` once which will pull unamanged and managed solutions on every subsequent pull:
+By default, Flowline pulls only the **unmanaged** solution. To deploy managed, pass `--managed` once which will pull unmanaged and managed solutions on every subsequent pull:
 
 ```bash
 flowline pull --managed
