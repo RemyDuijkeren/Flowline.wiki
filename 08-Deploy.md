@@ -103,6 +103,13 @@ flowline deploy prod --skip-dtap-check   # bypass existence and version checks
 
 A notice prints when the gate is skipped, identifying which predecessor was bypassed.
 
+The check reads the predecessor, so a CI job that deploys to prod also needs a PAC auth profile for
+that predecessor, and `-a` to let Flowline switch between the two profiles:
+
+```bash
+flowline deploy prod -a
+```
+
 ## Missing-component gate
 
 Before importing, `deploy` asks the target which components the solution needs but doesn't have there
@@ -274,6 +281,39 @@ An annotated tag needs a git identity, which a fresh CI runner doesn't have, hen
 `git config` lines. On Azure Pipelines use `$(Build.SourceVersion)` for the commit. The job needs rights to force-push
 tags: `contents: write` on GitHub Actions, or **Create tag** and **Force push** for the build
 identity on Azure Repos. A tag ruleset that blocks updates also blocks this step.
+
+## Validate against a copy of prod
+
+To prove a release upgrades cleanly before it reaches production, reset TEST to a fresh copy of
+prod and deploy into it:
+
+```bash
+flowline provision test --force overwrite
+flowline deploy test
+flowline deploy prod
+```
+
+`deploy test` then runs against real production state: same version, same data, same
+customizations. With no UAT in `.flowline`, TEST is prod's predecessor, so `deploy prod` then
+passes the [DTAP gate](#dtap-gate) without `--skip-dtap-check`.
+
+A full copy commonly takes tens of minutes and uses storage capacity, so do this per release, not on
+every commit. `--copy minimal` is faster but leaves out data, so data-dependent failures won't show.
+
+## Deploy several solutions in order
+
+With several solutions in one repo, each in its own folder with its own `.flowline`, run `deploy`
+from each folder, base solution first:
+
+```bash
+set -e
+for sln in Core Sales Service; do
+  (cd "solutions/$sln" && flowline deploy test)
+done
+```
+
+`set -e` stops at the first non-zero exit code, so a failed base solution never gets its dependents
+deployed on top. Each folder uses the environments in its own `.flowline`.
 
 ## Options
 

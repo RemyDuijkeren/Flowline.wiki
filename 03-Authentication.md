@@ -93,8 +93,8 @@ After that, any Flowline command works without extra config.
     script: flowline pull   # or push, deploy, generate — any command
 ```
 
-> **Note for Managed Identity / Azure DevOps Federation**: PAC CLI also supports
-> `--managedIdentity` and `--azureDevOpsFederated` for keyless auth.
+> **Note for Managed Identity / GitHub and Azure DevOps Federation**: PAC CLI also supports
+> `--managedIdentity`, `--githubFederated` and `--azureDevOpsFederated` for keyless auth.
 > See [pac auth create](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/auth#pac-auth-create).
 
 ### Run via dnx (no install step)
