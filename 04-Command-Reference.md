@@ -159,6 +159,7 @@ flowline pull
 | `--managed [true\|false]` | Export and unpack the managed solution in addition to unmanaged. `--managed` alone means true; `--managed false` turns it off. Omit it to keep the saved value; a new solution starts at false. Saved to `.flowline` |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping (default: `patch`) |
 | `--no-build` | Skip the `dotnet build` validation step after pulling |
+| `--tidy-connrefs` | Merge duplicate connection references, remove unused ones and rename default names in DEV before the export. At a terminal it asks first; unattended it only merges and removes what's safe. `--force all` doesn't turn it on |
 | `-f`, `--force <specifier>` | Approves `dirty` (overwrite uncommitted local `Solution/src/` changes), `config`, or `all`. See [Global flags](#global-flags) |
 
 By default, Flowline pulls only the **unmanaged** solution.
@@ -167,6 +168,9 @@ subsequent pulls include it automatically. Pass `--managed false` to revert.
 
 > [!WARNING]
 > You need `--managed` if you intend to deploy to other environments (test, UAT, prod) as a managed solution.
+
+Every pull warns when the solution's connection references in DEV have duplicates, unused references
+or default names. `--tidy-connrefs` cleans them up; see [[07-Pull#connection-references]].
 
 ---
 

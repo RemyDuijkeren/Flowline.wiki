@@ -66,6 +66,49 @@ flowline pull --managed
 
 The flag is saved to `.flowline`. To revert, pass `--managed false` which will pull only the unmanaged solution on subsequent pulls.
 
+## Connection references
+
+Every pull checks the solution's connection references in DEV before it exports. When it finds
+duplicates, unused references or default names, it warns with the counts, for example
+`Connection references in DEV: 1 duplicate group on one connection, 2 unused.`, and points you at
+`--tidy-connrefs`. Without the flag nothing changes in DEV and the exit code stays the same.
+
+Pass `--tidy-connrefs` to clean them up. The cleanup runs in DEV before the export, so the result
+lands in the same pull:
+
+```bash
+flowline pull --tidy-connrefs
+```
+
+| Finding | What it means | Cleanup |
+|---|---|---|
+| Duplicates on one connection | References of one connector, bound to the same connection in DEV and in every role settings file you have | Merged: their flows move to the one that stays, the rest are removed |
+| Duplicates on different accounts | Same connector, but bound to different connections somewhere | Merge or keep separate; you choose |
+| Unused | Nothing in the solution uses it | Removed |
+| Default name | The display name the platform generated, ending in `<solution>-<5 hex>` | Renamed to a name you pick or type |
+
+At a terminal, Flowline asks before each kind of change. Unattended, it only merges duplicates on
+one connection and removes unused references, and reports the rest for you to handle at a terminal.
+
+"Same connection" is checked against your role settings files (`Solution/deploymentSettings.<role>.json`,
+see [[09-Settings]]). Unattended, a group isn't merged when a role has no settings file, because
+there's no way to compare the bindings there. A group used by a suspended flow, or by more than one
+canvas app or agent, is never merged.
+
+A removed reference is deleted from DEV. When something outside the solution still uses it, or
+another solution contains it, it's only removed from this solution. Its entries in the settings files
+go too.
+
+> [!WARNING]
+> The cleanup only changes DEV. Copies of removed references stay in TEST, UAT and PROD until
+> `deploy` reports them as orphans. See [[08-Deploy]].
+
+If a step fails, the cleanup stops, nothing is exported, and pull exits with code `18`. The output
+lists what was done and what wasn't. Fix what it names, then run `flowline pull --tidy-connrefs`
+again.
+
+`--force all` doesn't turn the cleanup on; pass `--tidy-connrefs` itself.
+
 ## Version bumping
 
 Increment the solution version as part of pull with `--bump`:
@@ -85,6 +128,7 @@ flowline pull --bump none      # 1.0.0 → 1.0.0 (no change)
 | `--managed [true\|false]` | Export and unpack the managed solution in addition to unmanaged. Only needed on first run; saved to `.flowline` automatically. Pass `--managed false` to revert. |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping |
 | `--no-build` | Skip the `dotnet build` validation step |
+| `--tidy-connrefs` | Merge duplicate connection references, remove unused ones and rename default names in DEV before the export. See [Connection references](#connection-references) |
 
 ## Daily dev loop
 
