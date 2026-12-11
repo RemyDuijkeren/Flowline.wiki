@@ -238,7 +238,8 @@ still holds a staged one, checks the target for components the
 solution needs and it lacks, runs the solution checker, takes a pre-deploy backup, and cleans up
 orphaned components. See [[08-Deploy]].
 
-Without `--path`, `deploy` packs the committed solution fresh on every run. To build once and promote
+Without `--path`, `deploy` packs the committed solution fresh on every run, with the same checks as
+[`pack`](#pack) and before it contacts the target. To build once and promote
 the same zip through test, uat and prod, run [`pack`](#pack) and pass its zip to `deploy --path`. See
 [[08-Deploy#artifacts]].
 
@@ -266,6 +267,7 @@ Standalone rules:
   is rejected.
 - Every other flag works as in project mode. Orphans show as unresolved, since there's no Git history
   to check them against.
+- `deploy` says it's running standalone in the line that names the zip.
 
 ---
 

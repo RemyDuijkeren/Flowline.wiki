@@ -31,10 +31,10 @@ synced to DEV yet (exit code 15; run `flowline pull` first, or pass `--force dri
 
 Each step below has its own section further down, with the flag that skips it:
 
-1. **Validate target.** Confirms the environment exists and its managed/unmanaged type matches what you're deploying. A role target must also point at the right kind of environment: `prod` at a Production environment, `test` and `uat` at a sandbox. Otherwise deploy stops with exit code 15. A URL target isn't type-checked.
-2. **DTAP gate.** The solution must already exist in the nearest predecessor environment, at the same version you're deploying. *(`--skip-dtap-check`)*
-3. **Pending upgrade check.** On a managed upgrade, stops with exit code 15 if the target still holds a staged upgrade from an earlier deploy. See [Pending upgrade](#pending-upgrade).
-4. **Pack** the solution from `Solution/src`.
+1. **Pack** the solution from the repo, with the same checks `pack` runs: a clean tree, the drift check (or the build, with `--binaries-from-build`), then the zip in `artifacts/`. This happens before any environment is contacted. With `--path`, deploy uses the zip you give it instead. Either way, deploy then prints one line naming the zip it imports.
+2. **Validate target.** Confirms the environment exists and its managed/unmanaged type matches what you're deploying. A role target must also point at the right kind of environment: `prod` at a Production environment, `test` and `uat` at a sandbox. Otherwise deploy stops with exit code 15. A URL target isn't type-checked.
+3. **DTAP gate.** The solution must already exist in the nearest predecessor environment, at the version in the zip. *(`--skip-dtap-check`)*
+4. **Pending upgrade check.** On a managed upgrade, stops with exit code 15 if the target still holds a staged upgrade from an earlier deploy. See [Pending upgrade](#pending-upgrade).
 5. **Missing-component gate.** Asks the target which components the packed solution needs and it doesn't have, and stops before anything is written. *(`--skip-component-check`)*
 6. **Solution checker gate.** Blocks on any Critical finding. *(`--skip-solution-check`)*
 7. **Pre-deploy backup** of the target environment. *(`--no-backup`)*
@@ -64,7 +64,7 @@ Unmanaged imports also publish all customizations in the target environment (`pa
 
 A managed upgrade that doesn't finish, because it timed out or failed, leaves a holding solution
 named `<Solution>_Upgrade` in the target. Dataverse blocks every later upgrade until it's gone, so
-`deploy` checks for it before packing and stops with exit code 15. The message names the staged
+`deploy` checks for it before the backup and the solution checker, and stops with exit code 15. The message names the staged
 version and both fixes, with your solution and environment filled in. Check **Solution history** in
 the target first: the reason the earlier run stopped decides which fix applies.
 
