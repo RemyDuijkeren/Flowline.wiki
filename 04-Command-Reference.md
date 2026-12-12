@@ -192,11 +192,12 @@ flowline pack --binaries-from-build --no-build
 | `--skip-solution-check` | Skip the solution checker gate |
 | `--binaries-from-build` | Pack plugin and web resource binaries from a fresh build instead of the committed copies. See [[08-Deploy#keeping-binaries-out-of-git]] |
 | `--no-build` | With `--binaries-from-build`: use the existing Release output instead of building |
-| `-f`, `--force <specifier>` | Approves `drift` (pack even though local build output differs from the committed binaries), or `all` |
+| `-f`, `--force <specifier>` | Approves `drift` (pack even though local build output differs from the committed binaries), `dirty` (pack uncommitted changes, to check that work packs before you commit it), or `all` |
 
 The zip is `<Solution>_<version>_managed.zip` (or `_unmanaged.zip`), managed or unmanaged as `.flowline`
 sets, with the version from `Solution.xml`. `pack` needs a clean git working tree and packs what's
-committed, not every file on disk. It runs the solution checker, which needs a PAC login but no
+committed, not every file on disk. With `--force dirty` it packs what `git add -A` would commit instead,
+and warns that the zip matches no commit. It runs the solution checker, which needs a PAC login but no
 target environment, and fails on Critical findings. On Azure Pipelines and GitHub Actions it surfaces the
 zip the same way `deploy` does; see [[08-Deploy#artifacts]].
 
