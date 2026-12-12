@@ -192,6 +192,7 @@ flowline pack --binaries-from-build --no-build
 | `--skip-solution-check` | Skip the solution checker gate |
 | `--binaries-from-build` | Pack plugin and web resource binaries from a fresh build instead of the committed copies. See [[08-Deploy#keeping-binaries-out-of-git]] |
 | `--no-build` | With `--binaries-from-build`: use the existing Release output instead of building |
+| `--unmanaged` | This run only: pack the unmanaged zip from a managed project, for example for a partner's DEV. Not saved to `.flowline`. Inside this project, `deploy --path` refuses that zip, since the project imports managed |
 | `-f`, `--force <specifier>` | Approves `drift` (pack even though local build output differs from the committed binaries), `dirty` (pack uncommitted changes, to check that work packs before you commit it), or `all` |
 
 The zip is `<Solution>_<version>_managed.zip` (or `_unmanaged.zip`), managed or unmanaged as `.flowline`
