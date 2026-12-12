@@ -83,6 +83,60 @@ the target first: the reason the earlier run stopped decides which fix applies.
 
 There's no flag to skip this check.
 
+## Retry and recovery
+
+An unmanaged solution has no rollback. When a deploy goes wrong, fix forward: correct it in DEV,
+`pull`, and deploy again. The pre-deploy backup is for when data is damaged.
+
+> [!WARNING]
+> Deploying an older commit isn't a rollback. The import only adds and updates, so what the newer
+> version added stays, while orphan cleanup removes its plugins and custom APIs. Fix forward instead.
+
+| Exit code | What happened | Go to |
+|---|---|---|
+| 13, with "Import of … failed" | `pac` reported the import as not completed; its error is printed above | [Retry a deploy that stopped](#retry-a-deploy-that-stopped) |
+| 15, naming a staged upgrade | A managed upgrade didn't finish | [Pending upgrade](#pending-upgrade) |
+| 16 | A Dataverse request got no answer | [Retry a deploy that stopped](#retry-a-deploy-that-stopped) |
+| 18 | Orphan cleanup couldn't remove everything | Fix what the report names, then run the same deploy again |
+
+### Retry a deploy that stopped
+
+A timeout or a cancelled CI job can stop `deploy` while Dataverse is still importing. Before you run it
+again, open **Solution history** in the target. Dataverse runs one solution operation at a time, so a
+second import fails while the first one is still running.
+
+- **The import finished:** run the same deploy again. It imports the same version, runs orphan cleanup
+  and the post-import checks again, and takes a new backup.
+- **The import failed:** Solution history shows why. Fix the cause in DEV, `pull`, and deploy again.
+- **A managed upgrade stopped half way:** see [Pending upgrade](#pending-upgrade).
+
+### Restore the pre-deploy backup
+
+Every deploy backs up the target first and prints the backup's label:
+
+```
+✓ Environment backed up (flowline-deploy-ContosoSales-20261212T054318Z).
+```
+
+The label is the solution name and the time of the deploy, in UTC. A restore overwrites the whole
+environment, so every record written after the backup is lost, not only the solution change.
+
+> In the [Power Platform admin center](https://admin.powerplatform.microsoft.com/), open
+> **Manage** > **Environments**, select the environment, then **Backup & Restore** > **Restore or manage**.
+> On the **Manual** tab, select the backup with that label, select **Restore**, pick the environment to
+> overwrite, and confirm. `pac admin restore` does the same from the command line.
+
+Before you start, from Microsoft's [Back up and restore environments](https://learn.microsoft.com/power-platform/admin/backup-restore-environments):
+
+- You can't restore onto a Production environment directly. Switch it to Sandbox, restore, and switch
+  it back as soon as possible.
+- A backup can be restored about 10 minutes after it was taken. It's kept 7 days, or up to 28 for a
+  production managed environment.
+- Source and target must be in the same region, a managed environment restores only onto another
+  managed environment, and the restore needs 1 GB of free capacity.
+- Afterwards the environment is in administration mode, solution flows are turned off, and connection
+  references need new connections.
+
 ## First-import confirmation
 
 The first time a solution is imported to a target that doesn't have it yet, `deploy` asks for
@@ -140,7 +194,7 @@ flowline deploy prod --skip-solution-check   # bypass the solution checker gate
 
 ## Pre-deploy backup
 
-Before changing anything, `deploy` takes an on-demand backup of the target, on every target. A failed backup stops the deploy.
+Before changing anything, `deploy` takes an on-demand backup of the target, on every target. A failed backup stops the deploy. To use it, see [Restore the pre-deploy backup](#restore-the-pre-deploy-backup).
 
 ```bash
 flowline deploy prod --no-backup   # bypass the pre-deploy backup
