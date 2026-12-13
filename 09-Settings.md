@@ -56,6 +56,35 @@ flowline settings apply prod --dry-run
 
 Running it twice changes nothing the second time, so it's safe in every pipeline run.
 
+### Values from environment variables
+
+Write `${NAME}` in a `Value` or `ConnectionId` to take it from the environment variable `NAME` when the
+file is applied. Use it for API keys in text variables, connection ids, and anything else you don't want
+committed. A variable of type Secret is still skipped; set it in the maker portal.
+
+```json
+{
+  "EnvironmentVariables": [
+    { "SchemaName": "cr123_ApiKey", "Value": "${CRM_API_KEY}" },
+    { "SchemaName": "cr123_ApiUrl", "Value": "https://${API_HOST}/v2" }
+  ],
+  "ConnectionReferences": [
+    { "LogicalName": "cr123_dataverse", "ConnectionId": "${CONN_DATAVERSE}" }
+  ]
+}
+```
+
+```bash
+CRM_API_KEY=... API_HOST=api.contoso.com CONN_DATAVERSE=... flowline settings apply prod
+```
+
+In CI, map your pipeline secrets to those variables. At a terminal, an unset variable is asked for, with
+the input hidden. In a non-interactive run, an unset or empty variable stops the run with exit 15 before
+anything is applied, `--dry-run` included, and the message names every missing variable. Names use letters,
+digits and underscores. Any other `${...}` stops the run with exit 11.
+
+The file keeps the reference: `capture` leaves it as written, and `set` on that component never rewrites it.
+
 ## Writing the file
 
 `settings capture` writes the file from an environment. Use it to create the first file and to pick up new
@@ -79,8 +108,8 @@ Omit the target to capture several environments at once, one file each. At a ter
 fill in missing variable values and connection bindings.
 
 > [!WARNING]
-> Secrets are never read. A secret environment variable gets `<set-this-secret>` in the file. Fill it in
-> yourself, and don't commit it. Key Vault references are captured as-is.
+> Secrets are never read. A secret environment variable gets `<set-this-secret>` in the file, and
+> `settings apply` skips it: set its value in the maker portal. Key Vault references are captured as-is.
 
 ## Changing one component
 
@@ -107,7 +136,7 @@ fill in.
 The list leaves out forms and views unless you pass `--type form` or `--type view`.
 
 This changes the environment, not the file, so the next `settings apply` would undo it. At a terminal the
-run offers to update the file to match.
+run offers to update the file to match. A value the file takes from `${NAME}` is the exception: the run warns, and you update the variable.
 
 ## Forms and views
 
