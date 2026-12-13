@@ -297,6 +297,18 @@ flowline deploy https://contoso-uat.crm4.dynamics.com --path ContosoSales_1_2_0_
 With a full URL and no project, `deploy` runs standalone. See
 [[04-Command-Reference#standalone-deploy-and-drift]].
 
+## Applying settings after a deploy
+
+Deploy doesn't apply the settings file. An imported flow is owned by whoever ran the import, and a
+new flow stays off until its connection references have connections. When the project has a
+settings file for the target role, deploy prints the next command to run:
+
+```bash
+flowline settings apply prod
+```
+
+See [[09-Settings]].
+
 ## Recording what's deployed
 
 After an import to `test`, `uat` or `prod`, deploy prints the git commands that move a
