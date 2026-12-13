@@ -85,6 +85,41 @@ digits and underscores. Any other `${...}` stops the run with exit 11.
 
 The file keeps the reference: `capture` leaves it as written, and `set` on that component never rewrites it.
 
+## Process owner
+
+A cloud flow or classic workflow runs as its owner. When that person leaves and their account is disabled, it
+stops. Set `ProcessOwner` to give every cloud flow and classic workflow in the solution one owner per
+environment:
+
+```json
+{
+  "ProcessOwner": "svc-flows@contoso.com",
+  "CloudFlows": {
+    "Nightly reconciliation": false
+  }
+}
+```
+
+The value is a user's UPN, or an application user's application ID (a GUID). `settings apply` reassigns
+whatever has another owner; a cloud flow keeps its state, and a classic workflow that is on is turned off,
+reassigned and turned back on. Business rules, business process flows and actions are left alone.
+
+- Flowline's identity needs the Change Owner privilege on processes, and Act on Behalf of Another User to turn
+  a reassigned classic workflow back on. System Administrator has both.
+- If the owner isn't in the environment or is disabled, nothing is reassigned and the run exits 18.
+- The owner needs a security role in the environment. A user who owns cloud flows with premium connectors,
+  Dataverse included, also needs a Power Automate Premium license; without it Power Automate refuses the
+  reassignment. Each refused flow keeps its old owner and the run exits 18.
+- An application user that owns flows with premium connectors needs a Process license, a flow group, or a
+  licensed co-owner set as the flow's licensee.
+- A user account shared as a service account is multiplexing when many people's work runs through it. License
+  each of those users, or give the flows a Process license. Microsoft recommends an application user instead.
+- A scheduled or automated flow can take up to seven days to run under the new owner's license. Edit and save
+  the flow to make it immediate.
+
+`capture` never writes `ProcessOwner`; add it by hand. When flows in an environment have more than one owner
+or a disabled one, `capture` and `apply` name them.
+
 ## Writing the file
 
 `settings capture` writes the file from an environment. Use it to create the first file and to pick up new
