@@ -85,6 +85,11 @@ digits and underscores. Any other `${...}` stops the run with exit 11.
 
 The file keeps the reference: `capture` leaves it as written, and `set` on that component never rewrites it.
 
+> [!WARNING]
+> `${NAME}` is Flowline's, not pac's. `pac solution import --settings-file` doesn't replace it: in a `Value`
+> it stores the text `${NAME}` as the value, and in a `ConnectionId` the import fails. Apply a file with
+> `${NAME}` references through `flowline settings apply`, not through pac.
+
 ## Process owner
 
 A cloud flow or classic workflow runs as its owner. When that person leaves and their account is disabled, it
