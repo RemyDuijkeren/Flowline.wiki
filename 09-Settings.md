@@ -39,7 +39,23 @@ plain name-to-`true`/`false` maps:
 
 The state sections are `CloudFlows`, `Workflows`, `BusinessRules`, `BusinessProcessFlows`, `Actions`,
 `PluginSteps`, `Forms` and `Views`. Only what the file names is touched; everything else keeps its
-current state. An empty `Value` or `ConnectionId` is skipped.
+current state.
+
+Environment variables and connection references follow pac's rules:
+
+| In the file | `settings apply` |
+|---|---|
+| A variable with a value, `" "` included | Written |
+| A variable with `"Value": ""` or no `Value` | Stops with exit 11 before connecting, naming the file and every entry |
+| A variable with `"Value": null` | Its value is removed, so the default applies |
+| A connection reference with a `ConnectionId` | Bound |
+| A connection reference with `"ConnectionId": ""` | Left as it is, with a warning |
+| A variable or connection reference that isn't in the solution | Stops with exit 15 before anything is written |
+| A variable or connection reference not in the file | Left as it is |
+
+To keep a variable's current value, delete its entry. `DefaultValue` in the file is ignored; change a
+default in the solution. Comments (`//` and `/* */`) are allowed, but `capture`, `set`, `pull` and
+`toggle` rewrite the file without them, and say so when they do.
 
 > [!WARNING]
 > Keep connection ids and environment-specific values out of the shared `deploymentSettings.json`.
@@ -86,9 +102,9 @@ digits and underscores. Any other `${...}` stops the run with exit 11.
 The file keeps the reference: `capture` leaves it as written, and `set` on that component never rewrites it.
 
 > [!WARNING]
-> `${NAME}` is Flowline's, not pac's. `pac solution import --settings-file` doesn't replace it: in a `Value`
-> it stores the text `${NAME}` as the value, and in a `ConnectionId` the import fails. Apply a file with
-> `${NAME}` references through `flowline settings apply`, not through pac.
+> `${NAME}` and `"Value": null` are Flowline's, not pac's. `pac solution import --settings-file` stores
+> `${NAME}` in a `Value` as text, fails on it in a `ConnectionId`, and rejects a file with a `null` value.
+> Apply a file that uses either through `flowline settings apply`, not through pac.
 
 ## Process owner
 
@@ -140,16 +156,19 @@ flowline settings capture
 | `--from <zip-or-folder>` | Read the solution's components from this zip or unpacked folder |
 | `--settings-file <path>` | Write this file instead of the role-named one |
 
-It merges into the existing file: your values stay, new components are added, and removed ones are
-reported but kept. Only components that are currently off are written, since a `deploy` turns the rest
+It merges into the existing file: your values stay and new components are added. A variable or
+connection reference that left the solution is removed from the file and named in the output; a removed
+flow or other component in a state section is reported but kept. Only components that are currently off are written, since a `deploy` turns the rest
 on anyway. Forms and views are never captured; add them with `toggle`.
 
 Omit the target to capture several environments at once, one file each. At a terminal it then offers to
 fill in missing variable values and connection bindings.
 
 > [!WARNING]
-> Secrets are never read. A secret environment variable gets `<set-this-secret>` in the file, and
-> `settings apply` skips it: set its value in the maker portal. Key Vault references are captured as-is.
+> Secrets stored in Dataverse are never read. Their entry gets an empty `Value`, as `pac solution
+> create-settings` writes it, so `settings apply` stops on it. Delete the entry and set the value in the
+> maker portal; Flowline never writes one. The next `capture` adds the entry back. Key Vault references are
+> captured as-is.
 
 ## Changing one component
 

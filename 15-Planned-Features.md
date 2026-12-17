@@ -16,7 +16,7 @@ the value row holds. Don't run it against a production variable in a pipeline th
 
 ---
 
-## Settings file on deploy, and clearing a value
+## Settings file on deploy
 
 `flowline deploy <env> --settings-file <path>` will hand the settings file to the import and apply the
 rest of it straight after, in the same run.
@@ -28,8 +28,7 @@ Two things in the file are Flowline's, not pac's, and deploy replaces them befor
 | `${NAME}` in a `Value` or `ConnectionId` | Stores the text `${NAME}`, or fails on a connection id | Replaced with the environment variable `NAME` |
 | `"Value": null` | Rejects the whole file | Left out of pac's copy; the variable's current value is removed, so its default applies |
 
-`"Value": null` works with `flowline settings apply` too. A file with either one is for Flowline; don't
-pass it to `pac solution import` yourself.
+A file with either one is for Flowline; don't pass it to `pac solution import` yourself.
 
 ---
 
