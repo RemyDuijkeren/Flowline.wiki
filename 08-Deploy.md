@@ -97,7 +97,8 @@ An unmanaged solution has no rollback. When a deploy goes wrong, fix forward: co
 | 13, with "Import of … failed" | `pac` reported the import as not completed; its error is printed above | [Retry a deploy that stopped](#retry-a-deploy-that-stopped) |
 | 15, naming a staged upgrade | A managed upgrade didn't finish | [Pending upgrade](#pending-upgrade) |
 | 16 | A Dataverse request got no answer | [Retry a deploy that stopped](#retry-a-deploy-that-stopped) |
-| 18 | Orphan cleanup couldn't remove everything | Fix what the report names, then run the same deploy again |
+| 18 | The import landed, but orphan cleanup couldn't remove everything, or the `--settings-file` apply couldn't write some components | Fix what the report names, then run the same deploy again |
+| 19 | The import landed, but a check couldn't finish, or every component in the settings file's state sections was missing from the target | Read the printed reason. For the settings file it usually means the wrong file or the wrong environment |
 
 ### Retry a deploy that stopped
 
@@ -299,15 +300,27 @@ With a full URL and no project, `deploy` runs standalone. See
 
 ## Applying settings after a deploy
 
-Deploy doesn't apply the settings file. An imported flow is owned by whoever ran the import, and a
-new flow stays off until its connection references have connections. When the project has a
-settings file for the target role, deploy prints the next command to run:
+An imported flow is owned by whoever ran the import, and a new flow stays off until its connection
+references have connections. Pass the settings file to deploy, and it imports with it and applies it in
+the same run:
+
+```bash
+flowline deploy prod --settings-file Solution/deploymentSettings.prod.json
+```
+
+The file is checked before anything is packed. An empty `Value` stops with exit 11. A `${NAME}` whose
+environment variable isn't set stops with exit 15. So does a variable or connection reference the
+package doesn't contain. pac then sets the values and connection ids during the import, and
+`settings apply` runs over the same file straight after: owner, and which components are on or off. A
+write that fails after the import exits 18. With `--dry-run`, deploy previews the apply against the
+environment as it is now. See [[09-Settings]] for the file.
+
+Without `--settings-file`, deploy leaves the file alone. When the project has one for the target role,
+it prints the next command to run:
 
 ```bash
 flowline settings apply prod
 ```
-
-See [[09-Settings]].
 
 ## Recording what's deployed
 
@@ -392,6 +405,7 @@ deployed on top. Each folder uses the environments in its own `.flowline`.
 | `--skip-component-check` | Skip the missing-component gate |
 | `--skip-solution-check` | Skip the solution checker gate |
 | `--no-backup` | Skip the pre-deploy environment backup |
+| `--settings-file <path>` | Import with this settings file, then apply it. See [Applying settings after a deploy](#applying-settings-after-a-deploy) |
 
 See [[04-Command-Reference#deploy]] for the full option reference.
 

@@ -223,6 +223,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | `--skip-solution-check` | Skip the solution checker gate |
 | `--no-backup` | Skip the pre-deploy environment backup |
 | `--no-delete` | Report orphan components without deleting them |
+| `--settings-file <path>` | Import with this settings file, then apply it. See [[08-Deploy#applying-settings-after-a-deploy]] |
 | `--binaries-from-build` | Pack plugin and web resource binaries from a fresh build instead of the committed copies. See [[08-Deploy#keeping-binaries-out-of-git]] |
 | `--no-build` | With `--binaries-from-build`: use the existing Release output instead of building |
 | `-f`, `--force <specifier>` | Approves `drift` (skip drift validation for local-only or plugin-size-mismatch changes), `first-import` (skip the first-import confirmation), or `all`. `config` is not one of `deploy`'s values; see [Global flags](#global-flags) |

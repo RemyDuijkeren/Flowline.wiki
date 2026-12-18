@@ -2,7 +2,8 @@
 
 `flowline settings` sets what a solution import doesn't carry: environment variable values, connection
 reference bindings, and whether flows, workflows, business rules, business process flows, actions,
-plugin steps, main forms and public views are on or off. Run it after a `deploy` to finish the job.
+plugin steps, main forms and public views are on or off. Run it after a `deploy` to finish the job, or
+pass the file to `deploy --settings-file` to do both in one run.
 
 ```bash
 flowline settings capture test          # write the settings file from an environment
@@ -104,7 +105,15 @@ The file keeps the reference: `capture` leaves it as written, and `set` on that 
 > [!WARNING]
 > `${NAME}` and `"Value": null` are Flowline's, not pac's. `pac solution import --settings-file` stores
 > `${NAME}` in a `Value` as text, fails on it in a `ConnectionId`, and rejects a file with a `null` value.
-> Apply a file that uses either through `flowline settings apply`, not through pac.
+> Apply a file that uses either through `flowline settings apply` or `flowline deploy --settings-file`, not
+> through pac.
+
+`deploy --settings-file` replaces both before pac sees the file:
+
+| In the file | pac on its own | `deploy --settings-file` |
+|---|---|---|
+| `${NAME}` in a `Value` or `ConnectionId` | Stores the text `${NAME}`, or fails on a connection id | Replaced with the environment variable `NAME` |
+| `"Value": null` | Rejects the whole file | Left out of pac's copy; the apply after the import removes the variable's value, so its default applies |
 
 ## Process owner
 
