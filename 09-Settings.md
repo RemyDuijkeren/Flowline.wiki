@@ -2,7 +2,7 @@
 
 `flowline settings` sets what a solution import doesn't carry: environment variable values, connection
 reference bindings, and whether flows, workflows, business rules, business process flows, actions,
-plugin steps, main forms and public views are on or off. Run it after a `deploy` to finish the job, or
+plugin steps, main forms and public views are on or off, and who owns the solution's flows. Run it after a `deploy` to finish the job, or
 pass the file to `deploy --settings-file` to do both in one run.
 
 ```bash
@@ -18,8 +18,11 @@ The target is `prod`, `uat`, `test`, `dev`, or a full URL, and it comes first. E
 Flowline uses `Solution/deploymentSettings.<role>.json` next to your `.cdsproj`, and falls back to
 `Solution/deploymentSettings.json` when there's no file for that role. Commit it.
 
-It's the file `pac solution create-settings` produces, plus sections for component state. Those are
-plain name-to-`true`/`false` maps:
+It's the file `pac solution create-settings` produces, with its `EnvironmentVariables` and
+`ConnectionReferences` sections, plus sections Flowline adds: `ProcessOwner` (see [Process owner](#process-owner))
+and the component state sections. pac ignores sections it doesn't know, so
+`pac solution import --settings-file` still reads the file. The state sections are plain
+name-to-`true`/`false` maps:
 
 ```json
 {
@@ -39,8 +42,8 @@ plain name-to-`true`/`false` maps:
 ```
 
 The state sections are `CloudFlows`, `Workflows`, `BusinessRules`, `BusinessProcessFlows`, `Actions`,
-`PluginSteps`, `Forms` and `Views`. Only what the file names is touched; everything else keeps its
-current state.
+`PluginSteps`, `Forms` and `Views`. Only what they name is touched; everything else keeps its current
+state.
 
 Environment variables and connection references follow pac's rules:
 
@@ -51,12 +54,12 @@ Environment variables and connection references follow pac's rules:
 | A variable with `"Value": null` | Its value is removed, so the default applies |
 | A connection reference with a `ConnectionId` | Bound |
 | A connection reference with `"ConnectionId": ""` | Left as it is, with a warning |
+| A connection reference with `"ConnectionId": null` | Stops with exit 11 before connecting. Only a variable's `Value` can be `null` |
 | A variable or connection reference that isn't in the solution | Stops with exit 15 before anything is written |
 | A variable or connection reference not in the file | Left as it is |
 
 To keep a variable's current value, delete its entry. `DefaultValue` in the file is ignored; change a
-default in the solution. Comments (`//` and `/* */`) are allowed, but `capture`, `set`, `pull` and
-`toggle` rewrite the file without them.
+default in the solution.
 
 > [!WARNING]
 > Keep connection ids and environment-specific values out of the shared `deploymentSettings.json`.
@@ -73,16 +76,17 @@ flowline settings apply prod --dry-run
 
 Running it twice changes nothing the second time, so it's safe in every pipeline run.
 
-### Values from environment variables
+### Values from shell variables
 
-Write `${NAME}` in a `Value` or `ConnectionId` to take it from the environment variable `NAME` when the
-file is applied. Use it for API keys in text variables, connection ids, and anything else you don't want
-committed. A variable of type Secret is still skipped; set it in the maker portal.
+Write `${NAME}` in a `Value` or `ConnectionId` to take it from the shell variable `NAME` when the file is
+applied. Use it for connection ids, hosts and anything else that differs per environment and shouldn't be
+committed. Keep secrets in a Secret environment variable backed by Azure Key Vault: its `Value` is the Key
+Vault reference, which `capture` writes and `apply` sets like any other value.
 
 ```json
 {
   "EnvironmentVariables": [
-    { "SchemaName": "cr123_ApiKey", "Value": "${CRM_API_KEY}" },
+    { "SchemaName": "cr123_Region", "Value": "${REGION}" },
     { "SchemaName": "cr123_ApiUrl", "Value": "https://${API_HOST}/v2" }
   ],
   "ConnectionReferences": [
@@ -92,12 +96,12 @@ committed. A variable of type Secret is still skipped; set it in the maker porta
 ```
 
 ```bash
-CRM_API_KEY=... API_HOST=api.contoso.com CONN_DATAVERSE=... flowline settings apply prod
+REGION=westeurope API_HOST=api.contoso.com CONN_DATAVERSE=... flowline settings apply prod
 ```
 
-In CI, map your pipeline secrets to those variables. At a terminal, an unset variable is asked for, with
-the input hidden. In a non-interactive run, an unset or empty variable stops the run with exit 15 before
-anything is applied, `--dry-run` included, and the message names every missing variable. Names use letters,
+In CI, map your pipeline variables to them. At an interactive terminal, an unset shell variable is asked
+for, with the input hidden. Without one, an unset or empty shell variable stops the run with exit 15 before
+anything is applied, `--dry-run` included, and the message names every missing one. Names use letters,
 digits and underscores. Any other `${...}` stops the run with exit 11.
 
 The file keeps the reference: `capture` leaves it as written, and `set` on that component never rewrites it.
@@ -112,7 +116,7 @@ The file keeps the reference: `capture` leaves it as written, and `set` on that 
 
 | In the file | pac on its own | `deploy --settings-file` |
 |---|---|---|
-| `${NAME}` in a `Value` or `ConnectionId` | Stores the text `${NAME}`, or fails on a connection id | Replaced with the environment variable `NAME` |
+| `${NAME}` in a `Value` or `ConnectionId` | Stores the text `${NAME}`, or fails on a connection id | Replaced with the shell variable `NAME` |
 | `"Value": null` | Rejects the whole file | Left out of pac's copy; the apply after the import removes the variable's value, so its default applies |
 
 ## Process owner
@@ -169,17 +173,16 @@ It merges into the existing file: your values stay and new components are added.
 connection reference that left the solution is removed from the file and named in the output; a removed
 flow or other component in a state section is reported but kept. A variable with no value in the
 environment is written as `"Value": null` when it has a default, so the file applies as captured; without a
-default it is written as `""`, which `apply` stops on until you fill it in. Only components that are currently off are written, since a `deploy` turns the rest
-on anyway. Forms and views are never captured; add them with `toggle`.
+default it is written as `""`, which `apply` stops on until you fill it in. Only components that are
+currently off are written, since a `deploy` turns the rest on anyway. Forms and views are never captured:
+add them by hand, or switch one with `toggle` and accept the offer to record it (see
+[Interactive mode](#interactive-mode)).
 
-Omit the target to capture several environments at once, one file each. At a terminal it then offers to
-fill in missing variable values and connection bindings.
+When entries still lack a value or a connection, `capture` at an interactive terminal asks whether to fill
+them in now, using the same prompts as `set`. Without one it prints how many still need a value.
 
-> [!WARNING]
-> Secrets stored in Dataverse are never read. Their entry gets an empty `Value`, as `pac solution
-> create-settings` writes it, so `settings apply` stops on it. Delete the entry and set the value in the
-> maker portal; Flowline never writes one. The next `capture` adds the entry back. Key Vault references are
-> captured as-is.
+Omit the target to pick environments from your `.flowline` and capture each into its own file. This needs
+an interactive terminal; without one the run stops with exit 15 and asks for a target.
 
 ## Changing one component
 
@@ -198,16 +201,39 @@ flowline settings set test cr123_ApiUrl --value null                         # b
 | `--on` / `--off` | On `toggle`. Give one |
 | `--value <value>` | On `set`. The value, `null` to clear a variable's value so its default applies, or the connection id to bind |
 
-Leave out `--on`/`--off` or `--value` and it shows the current state, then asks what it should be. Leave
-out the name too and you pick from a list; type `off`, `rule` or part of a name to filter it. On a
-connection reference you pick from the environment's connections. In a non-interactive run a read
-only prints, and a write without a name stops with exit 15 and prints your command with `<name>` to
-fill in.
+Without an interactive terminal, leaving out `--on`/`--off` or `--value` only prints the current state,
+and leaving out the name prints the list, or stops a write with exit 15 and prints your command with
+`<name>` to fill in.
 
-The list leaves out forms and views unless you pass `--type form` or `--type view`.
+This changes the environment, not the file, so the next `settings apply` would undo it. Without an
+interactive terminal, or with `--dry-run`, the run warns when the file says otherwise.
 
-This changes the environment, not the file, so the next `settings apply` would undo it. At a terminal the
-run offers to update the file to match. A value the file takes from `${NAME}` is the exception: the run warns, and you update the variable.
+## Interactive mode
+
+At an interactive terminal, `set` and `toggle` walk you through the change, so you don't need names, ids or
+the file open. Start with just the target:
+
+```bash
+flowline settings set test
+flowline settings toggle prod
+```
+
+1. **Pick the component.** A searchable list of the solution's components, with their current state. Type
+   `off`, `rule` or part of a name to filter it. Forms and views are listed only with `--type form` or
+   `--type view`.
+2. **Choose the change.** `toggle` offers the opposite of the current state. `set` on a variable with a
+   value offers to type a new one, clear it so the default applies, or leave it; a variable without a value
+   asks for one.
+3. **Bind a connection without looking up its id.** `set` on a connection reference lists your connections
+   for that connector. You can also enter an id by hand, or create a new connection: Flowline opens the
+   maker portal's connections page in your browser and lists the connections again once you've made it.
+4. **Keep the file in step.** After the change, Flowline offers to record it in the settings file: add the
+   entry when the file doesn't mention it, or, when the file says otherwise, update the entry or stop
+   declaring it. A value the file takes from `${NAME}` is never rewritten; the run warns, and you update the
+   shell variable.
+
+Give the name or the value on the command line to skip the matching step. `--dry-run` changes nothing and
+offers nothing.
 
 ## Forms and views
 
