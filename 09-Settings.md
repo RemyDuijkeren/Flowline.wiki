@@ -79,9 +79,7 @@ Running it twice changes nothing the second time, so it's safe in every pipeline
 ### Values from shell variables
 
 Write `${NAME}` in a `Value` or `ConnectionId` to take it from the shell variable `NAME` when the file is
-applied. Use it for connection ids, hosts and anything else that differs per environment and shouldn't be
-committed. Keep secrets in a Secret environment variable backed by Azure Key Vault: its `Value` is the Key
-Vault reference, which `capture` writes and `apply` sets like any other value.
+applied.
 
 ```json
 {
@@ -95,14 +93,10 @@ Vault reference, which `capture` writes and `apply` sets like any other value.
 }
 ```
 
-```bash
-REGION=westeurope API_HOST=api.contoso.com CONN_DATAVERSE=... flowline settings apply prod
-```
-
-In CI, map your pipeline variables to them. At an interactive terminal, an unset shell variable is asked
-for, with the input hidden. Without one, an unset or empty shell variable stops the run with exit 15 before
-anything is applied, `--dry-run` included, and the message names every missing one. Names use letters,
-digits and underscores. Any other `${...}` stops the run with exit 11.
+At an interactive terminal, an unset shell variable is asked for, with the input hidden. Without one, an
+unset or empty shell variable stops the run with exit 15 before anything is applied, `--dry-run` included,
+and the message names every missing one. Names use letters, digits and underscores. Any other `${...}`
+stops the run with exit 11.
 
 The file keeps the reference: `capture` leaves it as written, and `set` on that component never rewrites it.
 
