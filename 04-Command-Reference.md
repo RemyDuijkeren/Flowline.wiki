@@ -18,7 +18,7 @@ Three more flags appear only on commands that talk to Dataverse (`clone`, `init`
 | Flag | Description |
 |---|---|
 | `--no-cache` | Re-run all pre-flight checks instead of using cached results. Use it when the cache is stale, after creating a solution or switching PAC auth profiles. |
-| `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). `all` approves every hazard a command gates. `config` approves a `.flowline` config overwrite. Each command's section lists the hazards it gates. |
+| `-f`, `--force <specifier>` | Approve a specific hazard by name; repeatable (`--force x --force y`). `config` approves a `.flowline` config overwrite. Each command's section lists the hazards it gates. |
 | `-a`, `--auto-select-auth-profile` | Automatically switch PAC CLI's active auth profile to match the one Flowline resolved, without asking. The switch is not restored afterward. See [[03-Authentication#keeping-pac-clis-active-profile-in-sync]]. |
 
 Telemetry is controlled per machine, not per run: see [[13-Telemetry]].
@@ -103,7 +103,7 @@ Every form of `push` takes these options, before or after the target name:
 | `--no-delete` | Push without deleting Dataverse assets missing from source |
 | `--no-build` | Skip `dotnet build` and push the existing **Release** artifacts. Every plugin project needs Release output, and a plugin **package** must have been repacked, not only recompiled. No effect in standalone mode. |
 | `--dry-run` | Preview changes without touching Dataverse |
-| `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step, or the plugin package that owns it when the package owns nothing else; see [What push deletes](05-Push-Plugins-and-Custom-APIs#what-push-deletes-with-several-projects)), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](06-Push-WebResources#form-event-registration)), `config`, or `all`. `push plugins` takes only the plugin values and `push webresources` only `delete-form-handlers`; bare `push` takes them all. See [Global flags](#global-flags) |
+| `-f`, `--force <specifier>` | Approves `delete-orphans` (delete an orphaned assembly/step, or the plugin package that owns it when the package owns nothing else; see [What push deletes](05-Push-Plugins-and-Custom-APIs#what-push-deletes-with-several-projects)), `recreate-assembly` (delete-and-recreate an assembly whose identity changed), `delete-form-handlers` (remove an unrecognized [Form Event Handler](06-Push-WebResources#form-event-registration)), or `config`. `push plugins` takes only the plugin values and `push webresources` only `delete-form-handlers`; bare `push` takes them all. See [Global flags](#global-flags) |
 
 `push plugins` adds:
 
@@ -159,8 +159,8 @@ flowline pull
 | `--managed [true\|false]` | Export and unpack the managed solution in addition to unmanaged. `--managed` alone means true; `--managed false` turns it off. Omit it to keep the saved value; a new solution starts at false. Saved to `.flowline` |
 | `--bump <component>` | Version component to increment: `patch`, `minor`, `major`, or `none` to skip bumping (default: `patch`) |
 | `--no-build` | Skip the `dotnet build` validation step after pulling |
-| `--tidy-connrefs` | Merge duplicate connection references, remove unused ones and rename default names in DEV before the export. At a terminal it asks first; unattended it only merges and removes what's safe. `--force all` doesn't turn it on |
-| `-f`, `--force <specifier>` | Approves `dirty` (overwrite uncommitted local `Solution/src/` changes), `config`, or `all`. See [Global flags](#global-flags) |
+| `--tidy-connrefs` | Merge duplicate connection references, remove unused ones and rename default names in DEV before the export. At a terminal it asks first; unattended it only merges and removes what's safe. |
+| `-f`, `--force <specifier>` | Approves `dirty` (overwrite uncommitted local `Solution/src/` changes) or `config`. See [Global flags](#global-flags) |
 
 By default, Flowline pulls only the **unmanaged** solution.
 Pass `--managed` once to also export the managed package; the flag is saved to `.flowline` so all
@@ -193,7 +193,7 @@ flowline pack --binaries-from-build --no-build
 | `--binaries-from-build` | Pack plugin and web resource binaries from a fresh build instead of the committed copies. See [[08-Deploy#keeping-binaries-out-of-git]] |
 | `--no-build` | With `--binaries-from-build`: use the existing Release output instead of building |
 | `--unmanaged` | This run only: pack the unmanaged zip from a managed project, for example for a partner's DEV. Not saved to `.flowline`. Inside this project, `deploy --path` refuses that zip, since the project imports managed |
-| `-f`, `--force <specifier>` | Approves `drift` (pack even though local build output differs from the committed binaries), `dirty` (pack uncommitted changes, to check that work packs before you commit it), or `all` |
+| `-f`, `--force <specifier>` | Approves `drift` (pack even though local build output differs from the committed binaries), `dirty` (pack uncommitted changes, to check that work packs before you commit it) |
 
 The zip is `<Solution>_<version>_managed.zip` (or `_unmanaged.zip`), managed or unmanaged as `.flowline`
 sets, with the version from `Solution.xml`. `pack` needs a clean git working tree and packs what's
@@ -226,7 +226,7 @@ flowline deploy https://contoso-uat.crm4.dynamics.com
 | `--settings-file <path>` | Import with this settings file, then apply it. See [[08-Deploy#applying-settings-after-a-deploy]] |
 | `--binaries-from-build` | Pack plugin and web resource binaries from a fresh build instead of the committed copies. See [[08-Deploy#keeping-binaries-out-of-git]] |
 | `--no-build` | With `--binaries-from-build`: use the existing Release output instead of building |
-| `-f`, `--force <specifier>` | Approves `drift` (skip drift validation for local-only or plugin-size-mismatch changes), `first-import` (skip the first-import confirmation), or `all`. `config` is not one of `deploy`'s values; see [Global flags](#global-flags) |
+| `-f`, `--force <specifier>` | Approves `drift` (skip drift validation for local-only or plugin-size-mismatch changes), `first-import` (skip the first-import confirmation) or `delete-orphans` (delete orphaned components that `deploy` otherwise only reports). `config` is not one of `deploy`'s values; see [Global flags](#global-flags) |
 
 `deploy` has no `dev` target. Use `push` for DEV.
 
@@ -292,9 +292,9 @@ flowline provision uat --env https://contoso.crm4.dynamics.com
 | `-e`, `--env <role\|url>` | Production environment to copy from: `prod` (default, read from `.flowline`) or a URL. Only needed to override. A new URL is saved to `.flowline` as the Production environment once confirmed Production; a non-Production URL or a `dev`/`test`/`uat` keyword is refused. |
 | `--copy <type>` | Copy type: `minimal` (no data) or `full` (with data). Default: `minimal` for `dev`, `full` for `test` and `uat`. |
 | `--suffix <text>` | Target URL/display-name suffix (default: role name, e.g. `Dev`/`Test`/`UAT`) |
-| `-f`, `--force <specifier>` | Approves `overwrite` (overwrite an existing target environment), `config`, or `all`. See [Global flags](#global-flags) |
+| `-f`, `--force <specifier>` | Approves `overwrite` (overwrite an existing target environment) or `config`. See [Global flags](#global-flags) |
 
-An existing target environment is left untouched by default: interactively, provision asks to confirm the overwrite; non-interactively it fails (exit `17`) naming `--force overwrite`. `--force all` also covers it.
+An existing target environment is left untouched by default: interactively, provision asks to confirm the overwrite; non-interactively it fails (exit `17`) naming `--force overwrite`.
 
 The resulting environment URL is saved to `.flowline`, same as `--env` on `clone`.
 
@@ -409,7 +409,7 @@ flowline settings set test cr123_ApiUrl --value https://api.contoso.com
 | `apply <target>` | Apply the settings file to an environment |
 | `capture [target]` | Write the settings file from an environment. Omit the target to pick from the configured ones |
 | `toggle <target> [name]` | Turn one component on or off, or read its state. Omit the name to pick from a list; a script that turns one on or off must name it |
-| `set <target> [name]` | Set one environment variable or bind one connection reference, or read it. Omit the name to pick from a list; a script that sets one must name it |
+| `set <target> [name]` | Set one environment variable or bind one connection reference, or read it. `--value null` clears a variable's value so its default applies. Omit the name to pick from a list; a script that sets one must name it |
 
 The target is `prod`, `uat`, `test`, `dev`, or a URL.
 

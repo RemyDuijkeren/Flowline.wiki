@@ -56,7 +56,7 @@ Environment variables and connection references follow pac's rules:
 
 To keep a variable's current value, delete its entry. `DefaultValue` in the file is ignored; change a
 default in the solution. Comments (`//` and `/* */`) are allowed, but `capture`, `set`, `pull` and
-`toggle` rewrite the file without them, and say so when they do.
+`toggle` rewrite the file without them.
 
 > [!WARNING]
 > Keep connection ids and environment-specific values out of the shared `deploymentSettings.json`.
@@ -167,7 +167,9 @@ flowline settings capture
 
 It merges into the existing file: your values stay and new components are added. A variable or
 connection reference that left the solution is removed from the file and named in the output; a removed
-flow or other component in a state section is reported but kept. Only components that are currently off are written, since a `deploy` turns the rest
+flow or other component in a state section is reported but kept. A variable with no value in the
+environment is written as `"Value": null` when it has a default, so the file applies as captured; without a
+default it is written as `""`, which `apply` stops on until you fill it in. Only components that are currently off are written, since a `deploy` turns the rest
 on anyway. Forms and views are never captured; add them with `toggle`.
 
 Omit the target to capture several environments at once, one file each. At a terminal it then offers to
@@ -187,13 +189,14 @@ Turn a flow on at go-live or off during an incident without editing the file:
 flowline settings toggle prod "Nightly reconciliation" --off
 flowline settings toggle test "Nightly reconciliation"        # read the state
 flowline settings set test cr123_dataverse --value shared-commondataser-863397d0
+flowline settings set test cr123_ApiUrl --value null                         # back to the default
 ```
 
 | Option | Description |
 |---|---|
 | `--type <type>` | Narrow to one kind. `toggle`: `flow`, `workflow`, `rule`, `bpf`, `action`, `plugin`, `form`, `view`. `set`: `envvar`, `connref` |
 | `--on` / `--off` | On `toggle`. Give one |
-| `--value <value>` | On `set`. The value, or the connection id to bind |
+| `--value <value>` | On `set`. The value, `null` to clear a variable's value so its default applies, or the connection id to bind |
 
 Leave out `--on`/`--off` or `--value` and it shows the current state, then asks what it should be. Leave
 out the name too and you pick from a list; type `off`, `rule` or part of a name to filter it. On a

@@ -107,8 +107,6 @@ If a step fails, the cleanup stops, nothing is exported, and pull exits with cod
 lists what was done and what wasn't. Fix what it names, then run `flowline pull --tidy-connrefs`
 again.
 
-`--force all` doesn't turn the cleanup on; pass `--tidy-connrefs` itself.
-
 ## Version bumping
 
 Increment the solution version as part of pull with `--bump`:
