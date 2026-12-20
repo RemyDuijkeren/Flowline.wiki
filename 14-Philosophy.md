@@ -17,11 +17,11 @@ That's also why Flowline doesn't use the mapping file of `pac solution pack --ma
 
 ## 2. Drift is structural, not a discipline failure
 
-The mainstream position holds that drift is *preventable*: keep source control as the origin, forbid manual edits upstream, work "professionally", and you won't have drift. That position makes perfect human discipline a load-bearing component of the architecture. When drift happens anyway, and it does, because makers edit portals, admins hotfix production, flows get toggled and connection references rebind, the framework has no answer except to blame insufficient rigour.
+The usual advice is that drift is preventable: keep source control as the origin, forbid manual edits in environments, work professionally. But makers edit in the portal, admins hotfix production, flows get turned off and connection references rebind. When drift happens anyway, the framework has no answer except to blame insufficient rigour.
 
-Flowline treats drift as a structural property of a platform where authoring happens *in environments*, not as a failure to be scolded. The tool's job is to absorb it: refresh DEV from production, detect drift, gate deploys on it. Saying "drift is normal" sounds like admitting sloppiness, which is exactly why the position goes undefended. It shouldn't be.
+Flowline treats drift as a given on a platform where people author in environments. The tool's job is to handle it: `provision` refreshes DEV from production, `drift` compares any environment with source, and `deploy` stops when your build differs from what was tested in DEV.
 
-This is why production is the real master branch. `provision` copies prod into dev, test or uat and refuses to overwrite a production environment, so the master branch is read-only by construction. `provision` is the branch-from-master operation, DEV is a working copy refreshable from master on demand, and `push` → `pull` → `deploy` is the promote-back path. Flowline doesn't merely tolerate prod-as-master. It's the only direction the tool permits environment state to flow.
+That's also why production is the master branch. `provision` copies production into dev, test or uat and refuses to overwrite a Production environment. DEV is a branch you refresh from production whenever you need to, and `push`, `pull` and `deploy` bring the changes back.
 
 ## 3. Version at export time, not at pack time
 
