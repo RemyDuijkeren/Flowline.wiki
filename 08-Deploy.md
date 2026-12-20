@@ -413,9 +413,11 @@ See [[04-Command-Reference#deploy]] for the full option reference.
 
 ## Why no solution mapping
 
-Flowline doesn't use `pac solution pack`'s mapping file. `deploy` and `pack` pack the committed
-`Solution/src`, which is what `pull` captured from DEV. See
-[[14-Philosophy#1-code-flows-up-customization-flows-down-dev-is-the-verification-gate]].
+Flowline doesn't use `pac solution pack`'s mapping file. By default `deploy` and `pack` pack the
+committed `Solution/src`, which is what `pull` captured from DEV. See
+[[14-Philosophy#1-code-flows-up-customization-flows-down-dev-is-the-verification-gate]] for why. If you
+want the binaries built from source instead, which is what a mapping file is for, use
+`--binaries-from-build`, below.
 
 ### Keeping binaries out of git
 
