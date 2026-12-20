@@ -2,7 +2,7 @@
 
 Flowline is opinionated. Every design decision traces back to a small set of convictions about what good Dataverse developer tooling looks like. This page states them.
 
-## 1. Code flows up, configuration flows down: DEV is the verification gate
+## 1. Code flows up, customization flows down: DEV is the verification gate
 
 The source-centric mantra, "source is always the truth, pack from local source and import", breaks down in Dataverse. Entities, forms, views, relationships and workflows cannot be authored from source files. They are created in the environment and snapshotted into source control. Pretending otherwise is the inconsistency.
 
@@ -13,11 +13,11 @@ AI is starting to move authoring off the maker portal: an agent can conjure tabl
 Flowline uses a dual-flow model instead:
 
 - **Code assets** (plugins, web resources) flow **up**. `push` deploys the locally built DLL and web resources to DEV. Source drives Dataverse for these. Plugin steps, step images and web resources missing from source are deleted on push, so the code side is genuinely source-driven.
-- **Dataverse configuration** (entities, forms, views, workflows, relationships) flows **down**. `pull` snapshots the DEV environment state and commits it to source control. The environment is the truth here. You cannot write entity definitions from files into Dataverse; you capture what the environment already knows.
+- **Dataverse customization** (entities, forms, views, workflows, relationships) flows **down**. `pull` snapshots the DEV environment state and commits it to source control. The environment is the truth here. You cannot write entity definitions from files into Dataverse; you capture what the environment already knows.
 
 Deploy time is where that split pays off. `deploy` packs from `Solution/src/`, which holds the DLL captured during the last `pull`, not the current local build. That DLL was pushed to DEV, verified there, and snapshotted back. Deploy promotes what was tested, not what was built last. If you changed code after the last push but before deploy, the tested artifact is what ships.
 
-The source-centric counterargument is reproducible builds: given source, reconstruct the artifact. That holds in general software engineering, but in Dataverse you are already environment-dependent for configuration. Flowline's model is at least internally consistent, because everything flows through DEV. Git sits in the middle as the audit trail of verified states, not as the authoring surface for Dataverse configuration.
+The source-centric counterargument is reproducible builds: given source, reconstruct the artifact. That holds in general software engineering, but in Dataverse you are already environment-dependent for customization. Flowline's model is at least internally consistent, because everything flows through DEV. Git sits in the middle as the audit trail of verified states, not as the authoring surface for Dataverse customization.
 
 This is also why `deploy` has no equivalent of `pac solution pack`'s `--map` option. The solution is *already* a snapshot. Forms, views and business rules exist only as exported XML, regenerable from nothing. `--map` says everything in that snapshot is trustworthy except the one component hardest to verify: you can diff and read a form's XML, you cannot read a compiled DLL. It swaps the one artifact nobody can eyeball for a binary compiled a second time and never executed. Carving that exception into the snapshot model is backwards, not neutral. See [[08-Deploy#why-no-solution-mapping]] for the concrete mechanics.
 

@@ -413,7 +413,7 @@ See [[04-Command-Reference#deploy]] for the full option reference.
 
 Flowline doesn't use `pac solution pack`'s mapping file. `deploy` and `pack` pack the committed
 `Solution/src`, which is what `pull` captured from DEV. See
-[[14-Philosophy#1-code-flows-up-configuration-flows-down-dev-is-the-verification-gate]].
+[[14-Philosophy#1-code-flows-up-customization-flows-down-dev-is-the-verification-gate]].
 
 ### Keeping binaries out of git
 
