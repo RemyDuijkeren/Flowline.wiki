@@ -25,6 +25,8 @@ Flowline reverses that thinking: production is the master. `provision` copies pr
 
 So Flowline treats drift as a given, not as something to scold. `drift` compares any environment with source, and `deploy` stops when your build differs from what was tested in DEV.
 
+It also means a customer's own customizations stay unmanaged in production, so DEV can branch from it and keep editing them. See [§4](#4-unmanaged-is-a-legitimate-professional-choice).
+
 ## 3. Version at export time, not at pack time
 
 A solution's version is metadata *inside* the snapshot, exported from the environment alongside the forms and views. That leaves two moments you could assign it: at export, in the environment, the way the platform does it, or at pack time, stamped into build output on a CI runner. Flowline versions at export. `pull` bumps the version in DEV before pulling the snapshot down, so the committed `Solution.xml` *is* the shipped version. Both come from one snapshot, so the repo can't lie about what shipped.
