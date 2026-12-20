@@ -3,7 +3,8 @@
 <!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From spkl" section. An edit to either side should prompt a check of the other. -->
 
 This guide moves an existing [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl) project to Flowline. Flowline covers
-the same attribute-driven plugin registration and web resource push.
+the same attribute-driven plugin registration and web resource push, plus solution export, deploy and
+per-environment settings.
 
 ---
 
@@ -12,15 +13,17 @@ the same attribute-driven plugin registration and web resource push.
 | spkl | Flowline |
 |---|---|
 | `[CrmPluginRegistration(...)]` | `[Step]`, `[Filter]`, `[PreImage]`, `[PostImage]` |
+| `[CrmPluginRegistration("dev1_MyApi")]` on a Custom API | `[CustomApi]` |
 | `spkl plugins` | `flowline push plugins` |
 | `spkl webresources` | `flowline push webresources` |
 | `spkl plugins` + `spkl webresources` | `flowline push` |
 | `spkl earlybound` | `flowline generate` |
 | `spkl unpack` | `flowline clone` (first time) / `flowline pull` |
+| `spkl pack` | `flowline pack` |
 | `spkl import` | `flowline deploy` |
 | `spkl whoami` | `flowline status` |
-| `spkl instrument` | No equivalent. `flowline clone` only covers the web resource side |
-| `spkl.json` | `.flowline` (environment URLs only) |
+| `spkl instrument` | No equivalent |
+| `spkl.json` | `.flowline` (environment URLs and generate options) |
 | Windows Credential Manager / connection strings | `pac auth create` |
 
 ---
@@ -29,74 +32,50 @@ the same attribute-driven plugin registration and web resource push.
 
 - [ ] Install PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool`
 - [ ] Install Flowline: `dotnet tool install --global Flowline`
-- [ ] Authenticate: `pac auth create --environment https://your-org.crm4.dynamics.com`
+- [ ] Authenticate to DEV: `pac auth create --environment https://your-dev.crm4.dynamics.com`
 - [ ] Verify: `flowline status`
 
-Remove the `spkl` NuGet package from your project **after** you have replaced all `[CrmPluginRegistration]`
-attributes, and both packages can coexist during migration.
+For CI, use a service principal. See [[03-Authentication#cicd-with-a-service-principal]].
 
 ---
 
-## Two-phase migration strategy
+## Two phases
 
-You can do it in one pass, but two phases change one thing at a time.
+**Phase 1: registration.** Convert your plugin classes to Flowline attributes and push to DEV in
+standalone mode, from your existing folders. spkl's `unpack` and `import` keep running.
 
-**Phase 1, standalone** (no project restructuring required)
+**Phase 2: project.** Run `flowline clone` to adopt the Flowline project, then `pull` and `deploy`
+replace the rest of spkl.
 
-Replace spkl for plugin registration, web resource sync, and type generation using standalone mode, with no `.flowline` and no restructuring. Run these from a folder that is **not** under a `.flowline` file.
-
-```bash
-# Plugins only
-flowline push plugins --path ./bin/Release/MyPlugins.dll --solution-name MySolution --env https://your-org.crm4.dynamics.com
-
-# Web resources only
-flowline push webresources --path ./WebResources/dist --solution-name MySolution --env https://your-org.crm4.dynamics.com
-
-# Type generation
-flowline generate --solution-name MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
-```
-
-Run with `--dry-run` first to check the plan matches what spkl registered.
-
-**Phase 2, project structure** (when you're ready)
-
-Run `flowline clone <solution-name> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). `--env` is required on this first run. After that, `flowline push` needs no flags.
-
-Use `clone`, not `init`: your solution already exists in Dataverse.
+Convert the attributes before the first `push plugins`. Push syncs the assembly's steps to its
+source: a class without `[Step]` has its steps deleted, including the ones spkl registered. A class
+you convert keeps its steps. Flowline matches them on message, table, stage and mode, and updates
+them in place.
 
 ---
 
-## Step 1: replace plugin registration attributes
+## Phase 1, step 1: replace plugin registration attributes
 
-This is the main migration task. Flowline splits the single `[CrmPluginRegistration]` constructor into
-focused attributes, and encodes stage and message in the class name.
+Flowline splits the single `[CrmPluginRegistration]` attribute into focused attributes, and reads
+stage and message from the class name.
 
 ### Install Flowline.Attributes
 
-Replace the spkl attributes package with Flowline.Attributes:
-
-```xml
-<!-- Remove -->
-<PackageReference Include="spkl" Version="..." />
-
-<!-- Add -->
-<PackageReference Include="Flowline.Attributes" Version="1.0.0" PrivateAssets="all" />
+```bash
+dotnet remove package spkl
+dotnet add package Flowline.Attributes
 ```
 
-Remove `CrmPluginConfigurationAttribute.cs` if spkl added it to your project. The NuGet package replaces it.
+Remove `CrmPluginConfigurationAttribute.cs` if spkl added it to your project.
 
 ### Class naming
 
-Flowline reads the _stage_ and _message_ from the class name.
-
-| Stage | Message | Class name pattern |
-|---|---|---|
-| PreValidation | any | `{Name}Validation{Message}[Plugin]` |
-| PreOperation | any | `{Name}Pre{Message}[Plugin]` |
-| PostOperation sync | any | `{Name}Post{Message}[Plugin]` |
-| PostOperation async | any | `{Name}Post{Message}Async[Plugin]` |
-
-Examples:
+| Stage | Class name pattern |
+|---|---|
+| PreValidation | `{Name}Validation{Message}[Plugin]` |
+| PreOperation | `{Name}Pre{Message}[Plugin]` |
+| PostOperation sync | `{Name}Post{Message}[Plugin]` |
+| PostOperation async | `{Name}Post{Message}Async[Plugin]` |
 
 | spkl attribute args | Flowline class name |
 |---|---|
@@ -105,7 +84,8 @@ Examples:
 | `"Delete", PreValidation, Synchronous` | `ContactValidationDeletePlugin` |
 | `"Update", PostOperation, Asynchronous` | `InvoicePostUpdateAsyncPlugin` |
 
-**Can't rename the class?** Use `[Handles]` to declare message and stage explicitly, with no rename:
+Renaming a class gives Dataverse a new plugin type, so its steps are deleted and created again on the
+next push. To keep the class name, and the steps, declare message and stage with `[Handles]`:
 
 ```csharp
 // spkl: any class name, stage in attribute
@@ -161,7 +141,7 @@ public class AccountPostUpdatePlugin : IPlugin { ... }
     DeleteAsyncOperation = true)]
 public class InvoicePlugin : IPlugin { ... }
 
-// Flowline — DeleteJobOnSuccess defaults to true, no need to set it explicitly
+// Flowline: DeleteJobOnSuccess defaults to true
 [Step("cr07982_invoice")]
 [Filter("cr07982_status")]
 public class InvoicePostUpdateAsyncPlugin : IPlugin { ... }
@@ -180,19 +160,19 @@ public class InvoicePostUpdateAsyncPlugin : IPlugin { ... }
 | `ExecutionOrder` (7th arg) | `[Step(..., Order = 1)]` |
 | `IsolationMode` (8th arg) | Sandbox only |
 | `UnSecureConfiguration` | `[Step(..., Config = "...")]` |
-| `SecureConfiguration` | No equivalent |
+| `SecureConfiguration` | No equivalent. A step with a secure configuration is never deleted by push |
 | `Image1Name/Type/Attributes` | `[PreImage("col1", "col2")]` |
 | `Image2Name/Type/Attributes` | `[PostImage("col1", "col2")]` |
 | `DeleteAsyncOperation` | `[Step(..., DeleteJobOnSuccess = true)]` (default: true) |
-| `Description` | Not mapped. Flowline stamps `[flowline]` in description |
-| `Id` (step GUID) | No equivalent. Flowline matches by generated step name |
+| `Description` | Not mapped. Flowline stamps `[flowline]` in the description of steps it creates |
+| `Id` (step GUID) | Not needed. Flowline matches a step on message, table, stage and mode |
 
-### One class, multiple step registrations
+### One class, several steps
 
-spkl supports stacking multiple `[CrmPluginRegistration]` attributes on one class:
+spkl lets you stack `[CrmPluginRegistration]` on one class:
 
 ```csharp
-// spkl — one class, two step registrations
+// spkl: one class, two step registrations
 [CrmPluginRegistration("Create", "account", StageEnum.PostOperation, ExecutionModeEnum.Synchronous,
     null, "Account Post Create", 1, IsolationModeEnum.Sandbox)]
 [CrmPluginRegistration("Update", "account", StageEnum.PostOperation, ExecutionModeEnum.Synchronous,
@@ -200,10 +180,10 @@ spkl supports stacking multiple `[CrmPluginRegistration]` attributes on one clas
 public class AccountPlugin : IPlugin { ... }
 ```
 
-Flowline's convention requires one class per step. During migration, stack `[Handles]` allows you to register multiple steps if the table in the `[Step]` attribute is the same:
+Flowline's convention is one class per step. While you migrate, stack `[Handles]` on the same table:
 
 ```csharp
-// Flowline — temporary multi-step form using stacked [Handles]
+// Flowline: temporary multi-step form using stacked [Handles]
 [Step("account")]
 [Filter("name", "creditlimit")]
 [Handles(Message.Create, Stage.PostOperation)]
@@ -211,7 +191,7 @@ Flowline's convention requires one class per step. During migration, stack `[Han
 public class AccountPlugin : IPlugin { ... }
 ```
 
-Flowline emits a warning (once per class) on every push nudging you to split into named subclasses. The long-term form:
+Every push warns about it until you split the class:
 
 ```csharp
 [Step("account")]
@@ -222,13 +202,22 @@ public class AccountPostCreatePlugin : IPlugin { ... }
 public class AccountPostUpdatePlugin : IPlugin { ... }
 ```
 
-**Splitting warning:** splitting the class renames the Dataverse steps. The next `flowline push` deletes the old steps and creates new ones. Plan the split for a maintenance window to avoid step downtime.
+Splitting creates new plugin types, so the next push deletes the old steps and creates new ones. Plan
+it for a quiet moment. See [[05-Push-Plugins-and-Custom-APIs#stacking-handles-a-last-resort-for-brownfield-migration]].
+
+### Push
+
+```bash
+flowline push plugins --path ./bin/Release/MyPlugins.dll --solution-name MySolution --env https://your-dev.crm4.dynamics.com --dry-run
+```
+
+Check the plan, then run it again without `--dry-run`. See [[04-Command-Reference#standalone-push]].
 
 ---
 
-## Step 2: replace web resource configuration
+## Phase 1, step 2: replace web resource configuration
 
-spkl requires an explicit file mapping in `spkl.json`:
+spkl maps each file to a name in `spkl.json`:
 
 ```json
 {
@@ -243,39 +232,32 @@ spkl requires an explicit file mapping in `spkl.json`:
 }
 ```
 
-Flowline derives the Dataverse name from the folder structure, with no mapping file:
+Flowline derives the name from the path, with no mapping file:
 
 ```
-// default (files in the root of dist are prefixed with the publisher and solution name)
-WebResources/dist/js/form.js   →  new_mysolution/js/form.js
+// a top folder that starts with a publisher prefix is used as-is
+new_/js/utils.js              →  new_/js/utils.js
+new_mysolution/js/form.js     →  new_mysolution/js/form.js
 
-// or explicit subfolder (Flowline uses the subfolder name as-is)
-WebResources/dist/new_/js/utils.js  →  new_/js/utils.js
-WebResources/dist/new_mysolution/js/form.js   →  new_mysolution/js/form.js
+// anything else gets {prefix}_{SolutionName}/ in front
+js/form.js                    →  new_MySolution/js/form.js
 ```
 
-Convention: `{publisher_prefix}_{solution_name}/{relative_path_under_dist}`
+To keep the names spkl gave your web resources, lay the files out as their unique names, and push
+that folder:
 
-### Moving files
+```bash
+flowline push webresources --path ./webresources --solution-name MySolution --env https://your-dev.crm4.dynamics.com --dry-run
+```
 
-1. Copy your web resource files into `WebResources/dist/` maintaining the same subfolder structure.
-2. Run `flowline push webresources --dry-run` to preview what Flowline will create.
+Push deletes web resources in the solution that aren't in the folder, so read the plan before you run
+it for real.
 
 ---
 
-## Step 3: replace early-bound type generation
+## Phase 1, step 3: replace early-bound type generation
 
-```bash
-# spkl
-spkl earlybound
-
-# Flowline
-flowline generate
-```
-
-### Config migration
-
-spkl `earlyboundtypes` section in `spkl.json`:
+spkl's `earlyboundtypes` section in `spkl.json`:
 
 ```json
 {
@@ -289,35 +271,41 @@ spkl `earlyboundtypes` section in `spkl.json`:
 }
 ```
 
-Flowline equivalent, run once:
+Flowline:
 
 ```bash
-flowline generate --namespace TestPlugin --extra-tables account,contact,quote
+flowline generate --solution-name MySolution --namespace TestPlugin --extra-tables account,contact,quote --output ./Models --env https://your-dev.crm4.dynamics.com
 ```
 
-Both are saved to `.flowline`, so later runs are a plain `flowline generate`.
-
-Generated types land in `Plugins/Models/` alongside your plugin code.
+In a Flowline project, the namespace and extra tables are saved to `.flowline`, so later runs are a
+plain `flowline generate`, and types land in `Plugins/Models/`. See [[11-Generate-Early-Bound-Types]].
 
 ---
 
-## Step 4: replace authentication
+## Phase 2: adopt the project
 
-Flowline uses PAC CLI auth profiles instead of spkl's credentials and connection strings:
+Your solution already exists in Dataverse, so use `clone`, not `init`. Clone from each environment
+that holds the solution unmanaged, usually PROD and DEV:
 
 ```bash
-# Authenticate once
-pac auth create --environment https://your-org.crm4.dynamics.com
-
-# In CI/CD — service principal
-pac auth create --kind ServicePrincipal --applicationId $CLIENT_ID --clientSecret $CLIENT_SECRET --tenant $TENANT_ID
+flowline clone MySolution --env https://your-prod.crm4.dynamics.com
+flowline clone MySolution --env https://your-dev.crm4.dynamics.com
 ```
 
-Run `flowline status` to verify the active auth profile.
+`clone` can't read an environment that holds the solution managed. If you deploy managed, clone DEV
+with `--managed`, and add the other URLs to `.flowline` by hand. See
+[[02-Project-Configuration#environment-urls]].
 
----
+`clone` creates `.flowline`, unpacks the solution into `Solution/src/`, and scaffolds the `Plugins`
+and `WebResources` projects. Move your plugin code into `Plugins/` and your web resources into
+`WebResources/dist/`, keeping the prefixed folders. From then on:
 
-## Step 5: remove spkl.json
+| Task | Command |
+|---|---|
+| Push plugins and web resources to DEV | `flowline push` |
+| Export DEV into source control | `flowline pull` |
+| Build a versioned zip for CI | `flowline pack` |
+| Import into an environment | `flowline deploy test` |
+| Set connection references, environment variables and flow state | A settings file, applied by `deploy --settings-file` or `settings apply`. See [[09-Settings]] |
 
-Once all attributes are replaced and you have verified `flowline push` works, delete `spkl.json`.
-The `.flowline` file holds environment URLs; plugin and web resource paths are derived from project structure.
+Delete `spkl.json` once `flowline push` and `flowline deploy` work.

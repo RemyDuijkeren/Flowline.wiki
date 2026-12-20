@@ -1,10 +1,10 @@
 # Push Plugins and Custom APIs
 
 Flowline uses source-only NuGet package `Flowline.Attributes` to register Dataverse plugin steps and Custom APIs.
-Add it to your Plugins project:
+`clone` and `init` add it to the Plugins project they create. To add it to another project:
 
-```xml
-<PackageReference Include="Flowline.Attributes" Version="1.0.0" PrivateAssets="all" />
+```bash
+dotnet add package Flowline.Attributes
 ```
 
 The attributes compile into your assembly, so no extra DLL ships.
@@ -226,8 +226,10 @@ On every `flowline push`:
 
 Steps created by Flowline are stamped with `[flowline]` in their description, visible in Plugin Registration Tool.
 
-**Step identity.** Renaming a class updates the existing step in place. Changing the message, table,
-stage, or mode is a different registration, so the step is deleted and recreated.
+**Step identity.** Renaming a class or its namespace registers a new plugin type, so the next push
+deletes the old steps and creates new ones. Keep the name and declare message and stage with
+[`[Handles]`](#handles-the-brownfield-escape-hatch) to avoid that. Changing the message, table, stage,
+or mode is a different registration too, so the step is deleted and recreated.
 
 Use `--no-delete` to suppress all deletions for a run. Use `--dry-run` to preview changes without applying them.
 

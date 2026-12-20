@@ -37,7 +37,6 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - [[15-Migration-from-spkl]]: move an existing spkl project to Flowline
 - [[16-Migration-from-Daxif]]: move an existing Daxif project to Flowline
 - [[17-Migration-from-ALM-Accelerator]]: migrate from the deprecated ALM Accelerator for Power Platform
-- [[18-Migration-from-PACX]]: use Flowline alongside PACX (Greg.Xrm.Command)
 
 ## Design
 
@@ -84,7 +83,10 @@ auth and solution import gap, but the focus is on admin, organized around catego
 [PACX](https://github.com/neronotte/Greg.Xrm.Command) also tries to fill the missing gaps of PAC, and it's a great
 tool, with broad component coverage, and it works well for scripting. The difference with Flowline is approach:
 PACX has you specify each step, register this step, push that web resource, while Flowline owns all the
-steps for a context (an assembly, a folder).
+steps for a context (an assembly, a folder). The two work side by side: steps you registered with
+`pacx plugin step register` become `[Step]` attributes (see [[05-Push-Plugins-and-Custom-APIs]]), and a
+web resource folder that starts with your publisher prefix, such as `new_/`, keeps the names PACX gave
+it.
 
 Flowline takes what worked in each tool, Daxif's sync philosophy, spkl's attribute-driven plugin
 registration and PAC CLI's auth model, combines them in C# so anyone can contribute, and adds the

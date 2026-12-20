@@ -3,8 +3,8 @@
 <!-- Paired with plugin/skills/flowline-migration/SKILL.md's "From Daxif" section. An edit to either side should prompt a check of the other. -->
 
 This guide moves a [Daxif](https://github.com/delegateas/Daxif) project to Flowline. Flowline covers the same
-core operations (plugin registration, web resource sync, solution pack/import, early-bound types) as a CLI,
-with no F# scripts.
+core operations (plugin registration, web resource sync, solution export, pack and import, early-bound
+types) as a CLI, with no F# scripts.
 
 ---
 
@@ -15,16 +15,16 @@ with no F# scripts.
 | `Plugin.Sync(env, dll, "", solution)` | `flowline push plugins` |
 | `WebResource.Sync(env, folder, solution)` | `flowline push webresources` |
 | Plugin + web resource sync | `flowline push` |
-| `Solution.Export(env, solution, outDir)` | `flowline pull` |
+| `Solution.Export` + `Solution.Extract` | `flowline pull` |
+| `Solution.UpdateVersionNumber(...)` | Built into `flowline pull` (`--bump`) |
+| `Solution.Pack(...)` | `flowline pack` |
 | `Solution.Import(env, zipPath)` | `flowline deploy test` / `flowline deploy prod` |
-| `Solution.UpdateVersionNumber(...)` | Built into `flowline pull --bump` |
-| `Solution.Extract(...)` | Built into `flowline clone` / `flowline pull` |
-| `Solution.Pack(...)` | Built into `flowline deploy` |
 | `Solution.GenerateCSharpContext(...)` | `flowline generate --generator xrmcontext3` |
+| `Plugin.EnableSolutionPluginSteps(...)` | `flowline settings toggle`, or a settings file |
 | `Info.RetrieveVersion(env)` | `flowline status` |
-| `_Config.fsx` environment definitions | `.flowline` config file |
+| `_Config.fsx` environment definitions | `.flowline` |
 | Windows Credential Manager / OAuth config | `pac auth create` |
-| `ExtendedSolution` (pre/post import) | Pre-import orphan cleanup built into `flowline deploy` (automatic). See [Extended Solution](#extended-solution-whats-covered-whats-not) |
+| Extended Solution (pre/post import) | Built into `flowline deploy`, plus a settings file. See [Extended Solution](#extended-solution) |
 
 ---
 
@@ -32,49 +32,45 @@ with no F# scripts.
 
 - [ ] Install PAC CLI: `dotnet tool install --global Microsoft.PowerApps.CLI.Tool`
 - [ ] Install Flowline: `dotnet tool install --global Flowline`
-- [ ] Authenticate: `pac auth create --environment https://your-org.crm4.dynamics.com`
+- [ ] Authenticate to DEV: `pac auth create --environment https://your-dev.crm4.dynamics.com`
 - [ ] Verify: `flowline status`
 
+For CI, use a service principal. See [[03-Authentication#cicd-with-a-service-principal]].
+
 ---
 
-## Two-phase migration strategy
+## Two phases
 
-You can do it in one pass, but two phases change one thing at a time.
+**Phase 1: registration.** Convert your plugin classes to Flowline attributes and push to DEV in
+standalone mode, from your existing folders. Your export and import scripts keep running.
 
-**Phase 1, standalone** (no project restructuring required)
+**Phase 2: project.** Run `flowline clone` to adopt the Flowline project, then `pull`, `pack` and
+`deploy` replace the remaining scripts.
 
-Replace Daxif for plugin registration, web resource sync, and type generation using standalone mode, with no `.flowline` and no restructuring. Run these from a folder that is **not** under a `.flowline` file.
+Convert the registrations before the first `push plugins`. Push syncs the assembly's steps to its
+source: a class without `[Step]` has its steps deleted, including the ones Daxif registered. A class
+you convert keeps its steps. Flowline matches them on message, table, stage and mode, and updates
+them in place.
+
+---
+
+## Phase 1, step 1: replace plugin registration
+
+Daxif declares steps in the constructor of its `Plugin` base class. Flowline reads attributes on any
+class that implements `IPlugin`, directly or through your own base class.
+
+### Install Flowline.Attributes
 
 ```bash
-# Plugins only
-flowline push plugins --path ./bin/Release/MyPlugins.dll --solution-name MySolution --env https://your-org.crm4.dynamics.com
-
-# Web resources only
-flowline push webresources --path ./WebResources/dist --solution-name MySolution --env https://your-org.crm4.dynamics.com
-
-# Type generation
-flowline generate --solution-name MySolution --namespace MyNamespace --output ./Models --env https://your-org.crm4.dynamics.com
+dotnet add package Flowline.Attributes
 ```
 
-Run with `--dry-run` first to check the plan matches what Daxif registered.
-
-**Phase 2, project structure** (when you're ready)
-
-Run `flowline clone <solution-name> --env <url>` to create the `.flowline` config and adopt the Flowline folder convention (`Plugins/`, `WebResources/` at the project root, with no wrapper folder). `--env` is required on this first run. After that, `flowline push` needs no flags.
-
-Use `clone`, not `init`: your solution already exists in Dataverse.
-
----
-
-## Step 1: replace plugin registration
-
-This is the biggest task. Daxif declares steps in the constructor of its `Plugin` base class. Flowline
-uses attributes on any class that implements `IPlugin`, directly or through your own base class.
+Remove the Daxif package once every registration is converted.
 
 ### From fluent registration to attributes
 
 ```csharp
-// Daxif — Plugin base class + fluent API in constructor
+// Daxif: Plugin base class + fluent API in constructor
 public class MyAccountPlugin : Plugin
 {
     public MyAccountPlugin()
@@ -88,7 +84,7 @@ public class MyAccountPlugin : Plugin
     private void Execute(LocalPluginContext ctx) { ... }
 }
 
-// Flowline — attributes on any class that implements IPlugin (directly or via a base class)
+// Flowline: attributes on any class that implements IPlugin (directly or via a base class)
 [Step("account")]
 [Filter("address1_city", "address1_country")]
 [PreImage("address1_country")]
@@ -98,7 +94,7 @@ public class AccountPostUpdateAsyncPlugin : IPlugin
 }
 ```
 
-### Fluent API → attribute mapping
+### Fluent API to attribute mapping
 
 | Daxif fluent API | Flowline equivalent |
 |---|---|
@@ -107,7 +103,7 @@ public class AccountPostUpdateAsyncPlugin : IPlugin
 | `ExecutionStage.PreValidation` | Class name: `...Validation...` |
 | `ExecutionStage.PreOperation` | Class name: `...Pre...` |
 | `ExecutionStage.PostOperation` | Class name: `...Post...` |
-| `SetExecutionMode(Asynchronous)` | Class name: `...Async...` suffix |
+| `SetExecutionMode(Asynchronous)` | Class name: `...Async` suffix |
 | `AddFilteredAttributes(x => x.Field)` | `[Filter("field")]` |
 | `AddImage(ImageType.PreImage, x => x.Field)` | `[PreImage("field")]` |
 | `AddImage(ImageType.PostImage, x => x.Field)` | `[PostImage("field")]` |
@@ -127,7 +123,8 @@ Stage and message come from the class name. See [[05-Push-Plugins-and-Custom-API
 | `PostOperation` + `Create` | `AccountPostCreatePlugin` |
 | `PreValidation` + `Delete` | `ContactValidationDeletePlugin` |
 
-**Can't rename the class?** Use `[Handles]` to declare stage and message explicitly. The class name is then irrelevant:
+Renaming a class gives Dataverse a new plugin type, so its steps are deleted and created again on the
+next push. To keep the class name, and the steps, declare stage and message with `[Handles]`:
 
 ```csharp
 [Step("account")]
@@ -135,12 +132,12 @@ Stage and message come from the class name. See [[05-Push-Plugins-and-Custom-API
 public class AccountPlugin : IPlugin { ... }
 ```
 
-### One class, multiple step registrations
+### One class, several steps
 
-Daxif's fluent API lets one constructor register multiple steps from one class:
+Daxif's fluent API lets one constructor register several steps:
 
 ```csharp
-// Daxif — two registrations from one class
+// Daxif: two registrations from one class
 public class AccountPlugin : Plugin
 {
     public AccountPlugin()
@@ -154,10 +151,10 @@ public class AccountPlugin : Plugin
 }
 ```
 
-Flowline's convention requires one class per step. During migration, stack `[Handles]` to register multiple steps without restructuring:
+Flowline's convention is one class per step. While you migrate, stack `[Handles]` on the same table:
 
 ```csharp
-// Flowline — temporary multi-step form using stacked [Handles]
+// Flowline: temporary multi-step form using stacked [Handles]
 [Step("account")]
 [Filter("name", "creditlimit")]
 [Handles(Message.Create, Stage.PostOperation)]
@@ -165,7 +162,7 @@ Flowline's convention requires one class per step. During migration, stack `[Han
 public class AccountPlugin : IPlugin { ... }
 ```
 
-Flowline emits a warning (once per class) on every push nudging you to split into named subclasses. The long-term form:
+Every push warns about it until you split the class:
 
 ```csharp
 [Step("account")]
@@ -176,7 +173,8 @@ public class AccountPostCreatePlugin : IPlugin { ... }
 public class AccountPostUpdatePlugin : IPlugin { ... }
 ```
 
-**Splitting warning:** splitting the class renames the Dataverse steps. The next `flowline push` deletes the old steps and creates new ones. Plan the split for a maintenance window to avoid step downtime.
+Splitting creates new plugin types, so the next push deletes the old steps and creates new ones. Plan
+it for a quiet moment.
 
 ### Custom APIs
 
@@ -197,13 +195,7 @@ public class GetAccountRiskApi : CustomAPI
                 "riskScore", RequestParameterType.Integer));
     }
 
-    protected void CalculateRisk(LocalPluginContext localContext)
-    {
-        var pluginContext = localContext.PluginExecutionContext;
-        var accountRef = (EntityReference)pluginContext.InputParameters["accountId"];
-        // ... calculate risk ...
-        pluginContext.OutputParameters["riskScore"] = 42;
-    }
+    protected void CalculateRisk(LocalPluginContext localContext) { ... }
 }
 
 // Flowline
@@ -216,7 +208,8 @@ public class GetAccountRiskApi : IPlugin
 }
 ```
 
-If a Custom API is already live under a name that doesn't match what Flowline's class-name convention would derive, use `UniqueName` to pin the exact same value, and the existing record is updated in place:
+If the live Custom API's name doesn't match what Flowline derives from the class name, pin it with
+`UniqueName`, and the existing record is updated in place:
 
 ```csharp
 // Live Custom API is "dev1_ApproveOrder", but the class doesn't derive to that name
@@ -226,203 +219,140 @@ public class LegacyOrderApprovalPlugin : IPlugin { ... }
 
 See [[05-Push-Plugins-and-Custom-APIs#custom-apis]] for the full attribute reference.
 
-### Install Flowline.Attributes
+### Classes Daxif skipped
 
-Add to your Plugins project:
+Daxif ignores `IPlugin` classes that don't inherit from its `Plugin` base class. Flowline picks them up,
+so check the dry run for registrations you didn't expect.
 
-```xml
-<PackageReference Include="Flowline.Attributes" Version="1.0.0" PrivateAssets="all" />
+### Push
+
+```bash
+flowline push plugins --path ./bin/Release/MyPlugins.dll --solution-name MySolution --env https://your-dev.crm4.dynamics.com --dry-run
 ```
 
-Remove the Daxif NuGet package from your project once all registrations are converted.
-
-### Important: plugins not inheriting from Daxif's `Plugin` base class
-
-Daxif ignores `IPlugin` classes that don't inherit from its `Plugin` base class. Flowline picks them up.
-Check the first `flowline push --dry-run` for registrations you didn't expect.
+Check the plan, then run it again without `--dry-run`. See [[04-Command-Reference#standalone-push]].
 
 ---
 
-## Step 2: migrate web resources
+## Phase 1, step 2: push web resources
 
-The naming convention is the same in both tools:
-
-```
-{publisher_prefix}_{solution_name}/{relative_path}
-```
-
-Example: `dg_MySolution/js/utils.js`
-
-The difference is where files live on disk. Daxif scans a folder that already contains the full
-prefixed path. Flowline scans `WebResources/dist/` and prepends the prefix and solution name:
+Daxif and Flowline name web resources the same way, `{prefix}_{SolutionName}/{path}`. A top folder
+that starts with a publisher prefix is used as-is, so Daxif's folder keeps its names:
 
 ```
-Daxif:    webResources/dg_MySolution/js/utils.js  →  dg_MySolution/js/utils.js
-Flowline: WebResources/dist/js/utils.js            →  dg_mysolution/js/utils.js
+webResources/dg_MySolution/js/utils.js  →  dg_MySolution/js/utils.js
 ```
 
-### Migrating files
+Push that folder:
 
-Move your web resource files from the Daxif folder into `WebResources/dist/`, dropping the
-`{prefix}_{solution}/` prefix from the path:
-
-```
-Before: webResources/dg_MySolution/js/utils.js
-After:  WebResources/dist/js/utils.js
+```bash
+flowline push webresources --path ./webResources --solution-name MySolution --env https://your-dev.crm4.dynamics.com --dry-run
 ```
 
-Flowline derives the Dataverse name automatically from `.flowline`. Run `flowline push webresources --dry-run`
-to confirm the names match before going live.
-
-> **Note on case:** Daxif preserves the exact folder name as the unique name prefix. Flowline lowercases
-> the solution name. If your existing Dataverse records use mixed case (e.g. `dg_MySolution/...`) and
-> Flowline generates `dg_mysolution/...`, treat this as a rename: the old records keep their old
-> names and no longer match anything in `dist/`. See [[06-Push-WebResources#push]] for how push syncs
-> `dist/` to Dataverse.
-
-See [[10-WebResources-Project]] for a full guide to the TypeScript setup, Rollup build pipeline, and folder structure.
+Push deletes web resources in the solution that aren't in the folder, so read the plan before you run
+it for real.
 
 ---
 
-## Step 3: replace early-bound type generation
-
-Daxif uses XrmContext for C# generation:
+## Phase 1, step 3: replace early-bound type generation
 
 ```fsharp
-// Daxif — F# script
+// Daxif: F# script
 Solution.GenerateCSharpContext(Env.dev, pathToXrmContext, outputDir,
     solutions = ["MySolution"],
     entities = ["account"; "contact"])
 ```
 
-Flowline:
-
 ```bash
-flowline generate --namespace MySolution.Models --extra-tables account,contact
+# Flowline
+flowline generate --solution-name MySolution --namespace MySolution.Models --extra-tables account,contact --output ./Models --env https://your-dev.crm4.dynamics.com
 ```
 
-Generated types land in `Plugins/Models/`. The namespace and extra tables are saved to `.flowline`.
-To keep XrmContext's output style, use `--generator xrmcontext3` (or `xrmcontext`).
+To keep XrmContext's output style, add `--generator xrmcontext3`. In a Flowline project, these options
+are saved to `.flowline` and types land in `Plugins/Models/`. See [[11-Generate-Early-Bound-Types]].
 
 ---
 
-## Step 4: replace solution operations
+## Phase 2: adopt the project
 
-### Export and pull
-
-```fsharp
-// Daxif — export + unpack
-Solution.UpdateVersionNumber(Env.dev, solution, VersionIncrement.Revision)
-Solution.Export(Env.dev, solution, outputDir, managed = false)
-Solution.Extract(Path.Daxif.unmanagedSolution, customizationsFolder, xmlMappingFile, projFile)
-
-// Flowline — one command
-flowline pull --bump patch
-```
-
-### Import and deploy
-
-```fsharp
-// Daxif
-Solution.Pack(outputPath, customizationsFolder, xmlMappingFile, managed = false)
-Solution.Import(Env.test, pathToSolutionZip, activatePluginSteps = true, publishAfterImport = true)
-
-// Flowline
-flowline deploy test
-flowline deploy prod
-```
-
----
-
-## Step 5: replace authentication
-
-Daxif stores credentials in a local `.daxif` file or Windows Credential Manager and requires F# config:
-
-```fsharp
-// Daxif — _Config.fsx
-let creds = Credentials.FromKey("UserCreds")
-let dev = Environment.Create(
-    name = "Development",
-    url = "https://mydev.crm4.dynamics.com/XRMServices/2011/Organization.svc",
-    ap = AuthenticationProviderType.OnlineFederation,
-    creds = creds,
-    method = ConnectionType.OAuth)
-```
-
-Flowline reuses the PAC CLI token cache:
+Your solution already exists in Dataverse, so use `clone`, not `init`. Clone from each environment
+that holds the solution unmanaged, usually PROD and DEV:
 
 ```bash
-# Interactive / MFA
-pac auth create --environment https://mydev.crm4.dynamics.com
-
-# CI/CD — service principal
-pac auth create --kind ServicePrincipal --applicationId $CLIENT_ID --clientSecret $CLIENT_SECRET --tenant $TENANT_ID
+flowline clone MySolution --env https://your-prod.crm4.dynamics.com
+flowline clone MySolution --env https://your-dev.crm4.dynamics.com
 ```
 
-Run `flowline status` to verify the active auth profile.
+`clone` can't read an environment that holds the solution managed. If you deploy managed, clone DEV
+with `--managed`, and add the other URLs to `.flowline` by hand. See
+[[02-Project-Configuration#environment-urls]].
 
----
+`clone` creates `.flowline`, unpacks the solution into `Solution/src/`, and scaffolds the `Plugins`
+and `WebResources` projects. Move your plugin code into `Plugins/` and the contents of `webResources/`
+into `WebResources/dist/`, keeping the prefixed folders.
 
-## Step 6: replace F# scripts
-
-Daxif operations are invoked by executing `.fsx` scripts:
-
-```bash
-fsi.exe PluginSyncDev.fsx
-fsi.exe WebResourceSyncDev.fsx
-fsi.exe SolutionExportDev.fsx
-```
-
-Replace with Flowline CLI calls:
+Then replace the scripts:
 
 | Daxif script | Flowline command |
 |---|---|
 | `PluginSyncDev.fsx` | `flowline push plugins` |
-| `WorkflowSyncDev.fsx` | `flowline push plugins` (workflow activities in same assembly) |
+| `WorkflowSyncDev.fsx` | `flowline push plugins` (workflow activities in the same assembly) |
 | `WebResourceSyncDev.fsx` | `flowline push webresources` |
 | `SolutionExportDev.fsx` | `flowline pull` |
-| `SolutionImportArg.fsx` | `flowline deploy <target>` |
 | `SolutionExtract.fsx` | `flowline clone` (first time) / `flowline pull` |
-| `SolutionPack.fsx` | Built into `flowline deploy` |
+| `SolutionPack.fsx` | `flowline pack` |
+| `SolutionImportArg.fsx` | `flowline deploy <target>` |
 | `GenerateCSharpContext.fsx` | `flowline generate` |
 | `SolutionCreateDev.fsx` | `flowline init` |
 
+```fsharp
+// Daxif: export, bump, unpack
+Solution.UpdateVersionNumber(Env.dev, solution, VersionIncrement.Revision)
+Solution.Export(Env.dev, solution, outputDir, managed = false)
+Solution.Extract(Path.Daxif.unmanagedSolution, customizationsFolder, xmlMappingFile, projFile)
+
+// Daxif: pack, import
+Solution.Pack(outputPath, customizationsFolder, xmlMappingFile, managed = false)
+Solution.Import(Env.test, pathToSolutionZip, activatePluginSteps = true, publishAfterImport = true)
+```
+
+```bash
+# Flowline
+flowline pull
+flowline deploy test
+```
+
+`pull` bumps the patch version by default. `deploy` packs from the committed `Solution/src/`,
+activates plugin steps and workflows on import, and publishes an unmanaged import. To build one zip
+in CI and import it into several environments, run `flowline pack` and pass the zip to
+`deploy --path`. See [[08-Deploy#artifacts]].
+
 ---
 
-## Extended Solution: what's covered, what's not
+## Extended Solution
 
-Daxif's Extended Solution wraps solution import in pre-import orphan cleanup, the import, and
-post-import state restoration.
+Daxif's Extended Solution wraps the import in pre-import orphan cleanup and post-import state
+restoration.
 
 | Extended Solution phase | Flowline equivalent |
 |---|---|
-| **PreImport**, deleting plugin steps, assemblies and web resources removed from source | Built into `flowline deploy`. Web resources need `--force delete-orphans`. Pass `--no-delete` to only report. See [[08-Deploy#orphan-cleanup]]. |
-| **PostImport**, restoring workflow `statecode`/`statuscode` | `flowline settings apply <target>` after `deploy`. See [[09-Settings]] |
-| **PostImport**, reassigning workflow owners across environments | Not planned |
+| **PreImport**, deleting plugin steps, assemblies and web resources removed from source | Built into `flowline deploy`. Web resources need `--force delete-orphans`, and `--no-delete` only reports. See [[08-Deploy#orphan-cleanup]] |
+| **PostImport**, restoring workflow `statecode`/`statuscode` | The state sections of a settings file. See [[09-Settings]] |
+| **PostImport**, reassigning workflow owners | `ProcessOwner` in a settings file. See [[09-Settings#process-owner]] |
+
+Apply the settings file in the same run with `flowline deploy test --settings-file <path>`, or after
+the deploy with `flowline settings apply test`.
 
 ---
 
 ## Known gaps
 
-### Data export / import
+### Data export and import
 
-Daxif has a full data migration module (`Data.Export`, `Data.Import`) with GUID remapping, owner
-reassignment, delta export, and N:N association import. Flowline has no equivalent. Use the [Configuration Migration Tool](https://learn.microsoft.com/en-us/power-platform/admin/manage-configuration-data) or [dataverse-utils](https://github.com/delegateas/dataverse-utils) for data migration.
-
-### Enable / disable plugin steps
-
-Daxif supports enabling or disabling individual plugin steps without a full sync:
-
-```fsharp
-Plugin.EnableSolutionPluginSteps(env, solution, enable = false)
-```
-
-Use `flowline settings toggle`, or list the step in the settings file's `PluginSteps` section so every
-`settings apply` applies it. See [[09-Settings]].
-
-```bash
-flowline settings toggle test "Contoso.Plugins.OnCreate: Create of account" --off
-```
+Daxif has a data migration module (`Data.Export`, `Data.Import`) with GUID remapping, owner
+reassignment, delta export and N:N association import. Flowline has no equivalent. Use the
+[Configuration Migration Tool](https://learn.microsoft.com/en-us/power-platform/admin/manage-configuration-data)
+or [dataverse-utils](https://github.com/delegateas/dataverse-utils).
 
 ### TypeScript type generation
 
