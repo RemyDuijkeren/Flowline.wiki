@@ -4,24 +4,16 @@ Flowline is opinionated. Every design decision traces back to a small set of con
 
 ## 1. Code flows up, customization flows down: DEV is the verification gate
 
-The source-centric mantra, "source is always the truth, pack from local source and import", breaks down in Dataverse. Entities, forms, views, relationships and workflows cannot be authored from source files. They are created in the environment and snapshotted into source control. Pretending otherwise is the inconsistency.
+"Source is the truth" works for code, not for Dataverse customization. Tables, forms, views, relationships and workflows are made in an environment and then exported to source control. The repo records what an environment held at a point in time; it isn't where you author them. That stays true when an AI agent builds your tables from a terminal: the agent changes the environment, and you still snapshot it. That's why [intent belongs in source (§5)](#5-intent-lives-in-source-the-org-holds-a-projection). Maybe the data model is the one that switches sides soon 😉.
 
-Causality points one way. The git repo records what an environment contained at a moment in time. Unpacked files are downstream of an edit in the maker portal, not the substrate of authoring. Environment to source, never the reverse.
+So Flowline runs two flows:
 
-AI is starting to move authoring off the maker portal: an agent can conjure tables, columns, forms and views from a terminal. The arrow still doesn't flip. The agent mutates the *environment*, then you snapshot. That's a nicer front-end, not source-first authoring, which is exactly why [intent belongs in source (§5)](#5-intent-lives-in-source-the-org-holds-a-projection). Maybe the data model is the one that switches sides soon 😉.
+- **Code** (plugins, web resources) flows **up**. `push` deploys your local build to DEV and deletes steps and web resources that are no longer in source. Source drives Dataverse here.
+- **Customization** (tables, forms, views, workflows, relationships) flows **down**. `pull` snapshots DEV into source control. The environment drives source here.
 
-Flowline uses a dual-flow model instead:
+DEV is where both meet and get tested together. `deploy` packs `Solution/src/`, including the plugin and web resource binaries `pull` captured from DEV, not your latest local build. It ships what was tested, and git keeps the record of each tested state.
 
-- **Code assets** (plugins, web resources) flow **up**. `push` deploys the locally built DLL and web resources to DEV. Source drives Dataverse for these. Plugin steps, step images and web resources missing from source are deleted on push, so the code side is genuinely source-driven.
-- **Dataverse customization** (entities, forms, views, workflows, relationships) flows **down**. `pull` snapshots the DEV environment state and commits it to source control. The environment is the truth here. You cannot write entity definitions from files into Dataverse; you capture what the environment already knows.
-
-Deploy time is where that split pays off. `deploy` packs from `Solution/src/`, which holds the DLL captured during the last `pull`, not the current local build. That DLL was pushed to DEV, verified there, and snapshotted back. Deploy promotes what was tested, not what was built last. If you changed code after the last push but before deploy, the tested artifact is what ships. That's the default; the last paragraph of this section covers the opt-out.
-
-The source-centric counterargument is reproducible builds: given source, reconstruct the artifact. That holds in general software engineering, but in Dataverse you are already environment-dependent for customization. Flowline's model is at least internally consistent, because everything flows through DEV. Git sits in the middle as the audit trail of vThat default is why Flowline doesn't read the mapping file `pac solution pack --map` uses. The solution is *already* a snapshot. Forms, views and business rules exist only as exported XML. Mapping says everything in that snapshot is trustworthy except the one component hardest to verify: you can diff and read a form's XML, you can't read a compiled DLL. It swaps the binary that ran in DEV for one compiled a second time that never ran there.
-
-Some teams want it the other way anyway: binaries out of git, every artifact built from source, often because their pipeline builds and tests the code before it packs. That's your call, not Flowline's. `pack` and `deploy` take `--binaries-from-build`, Flowline's equivalent of `--map`. It builds the plugin and web resource projects the way `push` does and puts that output in the zip in place of the committed copies. The rest of the solution ships as committed, and the run warns that the zip holds code DEV never ran. See [[08-Deploy#keeping-binaries-out-of-git]] for the setup.
-
-al. See [[08-Deploy#why-no-solution-mapping]] for the concrete mechanics.
+That's also why Flowline doesn't use the mapping file of `pac solution pack --map`: it swaps the tested binary for a fresh build that never ran in DEV. If you'd rather build binaries from source and keep them out of git, pass `--binaries-from-build` to `pack` and `deploy`, Flowline's equivalent of `--map`. See [[08-Deploy#keeping-binaries-out-of-git]].
 
 ## 2. Drift is structural, not a discipline failure
 
