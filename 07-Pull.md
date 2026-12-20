@@ -5,6 +5,29 @@ after changing DEV in the Maker Portal or any other tool, to capture those chang
 
 ▶ [See it in action](https://www.youtube.com/watch?v=V-Ww40GMTaE&list=PLZ2rdF_tUsmjxfMInd1qVWrBjngeitQFv)
 
+## What pull does
+
+Each step runs on its own. A flag skips or changes one where noted:
+
+1. **Checks `Solution/src/`** for uncommitted changes and stops, so pull never overwrites work you
+   haven't committed. *(`--force dirty`)*
+2. **Checks the connection references** in DEV and warns about duplicates, unused ones and default
+   names. *(`--tidy-connrefs` cleans them up; see [Connection references](#connection-references))*
+3. **Bumps the solution version** in DEV, so the export carries the new version.
+   *(`--bump`; see [Version bumping](#version-bumping))*
+4. **Exports and unpacks** the solution into `Solution/src/`, the managed one too with `--managed`.
+5. **Packs the source again and builds it**, to prove what you're about to commit still packs.
+   *(`--no-build` skips the build)*
+6. **Compares plugins and web resources** in DEV with your local projects, and warns about each one
+   that differs.
+7. **Summarises the changes** in the terminal and in `CHANGES.md`.
+8. **Regenerates `docs/DATAVERSE_CONTEXT.md`**, the schema file AI agents read.
+9. **Refreshes the shared `Solution/deploymentSettings.json`**: variables and connection references
+   that joined the solution are added with empty values, ones that left are dropped. Role files are
+   not touched.
+
+Pull never commits. It ends by printing the version to commit and tag.
+
 ## When to run
 
 - After modifying entities, forms, views, or business rules in the Maker Portal

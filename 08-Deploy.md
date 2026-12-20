@@ -31,7 +31,7 @@ synced to DEV yet (exit code 15; run `flowline pull` first, or pass `--force dri
 
 Each step below has its own section further down, with the flag that skips it:
 
-1. **Pack** the solution from the repo, with the same checks `pack` runs: a clean tree, the drift check (or the build, with `--binaries-from-build`), then the zip in `artifacts/`. This happens before any environment is contacted. With `--path`, deploy uses the zip you give it instead. Either way, deploy then prints one line naming the zip it imports.
+1. **Pack** the solution from the repo, with the same checks `pack` runs: a clean tree, the drift check (or the build, with `--binaries-from-build`), then the zip in `artifacts/`. This happens before any environment is contacted. With `--path`, deploy uses the zip you give it instead. Either way, deploy then prints one line naming the zip it imports. On Azure Pipelines and GitHub Actions the zip is handed to the pipeline before the import; see [Artifacts](#artifacts).
 2. **Validate target.** Confirms the environment exists and its managed/unmanaged type matches what you're deploying. A role target must also point at the right kind of environment: `prod` at a Production environment, `test` and `uat` at a sandbox. Otherwise deploy stops with exit code 15. A URL target isn't type-checked.
 3. **DTAP gate.** The solution must already exist in the nearest predecessor environment, at the version in the zip. *(`--skip-dtap-check`)*
 4. **Pending upgrade check.** On a managed upgrade, stops with exit code 15 if the target still holds a staged upgrade from an earlier deploy. See [Pending upgrade](#pending-upgrade).
@@ -41,7 +41,9 @@ Each step below has its own section further down, with the flag that skips it:
 8. **Orphan cleanup (pre-import).** Reports, and for unmanaged solutions also deletes, components no longer in source. *(`--no-delete`)*
 9. **Import.** Runs as a Dataverse Upgrade if the managed solution already exists in the target, otherwise a plain import. Plugin steps and workflows are always activated on import; unmanaged imports also publish all customization changes (see [Managed vs unmanaged](#managed-vs-unmanaged)).
 10. **Orphan cleanup (post-import).** Retries anything deferred by a dependency in step 8.
-11. **Package assembly check (post-import).** Verifies every plugin-bearing assembly in each imported plug-in package actually got registered in the target, and reports what didn't. *(no skip flag)*
+11. **Settings (post-import).** With `--settings-file`, pac sets variable values and connection references during the import, then `settings apply` assigns the owner and turns components on or off. Without it, deploy prints the `settings apply` command when the project has a file for the role. See [Applying settings after a deploy](#applying-settings-after-a-deploy).
+12. **Package assembly check (post-import).** Verifies every plugin-bearing assembly in each imported plug-in package actually got registered in the target, and reports what didn't. *(no skip flag)*
+13. **Tag commands.** After an import to `test`, `uat` or `prod`, prints the git commands that tag the deployed commit `deployed/<role>`. Flowline doesn't run them. See [Recording what's deployed](#recording-whats-deployed).
 
 ## Managed vs unmanaged
 

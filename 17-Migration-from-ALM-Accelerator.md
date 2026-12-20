@@ -58,7 +58,8 @@ Each of these runs on its own, with nothing to configure. A flag skips one when 
 
 - bumps the solution version in DEV, then exports and unpacks it
 - writes `CHANGES.md`, a readable summary of what changed
-- removes variables and connection references that left the solution from your settings files
+- refreshes the shared `deploymentSettings.json`: variables and connection references that joined the
+  solution are added, ones that left are dropped
 - warns about duplicate or unused connection references, and plugins or web resources that differ
   from what you pushed
 
@@ -85,8 +86,9 @@ Each of these runs on its own, with nothing to configure. A flag skips one when 
 - checks that every plugin package assembly got registered
 - prints the git commands that tag the deployed commit as `deployed/<role>`, for you to run
 
-Each failure has its own exit code, and its message names the fix. See [[12-AI-Agents#exit-codes]]
-and [[08-Deploy#what-deploy-does]].
+The full lists, with the flag that skips each step, are in [[07-Pull#what-pull-does]],
+[[04-Command-Reference#pack]] and [[08-Deploy#what-deploy-does]]. Each failure has its own exit code,
+and its message names the fix; see [[12-AI-Agents#exit-codes]].
 
 ---
 
@@ -150,65 +152,77 @@ your terminal, or put the same commands in a pipeline that runs on demand.
 
 ## Phase 2, step 3: replace the build and release pipelines
 
-Build the zip once, then import it into each environment. On GitHub Actions:
+Build the zip once, then import it into each environment. ALM Accelerator runs on Azure DevOps, so
+here is the same flow as an Azure Pipelines YAML pipeline. The variable group holds the service
+principal and the environment URLs:
 
 ```yaml
-name: Release
-on:
-  push:
-    branches: [main]
+trigger:
+  branches:
+    include: [main]
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    outputs:
-      zip: ${{ steps.pack.outputs.artifact-path-MySolution }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install tools
-        run: |
-          dotnet tool install --global Microsoft.PowerApps.CLI.Tool
-          dotnet tool install --global Flowline
-      - name: Authenticate
-        run: |
-          pac auth create --applicationId ${{ vars.CLIENT_ID }} --clientSecret "${{ secrets.CLIENT_SECRET }}" \
-            --tenant ${{ vars.TENANT_ID }} --environment ${{ vars.DEV_ENV_URL }}
-      - name: Pack
-        id: pack
-        run: flowline pack
-      - uses: actions/upload-artifact@v4
-        with:
-          name: solution
-          path: ${{ steps.pack.outputs.artifact-path-MySolution }}
+pool:
+  vmImage: ubuntu-latest
 
-  test:
-    needs: build
-    runs-on: ubuntu-latest
-    environment: test
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: solution
-          path: artifacts
-      - name: Install tools
-        run: |
-          dotnet tool install --global Microsoft.PowerApps.CLI.Tool
-          dotnet tool install --global Flowline
-      - name: Authenticate
-        run: |
-          for url in ${{ vars.DEV_ENV_URL }} ${{ vars.TEST_ENV_URL }}; do
-            pac auth create --applicationId ${{ vars.CLIENT_ID }} --clientSecret "${{ secrets.CLIENT_SECRET }}" \
-              --tenant ${{ vars.TENANT_ID }} --environment "$url"
-          done
-      - name: Deploy
-        run: |
-          flowline deploy test -a \
-            --path "artifacts/$(basename '${{ needs.build.outputs.zip }}')" \
-            --settings-file Solution/deploymentSettings.test.json
+variables:
+  - group: flowline   # ClientId, TenantId, ClientSecret (secret), DevUrl, TestUrl
+
+stages:
+  - stage: Build
+    jobs:
+      - job: Pack
+        steps:
+          - checkout: self
+          - bash: |
+              dotnet tool install --global Microsoft.PowerApps.CLI.Tool
+              dotnet tool install --global Flowline
+              echo "##vso[task.prependpath]$HOME/.dotnet/tools"
+            displayName: Install tools
+          - bash: |
+              pac auth create --applicationId "$(ClientId)" --clientSecret "$CLIENT_SECRET" \
+                --tenant "$(TenantId)" --environment "$(DevUrl)"
+            displayName: Authenticate
+            env:
+              CLIENT_SECRET: $(ClientSecret)
+          - bash: flowline pack
+            displayName: Pack
+
+  - stage: Test
+    dependsOn: Build
+    jobs:
+      - deployment: Deploy
+        environment: test
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - bash: |
+                    dotnet tool install --global Microsoft.PowerApps.CLI.Tool
+                    dotnet tool install --global Flowline
+                    echo "##vso[task.prependpath]$HOME/.dotnet/tools"
+                  displayName: Install tools
+                - bash: |
+                    for url in "$(DevUrl)" "$(TestUrl)"; do
+                      pac auth create --applicationId "$(ClientId)" --clientSecret "$CLIENT_SECRET" \
+                        --tenant "$(TenantId)" --environment "$url"
+                    done
+                  displayName: Authenticate
+                  env:
+                    CLIENT_SECRET: $(ClientSecret)
+                - bash: |
+                    flowline deploy test -a \
+                      --path "$(ls $(Pipeline.Workspace)/MySolution-*/MySolution_*_managed.zip)" \
+                      --settings-file Solution/deploymentSettings.test.json
+                  displayName: Deploy
 ```
 
-Add a `uat` and a `prod` job the same way, each behind its environment's approval rules:
+`flowline pack` attaches the zip to the run as a build artifact named `MySolution-<version>`, so the
+build stage needs no publish step. A deployment job downloads the run's artifacts into
+`$(Pipeline.Workspace)` by itself, and the `test` environment is where you put its approvals and
+checks.
+
+Add a `UAT` and a `Prod` stage the same way, each with its own environment and approvals:
 
 - **Sign in to the target and its predecessor.** The DTAP gate reads the environment before it (DEV
   for Test, Test for UAT, UAT for Prod), and `-a` lets Flowline switch between the two profiles.
@@ -216,5 +230,7 @@ Add a `uat` and a `prod` job the same way, each behind its environment's approva
   solution yet. A pipeline can't answer the confirmation prompt.
 - **`pack` signs in too.** The solution checker uses the active PAC profile.
 
-Azure Pipelines works the same way: `pack` attaches the zip to the run as a build artifact, and each
-stage downloads it and runs `flowline deploy <role> --path <zip>`. See [[08-Deploy#artifacts]].
+On GitHub Actions the shape is the same: `pack` writes the zip's path to the step output
+`artifact-path-MySolution` for your upload step, and each environment job downloads it and runs
+`flowline deploy <role> --path <zip>`. See [[08-Deploy#artifacts]] and
+[[03-Authentication#cicd-with-a-service-principal]].

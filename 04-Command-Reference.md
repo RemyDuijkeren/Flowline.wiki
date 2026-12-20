@@ -195,12 +195,21 @@ flowline pack --binaries-from-build --no-build
 | `--unmanaged` | This run only: pack the unmanaged zip from a managed project, for example for a partner's DEV. Not saved to `.flowline`. Inside this project, `deploy --path` refuses that zip, since the project imports managed |
 | `-f`, `--force <specifier>` | Approves `drift` (pack even though local build output differs from the committed binaries), `dirty` (pack uncommitted changes, to check that work packs before you commit it) |
 
-The zip is `<Solution>_<version>_managed.zip` (or `_unmanaged.zip`), managed or unmanaged as `.flowline`
-sets, with the version from `Solution.xml`. `pack` needs a clean git working tree and packs what's
-committed, not every file on disk. With `--force dirty` it packs what `git add -A` would commit instead,
-and warns that the zip matches no commit. It runs the solution checker, which needs a PAC login but no
-target environment, and fails on Critical findings. On Azure Pipelines and GitHub Actions it surfaces the
-zip the same way `deploy` does; see [[08-Deploy#artifacts]].
+What pack does:
+
+1. **Refuses uncommitted changes** in `Solution/` and the plugin and web resource projects, so every
+   zip matches a commit. With `--binaries-from-build` the whole repository has to be clean. *(`--force
+   dirty` packs what `git add -A` would commit instead, and warns that the zip matches no commit)*
+2. **Checks the committed plugin and web resource binaries** against your local build output, so the
+   zip doesn't ship an older build than the one you tested. *(`--force drift`)* With
+   `--binaries-from-build` it builds instead and packs that output. *(`--no-build` uses the existing
+   Release output)*
+3. **Packs what's committed**, not every file on disk, into `<Solution>_<version>_managed.zip` (or
+   `_unmanaged.zip`), managed or unmanaged as `.flowline` sets, with the version from `Solution.xml`.
+4. **Runs the solution checker** and fails on Critical findings. It needs a PAC login but no target
+   environment. *(`--skip-solution-check`)*
+5. **Hands the zip to the pipeline** on Azure Pipelines and GitHub Actions, the same way `deploy` does;
+   see [[08-Deploy#artifacts]].
 
 ## deploy
 
