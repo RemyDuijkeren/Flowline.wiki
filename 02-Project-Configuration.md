@@ -161,6 +161,6 @@ flowline generate --solution-name ContosoSales --env https://contoso-dev.crm4.dy
 
 `push` and `generate` treat `--env` as optional: without it, the target is the environment of your currently active resource-specific PAC auth profile.
 
-Use it in a CI job that has only a build artifact, or to try Flowline on a repo you haven't set up yet. The [migration guides](16-Migration-from-spkl) use it to run Flowline alongside your current tool.
+Use it in a CI job that has only a build artifact, or to try Flowline on a repo you haven't set up yet. The [migration guides](15-Migration-from-spkl) use it to run Flowline alongside your current tool.
 
 See [[04-Command-Reference#standalone-push]] and [[04-Command-Reference#standalone-deploy-and-drift]] for what each command needs.

@@ -34,11 +34,10 @@ Familiar with [spkl](https://github.com/scottdurow/SparkleXrm/wiki/spkl)? Flowli
 - [[12-AI-Agents]]: exit codes, error messages, command selection guide, and daily dev loop for agents
 - [[13-Telemetry]]: what Flowline reports, how to read it, and every way to turn it off
 - [[14-Philosophy]]: core values and design convictions behind every Flowline decision
-- [[15-Planned-Features]]: what's coming next
-- [[16-Migration-from-spkl]]: move an existing spkl project to Flowline
-- [[17-Migration-from-Daxif]]: move an existing Daxif project to Flowline
-- [[18-Migration-from-ALM-Accelerator]]: migrate from the deprecated ALM Accelerator for Power Platform
-- [[19-Migration-from-PACX]]: use Flowline alongside PACX (Greg.Xrm.Command)
+- [[15-Migration-from-spkl]]: move an existing spkl project to Flowline
+- [[16-Migration-from-Daxif]]: move an existing Daxif project to Flowline
+- [[17-Migration-from-ALM-Accelerator]]: migrate from the deprecated ALM Accelerator for Power Platform
+- [[18-Migration-from-PACX]]: use Flowline alongside PACX (Greg.Xrm.Command)
 
 ## Design
 

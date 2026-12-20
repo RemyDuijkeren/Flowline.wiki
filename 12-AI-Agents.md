@@ -22,7 +22,7 @@ It ships five skills, and the agent loads the relevant one on its own.
 - **`flowline-plugins`**: plugin steps and Custom APIs, class naming and attributes. See [Push Plugins and Custom APIs](05-Push-Plugins-and-Custom-APIs).
 - **`flowline-webresources`**: web resource naming, form event handlers and `// flowline:` annotations. See [Push WebResources](06-Push-WebResources).
 - **`flowline-generate`**: early-bound types and the generators. See [Generate Early-Bound Types](11-Generate-Early-Bound-Types).
-- **`flowline-migration`**: detects a spkl, Daxif, PACX, or ALM Accelerator project and walks through the matching guide ([spkl](16-Migration-from-spkl), [Daxif](17-Migration-from-Daxif), [ALM Accelerator](18-Migration-from-ALM-Accelerator), [PACX](19-Migration-from-PACX)), then checks the result with `push --dry-run` and `pull`.
+- **`flowline-migration`**: detects a spkl, Daxif, PACX, or ALM Accelerator project and walks through the matching guide ([spkl](15-Migration-from-spkl), [Daxif](16-Migration-from-Daxif), [ALM Accelerator](17-Migration-from-ALM-Accelerator), [PACX](18-Migration-from-PACX)), then checks the result with `push --dry-run` and `pull`.
 
 ## Exit codes
 
