@@ -29,19 +29,17 @@ It also means a customer's own customizations stay unmanaged in production, so D
 
 ## 3. Unmanaged is a legitimate professional choice
 
-This is the most opinionated stance in the tool, and it is held deliberately. The Dataverse community has long treated unmanaged-in-production as amateurism. Flowline exists partly to disagree, loudly. The problem was never the package type. It was the tooling: without proper Git tracking, orphan cleanup, DTAP gates and deployment discipline, unmanaged solutions drift and become unmanageable. With those things, they don't.
+This is the most opinionated stance in the tool, and it is held deliberately. The Dataverse community has long treated unmanaged-in-production as amateurism. The problem was never the package type. It was the tooling: without proper Git tracking, orphan cleanup, DTAP gates and deployment discipline, unmanaged solutions drift and become unmanageable. With those things, they don't.
 
 [Prod-as-master (§2)](#2-drift-is-structural-not-a-discipline-failure) is itself an argument for unmanaged. Branching from production means copying a live environment into a fresh dev environment and continuing to work there, and that only works if the components stay editable. Unmanaged components do. Managed components are locked in the target environment: copy a managed production into a new dev environment and you cannot freely edit what you find, because the authoring source lives elsewhere. Choosing managed for a customer solution forfeits the branch-from-prod workflow the whole model is built on.
 
-Flowline's orphan cleanup, Git-tracked solutions, clean diffs and promotion gates answer every legitimate argument for mandatory managed solutions. Managed deployment is fully supported, but it is never the default posture, and it is never presented as the "serious" option for the customer's own customizations.
+Managed deployment is fully supported. It is never the default, and never presented as the "serious" option for the customer's own customizations.
 
 ## 4. Version at export time, not at pack time
 
-A solution's version is metadata *inside* the snapshot, exported from the environment alongside the forms and views. That leaves two moments you could assign it: at export, in the environment, the way the platform does it, or at pack time, stamped into build output on a CI runner. Flowline versions at export. `pull` bumps the version in DEV before pulling the snapshot down, so the committed `Solution.xml` *is* the shipped version. Both come from one snapshot, so the repo can't lie about what shipped.
+A solution's version is metadata *inside* the snapshot, exported from the environment alongside the forms and views. Flowline assigns it there: `pull` bumps the version in DEV before pulling the snapshot down, so the committed `Solution.xml` *is* the shipped version. Both come from one snapshot, so the repo can't lie about what shipped. The platform works the same way: the maker portal increments the version on export, and Power Platform Pipelines sets it at deploy, both in the environment.
 
-Export-time is what the platform itself does. The maker portal pre-increments the version on every export. Power Platform Pipelines mints a new version at deploy, which is itself an export step. Both set the number in the environment, at the moment the artifact is produced. Flowline's `pull` sits squarely in that camp.
-
-Pack-time versioning is the one that fights the grain. The version lives in several files at once (`Solution.xml`, the assembly, control manifests, the `.dll.data.xml` sidecars), so stamping it late means rewriting all of them in CI, usually by regex against a build counter. Microsoft's own reference sample does exactly this across five file kinds and still gets it wrong in three: the NuGet version pinned at `1.0.0.0`, `IntroducedVersion` drifting, an identity bump orphaning plugin steps. An entire custom MSBuild SDK exists only because passing the version at compile time doesn't natively work. Flowline avoids all of that by never assigning the version late.
+The alternative is stamping the version at pack time on a CI runner. The version lives in several files at once (`Solution.xml`, the assembly, control manifests, the `.dll.data.xml` sidecars), so stamping it late means rewriting all of them in CI, usually by regex against a build counter. Every file it misses is a version that disagrees with the rest. Flowline avoids that by never assigning the version late.
 
 ## 5. Registration lives next to the code
 
@@ -55,7 +53,7 @@ It matters more with AI in the loop. An agent that registers steps by running co
 
 ## 6. Convention over configuration
 
-Never stated as a slogan, but present in every feature. Plugin step behaviour is derived from class names: `AccountPostCreatePlugin` maps to PostOperation, Create, account, sync without any config. Web resource dependencies are inferred from base-name matching and in-source `// flowline:depends` annotations. No `spkl.json`. No dependency config file. The folder structure is prescribed and discoverable by convention.
+Plugin step behaviour is derived from class names: `SetNamePostCreatePlugin` registers on Create, PostOperation, synchronous, without any config; attributes add the table and options. Web resource dependencies are inferred from base-name matching and in-source `// flowline:depends` annotations. No `spkl.json`. No dependency config file. The folder structure is prescribed and discoverable by convention.
 
 The solution file (`.sln`/`.slnx`) is the folder config. Flowline discovers all three projects, solution package, plugins and web resources, by reading the solution file, so there's no `Paths` block in `.flowline`. No second place to state what the solution file already states, and no drift risk between the two.
 
@@ -63,36 +61,30 @@ The constraint that keeps this honest: convention must still be obvious to the d
 
 ## 7. Delegate to the platform, build only the gap
 
-When PAC CLI appeared as Microsoft's official Power Platform CLI, the decision was clear: delegate auth, solution import/export and environment management rather than own them.
+Flowline is a workflow layer, not a platform. Auth, solution import and export, and environment management belong to PAC CLI, Microsoft's official tool, and Flowline calls it rather than re-implementing it. When PAC CLI improves, Flowline benefits.
 
-Flowline is a workflow layer, not a platform. It does not re-implement what PAC CLI already does well, and when PAC CLI improves, Flowline benefits automatically. This is a deliberate bet on staying thin and composable rather than comprehensive and self-contained, which is the right trade-off for a community tool built on top of an actively developed official CLI.
-
-Where PAC has no answer, like attribute-driven plugin registration, a Git-based push loop, pull summaries, WebResources scaffolding and AI-native schema context, Flowline fills the gap with its own implementation.
+Where PAC has no answer, like attribute-driven plugin registration, a Git-based push loop, pull summaries and WebResources scaffolding, Flowline fills the gap with its own implementation.
 
 ## 8. Safety before action, confidence before commitment
 
-Every destructive operation supports `--dry-run`. DTAP promotion gates enforce environment order and block deploys that would skip steps. Error messages include the corrective command verbatim, so you get not just what went wrong but exactly what to run next. Structured exit codes follow de facto CLI conventions (curl, git) so agents and scripts can act on them without parsing text.
+`push`, `deploy` and `settings apply` support `--dry-run`, so you see what will change before it changes. DTAP promotion gates enforce environment order and block deploys that would skip steps. Error messages include the corrective command verbatim, and structured exit codes follow de facto CLI conventions (curl, git), so scripts and agents can act on them without parsing text.
 
-The consistent goal: the developer knows exactly what will happen before it happens.
-
-But the tool never paralyzes. Every guard has an explicit escape hatch: `--force`, `--no-delete`, `--skip-dtap-check`. The posture is protect by default, trust explicitly. A developer who knows what they are doing can always override. A developer who doesn't is protected from unintended consequences.
+But the tool never paralyzes. Every guard has an explicit escape hatch: `--force`, `--no-delete`, `--skip-dtap-check`. Protect by default, trust explicitly.
 
 ## 9. Idempotency as a constraint, not an afterthought
 
-Clone is explicitly safe to re-run on an existing project. `AGENTS.md` and `CLAUDE.md` writes both check before writing, so existing content is never overwritten. `AGENTS.md` mutation (schema context section) is append-only. Push converges Dataverse to source state on every run. `DATAVERSE_CONTEXT.md` self-heals on every pull.
+The tool should be safe to run at any time, in any order, without you tracking what has already been done. If a command is safe to run twice, you can run it without thinking about it.
 
-Idempotency is chosen repeatedly as a design constraint across unrelated features. The belief behind it: the tool should be safe to run at any time, in any order, without requiring the developer to track what has already been done. If a command is safe to run twice, you can run it without thinking about it.
+`push` converges Dataverse to the source on every run. `clone` is safe to re-run on an existing project: it recreates what is missing and leaves what exists.
 
 ## 10. Respect the developer's intelligence
 
-The tone-of-voice guide is a philosophy document disguised as a style guide: talk like a smart colleague who knows their stuff and doesn't waste your time. No preamble, no hedging, no "attempting to." Verbose mode shows exact commands to copy-paste, not summaries of what happened.
-
-This extends to the attribute documentation. `[Step]` explains *why* each pipeline stage exists: *Validation* runs before the transaction opens, *Pre* is inside the transaction, *Post* is after the save but inside the same transaction, and *PostAsync* is after the committed transaction. The tool treats developers as capable of understanding the Dataverse execution model if it's explained well once, then gets out of the way.
-
 Flowline doesn't hide complexity. It explains it once, then keeps it off the daily path.
+
+Output talks like a smart colleague who knows their stuff and doesn't waste your time: no preamble, no hedging, no "attempting to." Verbose mode shows the exact commands to copy and paste, not summaries of what happened. The attribute documentation explains the Dataverse execution model, such as which pipeline stages run inside the transaction, because a developer who understands it once makes better choices after.
 
 ## 11. AI-native, not AI-bolted-on
 
-An AI agent is a first-class user of Flowline, not a bolt-on. The design question was never "can we add AI features?" but "can an agent drive this tool as confidently as a human, without extra prompting or guessing?" An agent that can't tell what happened can't be trusted to act on it, so the answer had to land in the command surface rather than beside it.
+The design question was never "can we add AI features?" but "can an agent drive this tool as confidently as a human, without extra prompting or guessing?" An agent that can't tell what happened can't be trusted to act on it, so the answer had to land in the command surface rather than beside it.
 
-Everything else follows from that. The tool speaks in structured exit codes an agent can branch on instead of parsing prose. Errors carry the exact command to run next. The repo stays honest about its own state, regenerating `DATAVERSE_CONTEXT.md` and `AGENTS.md` on every pull rather than leaving a stale opt-in. Flowline even ships as an [installable agent plugin](https://github.com/RemyDuijkeren/Flowline/wiki/12-AI-Agents) for Claude Code and Codex, so the agent knows how to drive it before you've cloned anything.
+The exit codes and corrective commands from [§8](#8-safety-before-action-confidence-before-commitment) are what an agent branches on. The repo stays honest about its own state: every pull regenerates `docs/DATAVERSE_CONTEXT.md` and makes sure `AGENTS.md` links to it. Flowline also ships as an installable agent plugin for Claude Code and Codex ([[12-AI-Agents]]), so the agent knows how to drive it before you've cloned anything.
