@@ -45,6 +45,11 @@ The state sections are `CloudFlows`, `Workflows`, `BusinessRules`, `BusinessProc
 `PluginSteps`, `Forms` and `Views`. Only what they name is touched; everything else keeps its current
 state.
 
+Order in the file doesn't matter. Everything is turned on before anything is turned off, and a child
+flow goes on before a parent flow that calls it: Dataverse won't turn a parent on while its child has
+never been on. A change that fails is tried again after the rest, as long as the run is still turning
+things on.
+
 Environment variables and connection references follow pac's rules:
 
 | In the file | `settings apply` |
