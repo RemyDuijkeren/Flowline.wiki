@@ -4,7 +4,7 @@ Flowline is opinionated. Every design decision traces back to a small set of con
 
 ## 1. Code flows up, customization flows down: DEV is the verification gate
 
-"Source is the truth" works for code, not for Dataverse customization. Tables, forms, views, relationships and workflows are made in an environment and then exported to source control. The repo records what an environment held at a point in time; it isn't where you author them. That stays true when an AI agent builds your tables from a terminal: the agent changes the environment, and you still snapshot it. That's why [intent belongs in source (§5)](#5-intent-lives-in-source-the-org-holds-a-projection). Maybe the data model is the one that switches sides soon 😉.
+"Source is the truth" works for code, not for Dataverse customization. Tables, forms, views, relationships and workflows are made in an environment and then exported to source control. The repo records what an environment held at a point in time; it isn't where you author them. That stays true when an AI agent builds your tables from a terminal: the agent changes the environment, and you still snapshot it. Where source can hold the intent, as with plugin and form event registration, Flowline keeps it there ([§5](#5-registration-lives-next-to-the-code)). Maybe the data model is the one that switches sides soon 😉.
 
 So Flowline runs two flows:
 
@@ -39,17 +39,15 @@ This is the most opinionated stance in the tool, and it is held deliberately. Th
 
 Flowline's orphan cleanup, Git-tracked solutions, clean diffs and promotion gates answer every legitimate argument for mandatory managed solutions. Managed deployment is fully supported, but it is never the default posture, and it is never presented as the "serious" option for the customer's own customizations.
 
-## 5. Intent lives in source; the org holds a projection
+## 5. Registration lives next to the code
 
-Plugin registration intent lives in committed source: `[Step]`, `[Filter]`, `[PreImage]` and `[PostImage]` attributes on the plugin classes, and `flowline:onload` / `flowline:onsave` / `flowline:onchange` / `flowline:tabstatechange` / `flowline:onreadystatecomplete` annotations beside the code they wire. The source file *is* the registration record. The org holds a projection of it, never the original.
+Which message a plugin runs on, and which form event a script handles, is written in the code itself: `[Step]`, `[Filter]`, `[PreImage]` and `[PostImage]` on the plugin class, and `flowline:onload`, `flowline:onsave` and the other annotations beside the handler. Dataverse holds a copy that `push` keeps in line. Nothing about registration lives only in the org.
 
-The pattern underneath this is [Locality of Behaviour (LoB)](https://htmx.org/essays/locality-of-behaviour/): the behaviour of a unit of code should be obvious from reading that unit alone, not reassembled from a separate registration tool, an `spkl.json` or the org. A `[Step]` attribute sits on the plugin class it registers. A `flowline:onload` annotation sits in the handler it wires. You see *what fires and when* in the same place you see *what runs*, with no trip to the Plug-in Registration Tool to learn that this class is a post-create step. Flowline is a deliberate fan of LoB and applies it wherever the platform allows, so the code explains itself.
+You see what runs and when it fires in one place, without the Plug-in Registration Tool or a separate `spkl.json`. That's [Locality of Behaviour](https://htmx.org/essays/locality-of-behaviour/), and Flowline applies it wherever the platform allows.
 
-That turns a class of hazards into non-events. Delete a plugin assembly and recreate it, and every step and image is re-derived from the attributes on the next push. Nothing is orphaned because nothing was ever only-in-the-org.
+Because the code is the record, the org can always be rebuilt from it. Delete the assembly, push again, and every step and image comes back.
 
-It matters more with AI in the loop. The alternative is imperative registration: a human or an agent issuing commands that mutate org state. The org ends up correct, and the reasoning that produced it survives nowhere. A generated script records what was *done*, not what was *meant*, and re-running an agent is non-deterministic. You may get a different, plausible, subtly wrong set of commands, and the repo can't adjudicate which is right because it never held the intended state. Source-resident intent fixes that. The file *is* the desired state, reconciliation is deterministic, drift is a diff, and review is reading a declaration. The agent helps you *write* the attribute, but the attribute, not the transcript, is what survives and what reconciles.
-
-So put the intent in the artifact you already version, and reconcile toward it. Anything an agent or a human had to *do* to make the org correct is a step you will have to re-do, re-derive or re-trust later.
+It matters more with AI in the loop. An agent that registers steps by running commands leaves the org right and the reason nowhere, and running it again may give a different result. An agent that writes an attribute leaves a declaration you can review, diff and push again with the same result.
 
 ## 6. Convention over configuration
 
