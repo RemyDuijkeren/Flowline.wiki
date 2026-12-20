@@ -25,23 +25,23 @@ Flowline reverses that thinking: production is the master. `provision` copies pr
 
 So Flowline treats drift as a given, not as something to scold. `drift` compares any environment with source, and `deploy` stops when your build differs from what was tested in DEV.
 
-It also means a customer's own customizations stay unmanaged in production, so DEV can branch from it and keep editing them. See [§4](#4-unmanaged-is-a-legitimate-professional-choice).
+It also means a customer's own customizations stay unmanaged in production, so DEV can branch from it and keep editing them. See [§3](#3-unmanaged-is-a-legitimate-professional-choice).
 
-## 3. Version at export time, not at pack time
-
-A solution's version is metadata *inside* the snapshot, exported from the environment alongside the forms and views. That leaves two moments you could assign it: at export, in the environment, the way the platform does it, or at pack time, stamped into build output on a CI runner. Flowline versions at export. `pull` bumps the version in DEV before pulling the snapshot down, so the committed `Solution.xml` *is* the shipped version. Both come from one snapshot, so the repo can't lie about what shipped.
-
-Export-time is what the platform itself does. The maker portal pre-increments the version on every export. Power Platform Pipelines mints a new version at deploy, which is itself an export step. Both set the number in the environment, at the moment the artifact is produced. Flowline's `pull` sits squarely in that camp.
-
-Pack-time versioning is the one that fights the grain. The version lives in several files at once (`Solution.xml`, the assembly, control manifests, the `.dll.data.xml` sidecars), so stamping it late means rewriting all of them in CI, usually by regex against a build counter. Microsoft's own reference sample does exactly this across five file kinds and still gets it wrong in three: the NuGet version pinned at `1.0.0.0`, `IntroducedVersion` drifting, an identity bump orphaning plugin steps. An entire custom MSBuild SDK exists only because passing the version at compile time doesn't natively work. Flowline avoids all of that by never assigning the version late.
-
-## 4. Unmanaged is a legitimate professional choice
+## 3. Unmanaged is a legitimate professional choice
 
 This is the most opinionated stance in the tool, and it is held deliberately. The Dataverse community has long treated unmanaged-in-production as amateurism. Flowline exists partly to disagree, loudly. The problem was never the package type. It was the tooling: without proper Git tracking, orphan cleanup, DTAP gates and deployment discipline, unmanaged solutions drift and become unmanageable. With those things, they don't.
 
 [Prod-as-master (§2)](#2-drift-is-structural-not-a-discipline-failure) is itself an argument for unmanaged. Branching from production means copying a live environment into a fresh dev environment and continuing to work there, and that only works if the components stay editable. Unmanaged components do. Managed components are locked in the target environment: copy a managed production into a new dev environment and you cannot freely edit what you find, because the authoring source lives elsewhere. Choosing managed for a customer solution forfeits the branch-from-prod workflow the whole model is built on.
 
 Flowline's orphan cleanup, Git-tracked solutions, clean diffs and promotion gates answer every legitimate argument for mandatory managed solutions. Managed deployment is fully supported, but it is never the default posture, and it is never presented as the "serious" option for the customer's own customizations.
+
+## 4. Version at export time, not at pack time
+
+A solution's version is metadata *inside* the snapshot, exported from the environment alongside the forms and views. That leaves two moments you could assign it: at export, in the environment, the way the platform does it, or at pack time, stamped into build output on a CI runner. Flowline versions at export. `pull` bumps the version in DEV before pulling the snapshot down, so the committed `Solution.xml` *is* the shipped version. Both come from one snapshot, so the repo can't lie about what shipped.
+
+Export-time is what the platform itself does. The maker portal pre-increments the version on every export. Power Platform Pipelines mints a new version at deploy, which is itself an export step. Both set the number in the environment, at the moment the artifact is produced. Flowline's `pull` sits squarely in that camp.
+
+Pack-time versioning is the one that fights the grain. The version lives in several files at once (`Solution.xml`, the assembly, control manifests, the `.dll.data.xml` sidecars), so stamping it late means rewriting all of them in CI, usually by regex against a build counter. Microsoft's own reference sample does exactly this across five file kinds and still gets it wrong in three: the NuGet version pinned at `1.0.0.0`, `IntroducedVersion` drifting, an identity bump orphaning plugin steps. An entire custom MSBuild SDK exists only because passing the version at compile time doesn't natively work. Flowline avoids all of that by never assigning the version late.
 
 ## 5. Registration lives next to the code
 
@@ -77,7 +77,13 @@ The consistent goal: the developer knows exactly what will happen before it happ
 
 But the tool never paralyzes. Every guard has an explicit escape hatch: `--force`, `--no-delete`, `--skip-dtap-check`. The posture is protect by default, trust explicitly. A developer who knows what they are doing can always override. A developer who doesn't is protected from unintended consequences.
 
-## 9. Respect the developer's intelligence
+## 9. Idempotency as a constraint, not an afterthought
+
+Clone is explicitly safe to re-run on an existing project. `AGENTS.md` and `CLAUDE.md` writes both check before writing, so existing content is never overwritten. `AGENTS.md` mutation (schema context section) is append-only. Push converges Dataverse to source state on every run. `DATAVERSE_CONTEXT.md` self-heals on every pull.
+
+Idempotency is chosen repeatedly as a design constraint across unrelated features. The belief behind it: the tool should be safe to run at any time, in any order, without requiring the developer to track what has already been done. If a command is safe to run twice, you can run it without thinking about it.
+
+## 10. Respect the developer's intelligence
 
 The tone-of-voice guide is a philosophy document disguised as a style guide: talk like a smart colleague who knows their stuff and doesn't waste your time. No preamble, no hedging, no "attempting to." Verbose mode shows exact commands to copy-paste, not summaries of what happened.
 
@@ -85,14 +91,8 @@ This extends to the attribute documentation. `[Step]` explains *why* each pipeli
 
 Flowline doesn't hide complexity. It explains it once, then keeps it off the daily path.
 
-## 10. AI-native, not AI-bolted-on
+## 11. AI-native, not AI-bolted-on
 
 An AI agent is a first-class user of Flowline, not a bolt-on. The design question was never "can we add AI features?" but "can an agent drive this tool as confidently as a human, without extra prompting or guessing?" An agent that can't tell what happened can't be trusted to act on it, so the answer had to land in the command surface rather than beside it.
 
 Everything else follows from that. The tool speaks in structured exit codes an agent can branch on instead of parsing prose. Errors carry the exact command to run next. The repo stays honest about its own state, regenerating `DATAVERSE_CONTEXT.md` and `AGENTS.md` on every pull rather than leaving a stale opt-in. Flowline even ships as an [installable agent plugin](https://github.com/RemyDuijkeren/Flowline/wiki/12-AI-Agents) for Claude Code and Codex, so the agent knows how to drive it before you've cloned anything.
-
-## 11. Idempotency as a constraint, not an afterthought
-
-Clone is explicitly safe to re-run on an existing project. `AGENTS.md` and `CLAUDE.md` writes both check before writing, so existing content is never overwritten. `AGENTS.md` mutation (schema context section) is append-only. Push converges Dataverse to source state on every run. `DATAVERSE_CONTEXT.md` self-heals on every pull.
-
-Idempotency is chosen repeatedly as a design constraint across unrelated features. The belief behind it: the tool should be safe to run at any time, in any order, without requiring the developer to track what has already been done. If a command is safe to run twice, you can run it without thinking about it.
