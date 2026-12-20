@@ -15,13 +15,13 @@ DEV is where both meet and get tested together. `deploy` packs `Solution/src/`, 
 
 That's also why Flowline doesn't use the mapping file of `pac solution pack --map`: it swaps the tested binary for a fresh build that never ran in DEV. If you'd rather build binaries from source and keep them out of git, pass `--binaries-from-build` to `pack` and `deploy`, Flowline's equivalent of `--map`. See [[08-Deploy#keeping-binaries-out-of-git]].
 
-## 2. Drift is structural, not a discipline failure
+## 2. Production is the master, so drift isn't a failure
 
-The usual advice is that drift is preventable: keep source control as the origin, forbid manual edits in environments, work professionally. But makers edit in the portal, admins hotfix production, flows get turned off and connection references rebind. When drift happens anyway, the framework has no answer except to blame insufficient rigour.
+The usual model makes DEV, or its snapshot in source control, the master: the `main` branch everything else is built from. Production is only where it gets deployed, so every change made there is drift, and the advice is to prevent it: forbid manual edits, work professionally. But makers edit in the portal, admins hotfix production, flows get turned off and connection references rebind. When drift happens anyway, the framework has no answer except to blame insufficient rigour.
 
-Flowline treats drift as a given on a platform where people author in environments. The tool's job is to handle it: `provision` refreshes DEV from production, `drift` compares any environment with source, and `deploy` stops when your build differs from what was tested in DEV.
+Flowline reverses it: production is the master. DEV is a branch of production, made with `provision`, which copies production into dev, test or uat and refuses to overwrite a Production environment. A change made in production is then a change on master, not a failure, and the next `provision` brings it into DEV. `push`, `pull` and `deploy` bring your work back, like merging a branch.
 
-That's also why production is the master branch. `provision` copies production into dev, test or uat and refuses to overwrite a Production environment. DEV is a branch you refresh from production whenever you need to, and `push`, `pull` and `deploy` bring the changes back.
+Drift still happens, so Flowline treats it as a given and helps you see it: `drift` compares any environment with source, and `deploy` stops when your build differs from what was tested in DEV.
 
 ## 3. Version at export time, not at pack time
 
@@ -35,7 +35,7 @@ Pack-time versioning is the one that fights the grain. The version lives in seve
 
 This is the most opinionated stance in the tool, and it is held deliberately. The Dataverse community has long treated unmanaged-in-production as amateurism. Flowline exists partly to disagree, loudly. The problem was never the package type. It was the tooling: without proper Git tracking, orphan cleanup, DTAP gates and deployment discipline, unmanaged solutions drift and become unmanageable. With those things, they don't.
 
-[Prod-as-master (§2)](#2-drift-is-structural-not-a-discipline-failure) is itself an argument for unmanaged. Branching from production means copying a live environment into a fresh dev environment and continuing to work there, and that only works if the components stay editable. Unmanaged components do. Managed components are locked in the target environment: copy a managed production into a new dev environment and you cannot freely edit what you find, because the authoring source lives elsewhere. Choosing managed for a customer solution forfeits the branch-from-prod workflow the whole model is built on.
+[Prod-as-master (§2)](#2-production-is-the-master-so-drift-isnt-a-failure) is itself an argument for unmanaged. Branching from production means copying a live environment into a fresh dev environment and continuing to work there, and that only works if the components stay editable. Unmanaged components do. Managed components are locked in the target environment: copy a managed production into a new dev environment and you cannot freely edit what you find, because the authoring source lives elsewhere. Choosing managed for a customer solution forfeits the branch-from-prod workflow the whole model is built on.
 
 Flowline's orphan cleanup, Git-tracked solutions, clean diffs and promotion gates answer every legitimate argument for mandatory managed solutions. Managed deployment is fully supported, but it is never the default posture, and it is never presented as the "serious" option for the customer's own customizations.
 
