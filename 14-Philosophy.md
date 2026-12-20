@@ -1,6 +1,6 @@
 # Philosophy
 
-Flowline is opinionated. Every design decision traces back to a small set of convictions about what good Dataverse developer tooling looks like. This page states them.
+Flowline is opinionated. Many of its choices go against habits from general software development, like "never commit binaries" or "source is the truth". Those habits are right where they came from, but Dataverse works differently, so each one is checked against how Dataverse actually behaves before Flowline follows it. This page lists the convictions that came out of that.
 
 ## 1. Code flows up, customization flows down: DEV is the verification gate
 
@@ -92,7 +92,3 @@ Everything else follows from that. The tool speaks in structured exit codes an a
 Clone is explicitly safe to re-run on an existing project. `AGENTS.md` and `CLAUDE.md` writes both check before writing, so existing content is never overwritten. `AGENTS.md` mutation (schema context section) is append-only. Push converges Dataverse to source state on every run. `DATAVERSE_CONTEXT.md` self-heals on every pull.
 
 Idempotency is chosen repeatedly as a design constraint across unrelated features. The belief behind it: the tool should be safe to run at any time, in any order, without requiring the developer to track what has already been done. If a command is safe to run twice, you can run it without thinking about it.
-
-## The rule underneath
-
-One rule generates most of the above. A convention imported from a context where it was correct, applied to Dataverse where its premise doesn't hold, then defended as a principle rather than re-derived as a trade-off, is worth re-examining. "Never commit binaries", "source is the truth", "drift means you were sloppy": each was earned somewhere else and carried here without adapting it. The point isn't that abstraction or discipline is bad. It's that a premise borrowed from elsewhere has to be re-checked *here* before it earns the name principle. Flowline's opinions are that re-derivation, done out loud.
