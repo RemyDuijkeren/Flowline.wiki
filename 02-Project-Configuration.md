@@ -61,7 +61,7 @@ One URL per role. Flowline saves a URL the first time you give it one, then reus
 | `TestUrl` | Test | `flowline provision test` |
 | `DevUrl` | Development | `flowline provision dev`, or `flowline init --env <url>` |
 
-A role you have not set yet stays `null`. To add an environment to .flowline, pass its URL to `clone` via `--env`; Flowline infers the role from the URL (or asks interactively) and saves it. `clone` refuses an environment that holds the solution only managed, so add that URL to `.flowline` by hand:
+A role you have not set yet stays `null`. To add an environment to `.flowline`, pass its URL to `clone` via `--env`; Flowline infers the role from the URL (or asks interactively) and saves it. `clone` refuses an environment that holds the solution only managed, so add that URL to `.flowline` by hand:
 
 ```bash
 flowline clone ContosoSales --env https://contoso-uat.crm4.dynamics.com
